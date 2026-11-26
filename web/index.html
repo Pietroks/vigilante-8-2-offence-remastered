@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vigilante 8: 2nd Offense — WebGL Remaster Garage</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+
+    <!-- Top Header Bar -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="badge">PS1 → WEBGL REMASTER</span>
+        <h1>VIGILANTE 8 <span class="accent">2ND OFFENSE</span></h1>
+      </div>
+
+      <div class="mode-switch view-switch" role="group" aria-label="Scene mode">
+        <button id="btn-view-garage" class="seg active" title="Garagem 3D com os 18 veículos">
+          GARAGEM
+        </button>
+        <button id="btn-view-arena" class="seg" title="Arena 3D Meteor Crater (Route 40, Arizona) jogável">
+          ARENA: METEOR CRATER
+        </button>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Render mode">
+        <button id="btn-mode-remaster" class="seg active" title="Iluminação PBR, sombras, reflexos e alta resolução">
+          REMASTER HD
+        </button>
+        <button id="btn-mode-ps1" class="seg" title="Resolução 320x240, filtro nearest e iluminação retrô">
+          PS1 (1999)
+        </button>
+      </div>
+    </header>
+
+    <!-- Left Sidebar: Vehicle Roster -->
+    <aside class="hud-left">
+      <div class="panel-header">
+        <span>GARAGEM (18 VEÍCULOS)</span>
+        <span class="hint">← / →</span>
+      </div>
+      <div id="vehicle-list" class="vehicle-list"></div>
+    </aside>
+
+    <!-- Right Sidebar: Active Vehicle Telemetry & Controls -->
+    <aside class="hud-right">
+      <div class="card">
+        <div class="veh-eyebrow" id="veh-driver">PILOTO</div>
+        <h2 class="veh-name" id="veh-name">Carregando...</h2>
+        <div class="veh-meta" id="veh-meta">—</div>
+
+        <div class="variant-toggle">
+          <button id="btn-var-stock" class="var-btn">STOCK (LV.1)</button>
+          <button id="btn-var-upgraded" class="var-btn active">HOTROD (LV.2)</button>
+        </div>
+
+        <div class="stats" id="veh-stats">
+          <div class="stat-row">
+            <span>TOP SPEED</span>
+            <div class="bar"><div id="stat-speed" class="fill"></div></div>
+          </div>
+          <div class="stat-row">
+            <span>ACCELERATION</span>
+            <div class="bar"><div id="stat-accel" class="fill"></div></div>
+          </div>
+          <div class="stat-row">
+            <span>ARMOR</span>
+            <div class="bar"><div id="stat-armor" class="fill"></div></div>
+          </div>
+          <div class="stat-row">
+            <span>AVOIDANCE</span>
+            <div class="bar"><div id="stat-avoid" class="fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card garage-only">
+        <div class="section-title">AMBIENTE &amp; VISUAL</div>
+        <div class="preset-row">
+          <button class="chip active" data-env="sunset">Route 66</button>
+          <button class="chip" data-env="studio">Garagem</button>
+          <button class="chip" data-env="night">Neon</button>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-turntable" checked />
+            <span>Girar plataforma</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-wheels" checked />
+            <span>Girar rodas</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-wireframe" />
+            <span>Wireframe (malha PS1)</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-crisp" />
+            <span>Texturas pixeladas (Nearest)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card arena-only">
+        <div class="veh-eyebrow">ARENA NATIVA • LEVELS/ROUTE66.EXP</div>
+        <div class="arena-title-row">
+          <h3 class="arena-name" id="arena-title">Meteor Crater</h3>
+          <div class="speed-readout"><span id="arena-speed">0</span> <small>MPH</small></div>
+        </div>
+        <div class="veh-meta" id="arena-subtitle">Route 40 — Near Winslow, Arizona</div>
+
+        <div class="variant-toggle" style="margin-top: 10px">
+          <button id="btn-cam-chase" class="var-btn active">DIRIGIR (CHASE)</button>
+          <button id="btn-cam-free" class="var-btn">CÂMERA LIVRE</button>
+        </div>
+
+        <div class="section-title" style="margin-top: 12px">PONTOS DO MAPA (TELEPORTE)</div>
+        <div class="landmark-grid">
+          <button class="chip" data-tp="spawn">Route 40</button>
+          <button class="chip" data-tp="crater">Cratera</button>
+          <button class="chip" data-tp="drivein">66 Drive-In</button>
+          <button class="chip" data-tp="observatory">Observatório</button>
+          <button class="chip" data-tp="station">Posto 66</button>
+          <button class="chip" data-tp="aerial">Vista Aérea</button>
+        </div>
+      </div>
+
+      <div class="card tech-card">
+        <div class="section-title" id="tech-title">TELEMETRIA DO ASSET EXTRAÍDO</div>
+        <div class="tech-grid" id="tech-info"></div>
+      </div>
+    </aside>
+
+    <!-- Bottom Controls Hint -->
+    <footer class="hud-bottom">
+      <span id="hint-left">Arraste para orbitar • Scroll para zoom • Botão direito para mover</span>
+      <span id="hint-right"><kbd>←</kbd> <kbd>→</kbd> Veículo • <kbd>U</kbd> Stock/Hotrod • <kbd>R</kbd> Remaster/PS1 • <kbd>H</kbd> HUD</span>
+    </footer>
+
+    <!-- Arena Combat HUD Overlay (Radar, Armor, Weapons, Reticle & Action Popups) -->
+    <div id="battle-hud" class="battle-hud arena-only">
+      <div class="radar-wrap">
+        <canvas id="radar-canvas" width="136" height="136"></canvas>
+        <div class="radar-label">RADAR • METEOR CRATER</div>
+      </div>
+
+      <div class="combat-center">
+        <div class="combat-bars">
+          <div class="cbar">
+            <span class="cbar-lbl">ARMOR</span>
+            <div class="cbar-track"><div id="hud-armor-fill" class="cbar-fill armor"></div></div>
+            <span id="hud-armor-val" class="cbar-num">100</span>
+          </div>
+          <div class="cbar">
+            <span class="cbar-lbl">SPECIAL</span>
+            <div class="cbar-track"><div id="hud-special-fill" class="cbar-fill special"></div></div>
+            <span id="hud-special-val" class="cbar-num">100%</span>
+          </div>
+          <div id="hud-shield-bar" class="cbar shield-row hidden">
+            <span class="cbar-lbl">SHIELD</span>
+            <div class="cbar-track"><div id="hud-shield-fill" class="cbar-fill shield"></div></div>
+            <span id="hud-shield-val" class="cbar-num">0</span>
+          </div>
+        </div>
+        <div class="weapon-header-row">
+          <span class="wep-tray-label">ARMAMENTO MONTADO (MÁX. 3 SLOTS • <kbd>X</kbd> SOLTAR)</span>
+          <span id="hud-active-wep" class="wep-active-name">MACHINE GUN</span>
+        </div>
+        <div id="weapon-strip" class="weapon-strip ps1-slots"></div>
+      </div>
+
+      <div class="score-pill">
+        <div><span>KILLS</span><strong id="hud-kills">0</strong></div>
+        <div><span>SCORE</span><strong id="hud-score">0</strong></div>
+      </div>
+    </div>
+
+    <div id="lock-reticle" class="lock-reticle arena-only">
+      <div class="lock-box"></div>
+      <div id="lock-label" class="lock-label">LOCK</div>
+      <div class="lock-hp"><div id="lock-hp-fill"></div></div>
+    </div>
+
+    <div id="action-popup" class="action-popup arena-only"></div>
+
+    <div id="loading" class="loading-pill">Carregando modelo...</div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

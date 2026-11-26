@@ -1,0 +1,249 @@
+{
+  "weapons": {
+    "mg": {
+      "ps1": "assets/combat/ps1/wep_mg.glb",
+      "hd": "assets/combat/hd/wep_mg.glb",
+      "muzzle": [
+        -0.004,
+        0.231,
+        1.32
+      ],
+      "tris": 31
+    },
+    "rockets": {
+      "ps1": "assets/combat/ps1/wep_rockets.glb",
+      "hd": "assets/combat/hd/wep_rockets.glb",
+      "muzzle": [
+        0.36,
+        -0.0,
+        0.204
+      ],
+      "tris": 39
+    },
+    "homing": {
+      "ps1": "assets/combat/ps1/wep_homing.glb",
+      "hd": "assets/combat/hd/wep_homing.glb",
+      "muzzle": [
+        0.001,
+        0.352,
+        -0.649
+      ],
+      "tris": 48
+    },
+    "cannon": {
+      "ps1": "assets/combat/ps1/wep_cannon.glb",
+      "hd": "assets/combat/hd/wep_cannon.glb",
+      "muzzle": [
+        -0.0,
+        0.362,
+        1.292
+      ],
+      "tris": 41
+    },
+    "mortar": {
+      "ps1": "assets/combat/ps1/wep_mortar.glb",
+      "hd": "assets/combat/hd/wep_mortar.glb",
+      "muzzle": [
+        0.002,
+        0.926,
+        -0.74
+      ],
+      "tris": 25
+    },
+    "mines": {
+      "ps1": "assets/combat/ps1/wep_mines.glb",
+      "hd": "assets/combat/hd/wep_mines.glb",
+      "muzzle": [
+        0.001,
+        -0.073,
+        -0.674
+      ],
+      "tris": 20
+    }
+  },
+  "projectiles": {
+    "rocket": {
+      "ps1": "assets/combat/ps1/proj_rocket.glb",
+      "hd": "assets/combat/hd/proj_rocket.glb"
+    },
+    "homing": {
+      "ps1": "assets/combat/ps1/proj_homing.glb",
+      "hd": "assets/combat/hd/proj_homing.glb"
+    },
+    "cannon": {
+      "ps1": "assets/combat/ps1/proj_cannon.glb",
+      "hd": "assets/combat/hd/proj_cannon.glb"
+    },
+    "mortar": {
+      "ps1": "assets/combat/ps1/proj_mortar.glb",
+      "hd": "assets/combat/hd/proj_mortar.glb"
+    },
+    "mine": {
+      "ps1": "assets/combat/ps1/proj_mine.glb",
+      "hd": "assets/combat/hd/proj_mine.glb"
+    }
+  },
+  "crates": {
+    "rockets": {
+      "ps1": "assets/combat/ps1/crate_rockets.glb",
+      "hd": "assets/combat/hd/crate_rockets.glb"
+    },
+    "homing": {
+      "ps1": "assets/combat/ps1/crate_homing.glb",
+      "hd": "assets/combat/hd/crate_homing.glb"
+    },
+    "cannon": {
+      "ps1": "assets/combat/ps1/crate_cannon.glb",
+      "hd": "assets/combat/hd/crate_cannon.glb"
+    },
+    "mortar": {
+      "ps1": "assets/combat/ps1/crate_mortar.glb",
+      "hd": "assets/combat/hd/crate_mortar.glb"
+    },
+    "mines": {
+      "ps1": "assets/combat/ps1/crate_mines.glb",
+      "hd": "assets/combat/hd/crate_mines.glb"
+    }
+  },
+  "powerups": {
+    "wrench": {
+      "ps1": "assets/combat/ps1/pickup_wrench.glb",
+      "hd": "assets/combat/hd/pickup_wrench.glb"
+    },
+    "shield": {
+      "ps1": "assets/combat/ps1/pickup_shield.glb",
+      "hd": "assets/combat/hd/pickup_shield.glb"
+    },
+    "special": {
+      "ps1": "assets/combat/ps1/pickup_special.glb",
+      "hd": "assets/combat/hd/pickup_special.glb"
+    }
+  },
+  "fx": {
+    "shield": {
+      "ps1": "assets/combat/ps1/fx_shield.glb",
+      "hd": "assets/combat/hd/fx_shield.glb"
+    }
+  },
+  "vfx": {
+    "explosion_big": {
+      "frames": 6,
+      "fps": 14,
+      "additive": true,
+      "scale": 12.0,
+      "aspect": 1.043,
+      "hd": "assets/combat/vfx/hd/vfx_explosion_big.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_explosion_big.png"
+    },
+    "explosion_burst": {
+      "frames": 9,
+      "fps": 18,
+      "additive": true,
+      "scale": 9.5,
+      "aspect": 1.333,
+      "hd": "assets/combat/vfx/hd/vfx_explosion_burst.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_explosion_burst.png"
+    },
+    "fireball": {
+      "frames": 10,
+      "fps": 18,
+      "additive": true,
+      "scale": 7.5,
+      "aspect": 1.091,
+      "hd": "assets/combat/vfx/hd/vfx_fireball.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_fireball.png"
+    },
+    "flame_loop": {
+      "frames": 14,
+      "fps": 16,
+      "additive": true,
+      "scale": 3.6,
+      "aspect": 0.522,
+      "hd": "assets/combat/vfx/hd/vfx_flame_loop.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_flame_loop.png"
+    },
+    "smoke_cloud": {
+      "frames": 10,
+      "fps": 12,
+      "additive": false,
+      "scale": 8.5,
+      "aspect": 1.043,
+      "hd": "assets/combat/vfx/hd/vfx_smoke_cloud.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_smoke_cloud.png"
+    },
+    "smoke_puff": {
+      "frames": 8,
+      "fps": 14,
+      "additive": false,
+      "scale": 3.2,
+      "aspect": 1.077,
+      "hd": "assets/combat/vfx/hd/vfx_smoke_puff.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_smoke_puff.png"
+    },
+    "muzzle_mg": {
+      "frames": 4,
+      "fps": 28,
+      "additive": true,
+      "scale": 1.9,
+      "aspect": 1.176,
+      "hd": "assets/combat/vfx/hd/vfx_muzzle_mg.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_muzzle_mg.png"
+    },
+    "muzzle_rocket": {
+      "frames": 8,
+      "fps": 22,
+      "additive": true,
+      "scale": 2.8,
+      "aspect": 1.333,
+      "hd": "assets/combat/vfx/hd/vfx_muzzle_rocket.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_muzzle_rocket.png"
+    },
+    "sparks": {
+      "frames": 8,
+      "fps": 20,
+      "additive": true,
+      "scale": 5.2,
+      "aspect": 1.043,
+      "hd": "assets/combat/vfx/hd/vfx_sparks.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_sparks.png"
+    },
+    "ring": {
+      "frames": 8,
+      "fps": 18,
+      "additive": true,
+      "scale": 6.0,
+      "aspect": 1.231,
+      "hd": "assets/combat/vfx/hd/vfx_ring.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_ring.png"
+    },
+    "shield_pulse": {
+      "frames": 6,
+      "fps": 12,
+      "additive": true,
+      "scale": 4.0,
+      "aspect": 1.103,
+      "hd": "assets/combat/vfx/hd/vfx_shield_pulse.png",
+      "ps1": "assets/combat/vfx/ps1/vfx_shield_pulse.png"
+    }
+  },
+  "hud_icons": {
+    "rockets": "assets/combat/hud/icon_rockets.png",
+    "homing": "assets/combat/hud/icon_homing.png",
+    "cannon": "assets/combat/hud/icon_cannon.png",
+    "mortar": "assets/combat/hud/icon_mortar.png",
+    "mines": "assets/combat/hud/icon_mines.png",
+    "mg": "assets/combat/hud/icon_mg.png",
+    "special": "assets/combat/hud/icon_special.png",
+    "briefcase": "assets/combat/hud/icon_briefcase.png",
+    "gascan": "assets/combat/hud/icon_gascan.png",
+    "bomb": "assets/combat/hud/icon_bomb.png",
+    "toolbox": "assets/combat/hud/icon_toolbox.png",
+    "wrench": "assets/combat/hud/icon_wrench.png",
+    "shield": "assets/combat/hud/icon_shield.png",
+    "whammy": "assets/combat/hud/icon_whammy.png",
+    "hover": "assets/combat/hud/icon_hover.png",
+    "pontoon": "assets/combat/hud/icon_pontoon.png",
+    "ski": "assets/combat/hud/icon_ski.png",
+    "totaled": "assets/combat/hud/icon_totaled.png"
+  }
+}

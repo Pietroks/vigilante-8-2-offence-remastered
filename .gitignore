@@ -1,0 +1,21 @@
+# Original PS1 disc image & retail extracted binaries (do not commit)
+Vigilante 8 - 2nd Offense (USA)/
+Vimm's Lair.txt
+extracted/
+
+# Node & Vite build artifacts
+web/node_modules/
+web/dist/
+*.log
+
+# Reproducible intermediate texture dumps (keep ai_overrides!)
+assets_extracted/
+assets_remastered/vehicles/
+assets_remastered/arenas/
+
+# Python / OS / IDE
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db
