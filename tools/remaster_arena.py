@@ -87,6 +87,7 @@ def parse_level_exp(exp_path: Path) -> dict:
     juncs = []
     rsegs = []
     xobfs = []
+    xobf_bins = []
     objs = []
 
     for tag, sz, off, ch in children:
@@ -141,6 +142,7 @@ def parse_level_exp(exp_path: Path) -> dict:
                 bdata = raw[bin_c[0][2] : bin_c[0][2] + bin_c[0][1]]
                 adata = raw[anm_c[0][2] : anm_c[0][2] + anm_c[0][1]] if anm_c else None
                 xobfs.append(rv.parse_xobf(bdata, adata))
+                xobf_bins.append(bdata)
         elif tag == "FORM:OBJ ":
             head_c = [c for c in ch if c[0] == "HEAD"]
             if head_c:
@@ -154,6 +156,8 @@ def parse_level_exp(exp_path: Path) -> dict:
                 objs.append({
                     "type": otype,
                     "id": oid,
+                    "f1": f1,
+                    "f2": f2,
                     "pos_ps1": (ox, oy, oz),
                     "pos_cells": (ox / 65536.0, oy / 65536.0, oz / 65536.0),
                     "rot": (rx, ry, rz),
@@ -204,6 +208,7 @@ def parse_level_exp(exp_path: Path) -> dict:
         "juncs": juncs,
         "rsegs": rsegs,
         "xobfs": xobfs,
+        "xobf_bins": xobf_bins,
         "objs": objs,
     }
 
@@ -251,8 +256,8 @@ def build_terrain_atlas_bundle(
     """
     src_arr = np.array(xbmp.convert("RGB"), dtype=np.uint8)
     cols, rows = 10, 4
-    tile_sz = 160 if hd_mode else 40
-    gutter = 8 if hd_mode else 2
+    tile_sz = 224 if hd_mode else 40
+    gutter = 10 if hd_mode else 2
     cell = tile_sz + 2 * gutter
 
     atlas_rgb = np.zeros((rows * cell, cols * cell, 3), dtype=np.uint8)
@@ -277,20 +282,25 @@ def build_terrain_atlas_bundle(
                 )
                 is_ai = True
             else:
-                # 2-stage Lanczos + edge clarity + tactile desert sand/gravel micro-detail
-                t2 = raw_tile.resize((80, 80), Image.Resampling.LANCZOS).filter(
-                    ImageFilter.UnsharpMask(radius=1.0, percent=135, threshold=2)
+                # 3-stage Lanczos + edge clarity + PS3 desert pebble / cliff strata micro-detail
+                t2 = raw_tile.resize((96, 96), Image.Resampling.LANCZOS).filter(
+                    ImageFilter.UnsharpMask(radius=1.0, percent=145, threshold=2)
                 )
                 t4 = t2.resize((tile_sz, tile_sz), Image.Resampling.LANCZOS).filter(
-                    ImageFilter.UnsharpMask(radius=0.8, percent=95, threshold=2)
+                    ImageFilter.UnsharpMask(radius=0.85, percent=110, threshold=2)
                 )
                 up_rgb = np.array(t4, dtype=np.float32)
                 grain = _multi_octave_grain(tile_sz, tile_sz, seed=1000 + r * 31 + c)
-                # Modulate albedo gently (±6.5 brightness) so desert dirt/rock feels granular up close
-                up_rgb = np.clip(up_rgb + grain[:, :, None] * 6.5, 0, 255)
+                # Row 2 tiles are Arizona stratified canyon cliff faces: inject horizontal rock bands!
+                if r == 2 and c < 7:
+                    yy = np.linspace(0.0, 1.0, tile_sz, dtype=np.float32)[:, None]
+                    strata = np.sin(yy * 46.0 + c) * 0.55 + np.sin(yy * 112.0 + c * 2.3) * 0.45
+                    up_rgb = np.clip(up_rgb + (grain * 6.0 + strata * 5.0)[:, :, None], 0, 255)
+                else:
+                    up_rgb = np.clip(up_rgb + grain[:, :, None] * 7.5, 0, 255)
                 # Subtle warm desert contrast enhancement
                 lum = (0.299 * up_rgb[:, :, 0] + 0.587 * up_rgb[:, :, 1] + 0.114 * up_rgb[:, :, 2])[:, :, None]
-                up_rgb = np.clip(lum + (up_rgb - lum) * 1.10, 0, 255)
+                up_rgb = np.clip(lum + (up_rgb - lum) * 1.13, 0, 255)
                 is_ai = False
 
             t_rgb_u8 = up_rgb.astype(np.uint8)
@@ -395,7 +405,7 @@ def build_road_texture_bundle(raw_img: Image.Image, road_idx: int, hd_mode: bool
         return {"albedo": raw_img, "pbr": {}}
     ai_file = (ai_dir / f"road_{road_idx:02d}.png") if ai_dir is not None else None
     if ai_file is not None and ai_file.exists():
-        hd_img = rv.load_ai_override_texture(ai_file, raw_img, max_dim=512)
+        hd_img = rv.load_ai_override_texture(ai_file, raw_img, max_dim=1024, max_pixels=1024 * 512)
         is_ai = True
     else:
         hd_img = rv.upscale_texture_hd(raw_img, scale=4, max_dim=512)
@@ -409,9 +419,67 @@ def build_road_texture_bundle(raw_img: Image.Image, road_idx: int, hd_mode: bool
     # Slightly smoother weathered tarmac on road 0 (asphalt) so grazing desert sun gleams subtly
     if road_idx == 0:
         mr_arr = np.array(mr_img, dtype=np.float32)
-        mr_arr[:, :, 1] = np.clip(mr_arr[:, :, 1] * 0.85, 160, 240)
+        mr_arr[:, :, 1] = np.clip(mr_arr[:, :, 1] * 0.78, 128, 225)
         mr_img = Image.fromarray(mr_arr.astype(np.uint8))
     return {"albedo": hd_img, "pbr": {"road": (n_img, mr_img)}}
+
+
+def export_ps3_detail_maps(ai_dir: Path | None, web_dir: Path) -> None:
+    """
+    Export seamless world-space PS3 detail albedo + tangent normal maps for the real-time
+    Three.js Multi-Layer Terrain & Tri-Planar Cliff Strata & Cracked Asphalt shaders.
+    """
+    def save_detail_pair(src_path: Path | None, stem: str, seed: int, strength: float, fallback_rgb: tuple[int, int, int]) -> None:
+        if src_path is not None and src_path.exists():
+            img = Image.open(src_path).convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+        else:
+            g = _multi_octave_grain(512, 512, seed=seed)
+            base = np.array(fallback_rgb, dtype=np.float32)[None, None, :]
+            img = Image.fromarray(np.clip(base + g[:, :, None] * 26.0, 0, 255).astype(np.uint8))
+        img.save(web_dir / f"{stem}_albedo.jpg", quality=88, optimize=True)
+
+        # High-frequency Sobel tangent normal from detail albedo
+        lum = np.array(img.convert("L"), dtype=np.float32) / 255.0
+        hp = np.pad(lum, 1, mode="wrap")
+        dx = ((hp[0:-2, 2:] + 2.0 * hp[1:-1, 2:] + hp[2:, 2:]) - (hp[0:-2, 0:-2] + 2.0 * hp[1:-1, 0:-2] + hp[2:, 0:-2])) * 0.25
+        dy = ((hp[2:, 0:-2] + 2.0 * hp[2:, 1:-1] + hp[2:, 2:]) - (hp[0:-2, 0:-2] + 2.0 * hp[0:-2, 1:-1] + hp[0:-2, 2:])) * 0.25
+        nx = -dx * strength
+        ny = -dy * strength
+        nz = np.ones_like(nx)
+        inv = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz + 1e-8)
+        n_rgb = np.stack([
+            np.clip((nx * inv * 0.5 + 0.5) * 255.0, 0, 255),
+            np.clip((ny * inv * 0.5 + 0.5) * 255.0, 0, 255),
+            np.clip((nz * inv * 0.5 + 0.5) * 255.0, 0, 255),
+        ], axis=-1).astype(np.uint8)
+        Image.fromarray(n_rgb).save(web_dir / f"{stem}_normal.png", optimize=True)
+
+    g_src = (ai_dir / "detail_desert_ground.png") if ai_dir is not None else None
+    c_src = (ai_dir / "detail_cliff_strata.png") if ai_dir is not None else None
+    save_detail_pair(g_src, "detail_ground", seed=7701, strength=3.6, fallback_rgb=(142, 128, 112))
+    save_detail_pair(c_src, "detail_cliff", seed=7702, strength=4.6, fallback_rgb=(148, 118, 96))
+
+    # Crisp tileable tarmac aggregate + micro-crack normal map for Route 40 highways
+    r0_src = (ai_dir / "road_00.png") if ai_dir is not None else None
+    if r0_src is not None and r0_src.exists():
+        # Crop clean central asphalt lane (avoiding yellow shoulders & dashed center stripe) -> 256x256 seamless!
+        r0_im = Image.open(r0_src).convert("L")
+        rw, rh = r0_im.size
+        patch = r0_im.crop((int(rw * 0.22), 0, int(rw * 0.44), rh)).resize((256, 256), Image.Resampling.LANCZOS)
+        lum = np.array(patch, dtype=np.float32) / 255.0
+    else:
+        lum = np.clip(0.5 + _multi_octave_grain(256, 256, seed=7703) * 0.18, 0.0, 1.0)
+    hp = np.pad(lum, 1, mode="wrap")
+    dx = ((hp[0:-2, 2:] + 2.0 * hp[1:-1, 2:] + hp[2:, 2:]) - (hp[0:-2, 0:-2] + 2.0 * hp[1:-1, 0:-2] + hp[2:, 0:-2])) * 0.25
+    dy = ((hp[2:, 0:-2] + 2.0 * hp[2:, 1:-1] + hp[2:, 2:]) - (hp[0:-2, 0:-2] + 2.0 * hp[0:-2, 1:-1] + hp[0:-2, 2:])) * 0.25
+    nx, ny, nz = -dx * 4.2, -dy * 4.2, np.ones_like(dx)
+    inv = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz + 1e-8)
+    n_rgb = np.stack([
+        np.clip((nx * inv * 0.5 + 0.5) * 255.0, 0, 255),
+        np.clip((ny * inv * 0.5 + 0.5) * 255.0, 0, 255),
+        np.clip((nz * inv * 0.5 + 0.5) * 255.0, 0, 255),
+    ], axis=-1).astype(np.uint8)
+    Image.fromarray(n_rgb).save(web_dir / "detail_asphalt_normal.png", optimize=True)
 
 
 # ---------------------------------------------------------------------------
@@ -509,11 +577,14 @@ def build_terrain_glb(lvl: dict, frame: ArenaCoordFrame, atlas: dict, out_glb: P
     vny /= vlen
     vnz /= vlen
 
-    # Pre-baked PS1 sun/building AO lightmap (b2: ~128 neutral, <60 building shadow, >160 bright sun slope)
-    # In HD mode, keep shadows crisp & subtle (0.62..1.0) so real-time Three.js lighting + shadows lead!
+    # Pre-baked PS1 sun/building AO lightmap + PS3 curvature/cavity Ambient Occlusion on canyon crevices & rims!
     ao_norm = np.clip(ao_grid.astype(np.float32) / 145.0, 0.35, 1.05)
     if hd_mode:
-        ao_col = np.clip(0.58 + 0.42 * ao_norm, 0.56, 1.0)
+        # Concave canyon bases/gullies darken gently; sunlit mesa rims catch slight highlight
+        yp = np.pad(ys, 1, mode="edge")
+        lap = (yp[:-2, 1:-1] + yp[2:, 1:-1] + yp[1:-1, :-2] + yp[1:-1, 2:]) * 0.25 - ys
+        cavity_ao = np.clip(1.0 - lap * 0.085, 0.72, 1.10)
+        ao_col = np.clip((0.56 + 0.44 * ao_norm) * cavity_ao, 0.46, 1.04)
     else:
         ao_col = np.clip(0.25 + 0.78 * ao_norm, 0.25, 1.0)
 
@@ -799,11 +870,167 @@ def build_roads_glb(
 
 
 # ---------------------------------------------------------------------------
-# 6. Placed 3D Landmarks, Buildings & Pickups GLB Builder (FORM:OBJ -> XOBF)
+# 6. Native PS1 off_cols Decoder & Placed 3D Landmarks GLB Builder
 # ---------------------------------------------------------------------------
 # Subdivide smooth curved landmarks (Observatory dome, Rocket, Burger, Police, Cacti) cleanly in HD;
 # keep jagged rocky meteorites (11, 12) un-subdivided so open rock facets stay 100% watertight!
 CURVED_LANDMARK_ROOTS = {0, 15, 20, 31, 32, 33}
+
+# Breakable garage bay doors & detachable rooftop landmarks extracted as independent named glTF nodes!
+# Maps (root_part_idx, child_part_idx) -> suffix
+BREAKABLE_CHILD_PARTS = {
+    (0, 38): "Observatory_FrontDoor",
+    (0, 166): "Observatory_SideDoor",
+    (14, 535): "ServiceStation_Door",
+    (3, 195): "DonutShop_Donut",
+}
+
+# Authentic PS1 0xFxxx native collapsed rubble child part per destructible building root!
+RUBBLE_CHILD_PARTS = {
+    0: 45,    # Observatory -> p[45] (0xF004)
+    3: 173,   # DonutShop -> p[173] (0xF012)
+    4: 219,   # FruitStand-2 -> p[219] (0xF019)
+    6: 295,   # Theatre -> p[295] (0xF021) blasted Drive-In screen!
+    7: 315,   # Projectionbooth -> p[315] (0xF027)
+    8: 332,   # Wall -> p[332] (0xF02B)
+    9: 354,   # BoxOffice -> p[354] (0xF032)
+    13: 468,  # CraterPlatform -> p[468] (0xF043)
+    14: 554,  # ServiceStation -> p[554] (0xF04D)
+    22: 752,  # Railing -> p[752] (0xF072)
+    23: 763,  # Billboard -> p[763] (0xF078)
+    29: 829,  # Pole -> p[829] (0xF08F)
+    30: 848,  # vendingMachine_1 -> p[848] (0xF096)
+    31: 872,  # Burger -> p[872] (0xF09E)
+    34: 960,  # Dumpster -> p[960] (0xF0AA)
+}
+
+# Destructible buildings whose collapse clears their solid collision so cars can drive through the breach!
+CLEAR_COL_ON_DESTROY_NAMES = {
+    "Rocket",
+    "Meteor_Ant",
+    "Wall",
+    "Billboard",
+    "FruitStand-1",
+    "FruitStand-2",
+    "vendingMachine_1",
+    "Dumpster",
+    "DonutShop",
+    "Burger",
+    "BoxOffice",
+    "Projectionbooth",
+    "Theatre",
+}
+
+# Smashable small props (shatter into splinters when rammed or shot!)
+SMASHABLE_SMALL_NAMES = {
+    "FruitStand-1",
+    "Cactus1",
+    "Cactus2",
+    "Speaker",
+    "Sign_Stop",
+    "Sign_Arrow",
+    "Sign_SpeedLimit",
+    "Sign_MeteorCrater",
+    "Pole",
+    "Railing",
+}
+
+# Small smash-through / decorative props skipped from hard wall collision (authentic fluid PS1 feel)
+SKIP_SOLID_COL_NAMES = {
+    "MineEntry",
+    "Railing",
+    "Speaker",
+    "Sign_Stop",
+    "Sign_Arrow",
+    "Sign_SpeedLimit",
+    "Sign_MeteorCrater",
+    "Pole",
+    "Cactus1",
+    "Cactus2",
+    "SunLensFlare",
+}
+
+
+def parse_xobf_col_record(xobf_bin: bytes, off_cols: int, col_offs: tuple[int, ...], ci: int) -> list[dict]:
+    """
+    Decode a native Luxoflux PS1 XOBF off_cols entry into exact world-scale shapes:
+      - type 1: axis-aligned box in part-local space (flags == 0 solid wall, flags > 0 trigger box)
+      - type 2: convex half-space polyhedron of N planes (n . p <= d in part-local space)
+    """
+    if ci < 0 or ci + 1 >= len(col_offs):
+        return []
+    rec = xobf_bin[off_cols + col_offs[ci] : off_cols + col_offs[ci + 1]]
+    ws = rv.WORLD_SCALE
+    shapes: list[dict] = []
+    pos = 0
+    while pos + 4 <= len(rec):
+        t, fl = struct.unpack_from("<HH", rec, pos)
+        if t == 0:
+            break
+        if t == 1 and pos + 28 <= len(rec):
+            x0c, y0c, z0c, x1c, y1c, z1c = struct.unpack_from("<6i", rec, pos + 4)
+            wx0, wx1 = sorted((-x0c * ws, -x1c * ws))
+            wy0, wy1 = sorted((-y0c * ws, -y1c * ws))
+            wz0, wz1 = sorted((z0c * ws, z1c * ws))
+            shapes.append({"type": 1, "flags": fl, "box": (wx0, wx1, wy0, wy1, wz0, wz1)})
+            pos += 28
+        elif t == 2 and pos + 4 + fl * 12 <= len(rec):
+            planes = []
+            for k in range(fl):
+                nx, ny, nz, _pf, dist = struct.unpack_from("<hhhHi", rec, pos + 4 + k * 12)
+                planes.append((-nx / 4096.0, -ny / 4096.0, nz / 4096.0, dist * ws))
+            shapes.append({"type": 2, "planes": planes})
+            pos += 4 + fl * 12
+        else:
+            break
+    return shapes
+
+
+def make_world_obb(
+    name: str,
+    lx0: float,
+    lx1: float,
+    ly0: float,
+    ly1: float,
+    lz0: float,
+    lz1: float,
+    wx: float,
+    wy: float,
+    wz: float,
+    rot_m: list[float],
+    prop_node: str | None = None,
+    breakable: bool = False,
+) -> dict:
+    """Convert a template-local 3D box + instance world transform into a Y-rotated world OBB."""
+    lcx = 0.5 * (lx0 + lx1)
+    lcy = 0.5 * (ly0 + ly1)
+    lcz = 0.5 * (lz0 + lz1)
+    hx = max(0.08, 0.5 * (lx1 - lx0))
+    hy = max(0.08, 0.5 * (ly1 - ly0))
+    hz = max(0.08, 0.5 * (lz1 - lz0))
+    rcx, rcy, rcz = rv.transform_point(rot_m, (lcx, lcy, lcz))
+    cx = wx + rcx
+    cy = wy + rcy
+    cz = wz + rcz
+    obb: dict = {
+        "name": name,
+        "cx": round(cx, 3),
+        "cz": round(cz, 3),
+        "hx": round(hx, 3),
+        "hz": round(hz, 3),
+        "minY": round(cy - hy, 3),
+        "maxY": round(cy + hy, 3),
+        "br": round(math.hypot(hx, hz), 3),
+        "m00": round(rot_m[0], 5),
+        "m02": round(rot_m[2], 5),
+        "m20": round(rot_m[8], 5),
+        "m22": round(rot_m[10], 5),
+    }
+    if prop_node:
+        obb["propNode"] = prop_node
+    if breakable:
+        obb["breakable"] = True
+    return obb
 
 
 def make_radial_glow_sprite(size: int = 64) -> Image.Image:
@@ -821,6 +1048,7 @@ def build_props_glb(
     lvl: dict,
     frame: ArenaCoordFrame,
     lvl_xobf: dict,
+    lvl_xobf_bin: bytes,
     lvl_tex_bundles: list[dict],
     com_xobf: dict,
     com_tex_bundles: list[dict],
@@ -828,31 +1056,92 @@ def build_props_glb(
     wheel_tex_bundles: list[dict],
     out_glb: Path,
     hd_mode: bool,
-) -> tuple[dict, list[dict]]:
+) -> tuple[dict, list[dict], list[dict], list[dict]]:
     """
     Build every unique landmark/pickup template once as a glTF mesh, then instance it via glTF nodes
-    for all 217 placed FORM:OBJ objects! Instancing keeps GLB compact & 60fps fast!
-    Attaches real wheels to parked Police cars (0x8000..0x8003) and turns PS1 additive 0x0F lamp/siren
-    slot-0 squares into soft circular radial light glows.
+    for all placed FORM:OBJ objects! Instancing keeps GLB compact & 60fps fast!
+    Also extracts:
+      - Exact native PS1 off_cols 3D OBB boxes (col_boxes) and 3D convex polyhedra (col_convex)
+      - Independent breakable garage door nodes for Observatory & ServiceStation (breakable_doors)
+      - Pure pitch-black portal doorway backwalls for MineEntry & Observatory garage bays
     """
     builder = rv.GlbBuilder(hd_mode=hd_mode)
     glow_bundle = {"albedo": make_radial_glow_sprite(64), "pbr": {}}
+
+    # Decode off_cols table header from XOBF[0]
+    _nm, _om, num_cols, off_cols, _nt, _ot, _np, _fl = struct.unpack_from("<8I", lvl_xobf_bin, 0)
+    col_offs = struct.unpack_from(f"<{num_cols + 1}I", lvl_xobf_bin, off_cols)
+
+    pitch_black_mat_idx: int | None = None
+    dynamic_slot_mats: dict[str, int] = {}
+
+    def get_pitch_black_mat() -> int:
+        nonlocal pitch_black_mat_idx
+        if pitch_black_mat_idx is None:
+            pitch_black_mat_idx = len(builder.materials)
+            builder.materials.append({
+                "name": "pitch_black_portal",
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [0.0, 0.0, 0.0, 1.0],
+                    "metallicFactor": 0.0,
+                    "roughnessFactor": 1.0,
+                },
+                "doubleSided": True,
+                "extras": {"pitchBlackPortal": True},
+            })
+        return pitch_black_mat_idx
+
+    def get_dynamic_slot_mat(slot_name: str, default_tid: int, tex_bundles: list[dict], emissive_strength: float = 0.0) -> int:
+        if slot_name in dynamic_slot_mats:
+            return dynamic_slot_mats[slot_name]
+        bnd = tex_bundles[default_tid]
+        alb_idx = builder.add_png_texture(("dyn", slot_name), bnd["albedo"])
+        pbr: dict = {
+            "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+            "baseColorTexture": {"index": alb_idx},
+            "metallicFactor": 0.05,
+            "roughnessFactor": 0.72 if hd_mode else 0.94,
+        }
+        mat: dict = {
+            "name": slot_name,
+            "pbrMetallicRoughness": pbr,
+            "doubleSided": True,
+            "extras": {"dynamicSlot": slot_name},
+        }
+        if hd_mode and "base" in bnd.get("pbr", {}):
+            n_img, _mr_img = bnd["pbr"]["base"]
+            n_idx = builder.add_png_texture(("dyn_nrm", slot_name), n_img)
+            mat["normalTexture"] = {"index": n_idx, "scale": 0.65}
+        if emissive_strength > 0.0 and hd_mode:
+            mat["emissiveTexture"] = {"index": alb_idx}
+            mat["emissiveFactor"] = [emissive_strength, emissive_strength, emissive_strength]
+        idx = len(builder.materials)
+        builder.materials.append(mat)
+        dynamic_slot_mats[slot_name] = idx
+        return idx
 
     def emit_prop_mesh(buckets: dict, xobf: dict, tex_bundles: list[dict], bank_name: str, midx: int, wm: list[float]) -> None:
         if midx < 0 or midx >= len(xobf["meshes"]):
             return
         mesh = xobf["meshes"][midx]
-        # Replace broken PS1 additive slot-0 (tid=0, type 0x0F or 0x03) sprite squares with clean circular glow!
-        has_slot0_glow = any((f["type"] in (0x03, 0x0F)) and f["semi"] and f["abr"] == 1 and f["tex_id"] == 0 for f in mesh["faces"])
-        if not has_slot0_glow:
+        # Replace broken PS1 additive slot-0 (tid=0, type 0x0F or 0x03) sprite squares with clean circular glow,
+        # map Billboard dynamic ad slot (mesh 119, tid=0, type=0x07) -> tex[101] & Theatre Movie Screen (mesh 32, tid=0, type=0x0F) -> tex[34],
+        # and force untextured pure-black portal doorway walls (MineEntry & Observatory bays) to pitch_black_portal!
+        has_special_face = (midx in (32, 119)) or any(
+            ((f["type"] in (0x03, 0x0F)) and f["semi"] and f["abr"] == 1 and f["tex_id"] == 0)
+            or (f["tex_id"] is None and max(f["colors"][0] + f["colors"][1] + f["colors"][2]) <= 0.02)
+            for f in mesh["faces"]
+        )
+        if not has_special_face:
             rv.emit_mesh_into_buckets(builder, buckets, xobf, tex_bundles, bank_name, midx, wm, is_wheel=False)
             return
 
-        # Emit normal faces and circular glow faces separately (skipping ugly untextured square wall-bleed!)
         verts = mesh["verts"]
         raw_textures = xobf["textures"]
         for face in mesh["faces"]:
-            is_slot0 = (face["type"] in (0x03, 0x0F)) and face["semi"] and face["abr"] == 1 and face["tex_id"] == 0
+            is_billboard_ad = (midx == 119 and face["tex_id"] == 0 and face["type"] == 0x07)
+            is_theatre_screen = (midx == 32 and face["tex_id"] == 0 and face["type"] == 0x0F)
+            is_slot0 = (not is_theatre_screen) and (face["type"] in (0x03, 0x0F)) and face["semi"] and face["abr"] == 1 and face["tex_id"] == 0
             if is_slot0 and face["type"] == 0x03:
                 # Skip midday opaque white Drive-In projector cone veil so the giant movie screen stays crystal clear!
                 continue
@@ -870,9 +1159,50 @@ def build_props_glb(
                 fn = rv.compute_face_normal(p0, p1, p2)
                 n0 = n1 = n2 = fn
 
-            if is_slot0:
+            is_pitch_black = (
+                face["tex_id"] is None
+                and max(face["colors"][0] + face["colors"][1] + face["colors"][2]) <= 0.02
+            )
+
+            if is_billboard_ad:
+                # Authentic PS1 ROUTE66.DLL @ 0x4500 Billboard Ad face (exact 192x128 UVs!)
+                mat_idx = get_dynamic_slot_mat("billboard_ad_slot", 101, tex_bundles, emissive_strength=0.0)
+                tw, th = raw_textures[101].size
+                (u0, v0t), (u1, v1t), (u2, v2t) = face["raw_uvs"]
+                uvs = (
+                    (min((u0 + 0.5) / tw, 1.0), min((v0t + 0.5) / th, 1.0)),
+                    (min((u1 + 0.5) / tw, 1.0), min((v1t + 0.5) / th, 1.0)),
+                    (min((u2 + 0.5) / tw, 1.0), min((v2t + 0.5) / th, 1.0)),
+                )
+                bkt = buckets.setdefault(mat_idx, {"pos": [], "nrm": [], "col": [], "uv": [], "has_uv": True})
+                c0, c1, c2 = face["colors"]
+                bkt["pos"].extend((p0, p1, p2))
+                bkt["nrm"].extend((n0, n1, n2))
+                bkt["col"].extend((c0, c2, c1))
+                bkt["uv"].extend((uvs[0], uvs[2], uvs[1]))
+            elif is_theatre_screen:
+                # Authentic PS1 ROUTE66.DLL @ 0x4F54 66 Drive-In Film Countdown Movie Screen (exact 52x50 UVs!)
+                mat_idx = get_dynamic_slot_mat("theatre_screen_slot", 34, tex_bundles, emissive_strength=0.42)
+                tw, th = raw_textures[34].size
+                (u0, v0t), (u1, v1t), (u2, v2t) = face["raw_uvs"]
+                uvs = (
+                    (min((u0 + 0.5) / tw, 1.0), min((v0t + 0.5) / th, 1.0)),
+                    (min((u1 + 0.5) / tw, 1.0), min((v1t + 0.5) / th, 1.0)),
+                    (min((u2 + 0.5) / tw, 1.0), min((v2t + 0.5) / th, 1.0)),
+                )
+                bkt = buckets.setdefault(mat_idx, {"pos": [], "nrm": [], "col": [], "uv": [], "has_uv": True})
+                bkt["pos"].extend((p0, p1, p2))
+                bkt["nrm"].extend((n0, n1, n2))
+                bkt["col"].extend(((1.0, 1.0, 1.0), (1.0, 1.0, 1.0), (1.0, 1.0, 1.0)))
+                bkt["uv"].extend((uvs[0], uvs[2], uvs[1]))
+            elif is_pitch_black:
+                mat_idx = get_pitch_black_mat()
+                bkt = buckets.setdefault(mat_idx, {"pos": [], "nrm": [], "col": [], "uv": [], "has_uv": False})
+                bkt["pos"].extend((p0, p1, p2))
+                bkt["nrm"].extend((n0, n1, n2))
+                bkt["col"].extend(((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)))
+            elif is_slot0:
                 if face["type"] == 0x0F:
-                    # Soft circular radial light glow halo (for Police red/blue sirens & lamps!)
                     mat_idx = builder.get_material(
                         tex_key=("fx", 999),
                         tex_bundle=glow_bundle,
@@ -884,7 +1214,6 @@ def build_props_glb(
                     )
                     uvs = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0))
                 else:
-                    # Soft translucent Drive-In projector beam (untextured additive)
                     mat_idx = builder.get_material(
                         tex_key=None,
                         tex_bundle=None,
@@ -939,12 +1268,22 @@ def build_props_glb(
                 if bkt["has_uv"]:
                     bkt["uv"].extend((uvs[0], uvs[2], uvs[1]) if uvs else ((0.0, 0.0), (0.0, 0.0), (0.0, 0.0)))
 
-    def build_template_mesh(bank_name: str, xobf: dict, tex_bundles: list[dict], root_idx: int, subdivide: bool) -> tuple[int | None, tuple | None]:
+    def build_template_mesh(
+        bank_name: str,
+        xobf: dict,
+        tex_bundles: list[dict],
+        root_idx: int,
+        subdivide: bool,
+        skip_parts: set[int] | None = None,
+        single_part_only: bool = False,
+        allow_rubble_root: bool = False,
+    ) -> tuple[int | None, tuple | None]:
         parts = xobf["parts"]
         if root_idx < 0 or root_idx >= len(parts):
             return None, None
         buckets: dict[int, dict] = {}
         visited: set[int] = set()
+        skip_set = skip_parts or set()
 
         def is_mesh_part(pid: int) -> bool:
             return (pid & 0x8000) == 0 and (pid & 0x07FF) != 0x07FF
@@ -954,6 +1293,11 @@ def build_props_glb(
             while 0 <= cur < len(parts) and cur not in visited:
                 visited.add(cur)
                 p = parts[cur]
+                if cur in skip_set:
+                    if not follow_sib:
+                        break
+                    cur = p["next"]
+                    continue
                 lm = rv.mat4_from_ps1_trs(p["pos"], p["rot"])
                 wm = rv.mat4_mul(parent_m, lm)
                 pid = p["id"]
@@ -962,10 +1306,8 @@ def build_props_glb(
                     if midx < len(xobf["meshes"]):
                         emit_prop_mesh(buckets, xobf, tex_bundles, bank_name, midx, wm)
                 elif pid in rv.WHEEL_SOCKETS and wheels_xobf is not None:
-                    # Attach classic patrol car wheel (mesh 0) onto parked Police cars (root[20])!
                     is_left = pid in (0x8000, 0x8002, 0x8004)
                     w_local = rv.mat4_from_ps1_trs((0, 0, 0), (0, 2048 if is_left else 0, 0))
-                    # Ignore strange socket pitch/roll on Police (use socket translation only!)
                     w_world = rv.mat4_identity()
                     w_world[3], w_world[7], w_world[11] = wm[3], wm[7], wm[11]
                     w_world = rv.mat4_mul(w_world, w_local)
@@ -981,11 +1323,12 @@ def build_props_glb(
         rp = parts[root_idx]
         visited.add(root_idx)
         ident = rv.mat4_identity()
-        if is_mesh_part(rp["id"]):
-            rmidx = rp["id"] & 0x07FF
+        rpid = rp["id"]
+        if is_mesh_part(rpid) or (allow_rubble_root and (rpid & 0xF000) == 0xF000 and (rpid & 0x07FF) != 0x07FF):
+            rmidx = rpid & 0x07FF
             if rmidx < len(xobf["meshes"]):
                 emit_prop_mesh(buckets, xobf, tex_bundles, bank_name, rmidx, ident)
-        if rp["child"] >= 0:
+        if not single_part_only and rp["child"] >= 0:
             walk(rp["child"], ident, follow_sib=True)
 
         if not buckets:
@@ -994,14 +1337,12 @@ def build_props_glb(
         if hd_mode and subdivide:
             buckets = rv.subdivide_buckets_pn(buckets, levels=1, crease_deg=54.0, curvature_weight=0.13)
 
-        # Compute local bounding box for collider generation
         xs, ys, zs = [], [], []
         for bkt in buckets.values():
             for px, py, pz in bkt["pos"]:
                 xs.append(px); ys.append(py); zs.append(pz)
         bbox = (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)) if xs else None
 
-        # Create glTF mesh directly (instanced by multiple nodes below!)
         primitives = []
         for mat_idx, bkt in buckets.items():
             pos_list = bkt["pos"]
@@ -1042,12 +1383,98 @@ def build_props_glb(
         builder.meshes.append({"name": f"{bank_name}_p{root_idx}", "primitives": primitives})
         return mesh_idx, bbox
 
-    template_cache: dict[tuple[str, int], tuple[int | None, tuple | None]] = {}
-    colliders: list[dict] = []
+    def collect_template_col_shapes(root_idx: int) -> tuple[list[dict], list[dict]]:
+        """Walk intact (pid < 0x8000) parts of root_idx and collect template-local boxes & convex hulls from off_cols."""
+        parts = lvl_xobf["parts"]
+        local_boxes: list[dict] = []
+        local_convex: list[dict] = []
+        visited: set[int] = set()
+
+        def walk_c(idx: int, parent_m: list[float], follow_sib: bool) -> None:
+            cur = idx
+            while 0 <= cur < len(parts) and cur not in visited:
+                visited.add(cur)
+                p = parts[cur]
+                pid = p["id"]
+                if (pid & 0x8000) == 0:
+                    wm = rv.mat4_identity() if cur == root_idx else rv.mat4_mul(parent_m, rv.mat4_from_ps1_trs(p["pos"], p["rot"]))
+                    ci = p["cidx"]
+                    door_tag = BREAKABLE_CHILD_PARTS.get((root_idx, cur))
+                    if 0 <= ci < num_cols:
+                        shapes = parse_xobf_col_record(lvl_xobf_bin, off_cols, col_offs, ci)
+                        # Mesh bounds in template-local space (used for convex hull Y-span & broad-phase)
+                        midx = pid & 0x07FF
+                        mesh_bounds = None
+                        if midx != 0x07FF and midx < len(lvl_xobf["meshes"]):
+                            tvs = [rv.transform_point(wm, v) for v in lvl_xobf["meshes"][midx]["verts"]]
+                            if tvs:
+                                mesh_bounds = (
+                                    min(v[0] for v in tvs), max(v[0] for v in tvs),
+                                    min(v[1] for v in tvs), max(v[1] for v in tvs),
+                                    min(v[2] for v in tvs), max(v[2] for v in tvs),
+                                )
+                        seen_box_keys: set[tuple] = set()
+                        for s in shapes:
+                            if s["type"] == 1:
+                                if s["flags"] != 0:
+                                    continue  # trigger volume, NOT a solid wall!
+                                b = s["box"]
+                                cs = [(x, y, z) for x in (b[0], b[1]) for y in (b[2], b[3]) for z in (b[4], b[5])]
+                                tcs = [rv.transform_point(wm, c) for c in cs]
+                                lx0 = min(c[0] for c in tcs); lx1 = max(c[0] for c in tcs)
+                                ly0 = min(c[1] for c in tcs); ly1 = max(c[1] for c in tcs)
+                                lz0 = min(c[2] for c in tcs); lz1 = max(c[2] for c in tcs)
+                                # Skip degenerate 0-thickness decoration planes
+                                if (lx1 - lx0) < 0.05 and (lz1 - lz0) < 0.05:
+                                    continue
+                                bkey = (round(lx0, 1), round(lx1, 1), round(ly0, 1), round(ly1, 1), round(lz0, 1), round(lz1, 1))
+                                if bkey in seen_box_keys:
+                                    continue
+                                seen_box_keys.add(bkey)
+                                local_boxes.append({
+                                    "bounds": (lx0, lx1, ly0, ly1, lz0, lz1),
+                                    "door_tag": door_tag,
+                                })
+                            elif s["type"] == 2:
+                                # Transform half-space planes from part-local to template-local via wm
+                                tx, ty, tz = wm[3], wm[7], wm[11]
+                                t_planes = []
+                                top_y_cap = None
+                                for nx, ny, nz, d in s["planes"]:
+                                    tnx, tny, tnz = rv.transform_dir(wm, (nx, ny, nz))
+                                    td = d + tnx * tx + tny * ty + tnz * tz
+                                    t_planes.append([round(tnx, 5), round(tny, 5), round(tnz, 5), round(td, 3)])
+                                    if tny > 0.75:
+                                        cap_val = td / tny
+                                        top_y_cap = cap_val if top_y_cap is None else min(top_y_cap, cap_val)
+                                if mesh_bounds is not None:
+                                    mx0, mx1, my0, my1, mz0, mz1 = mesh_bounds
+                                else:
+                                    mx0, mx1, my0, my1, mz0, mz1 = -16.0, 16.0, -16.0, 16.0, -16.0, 16.0
+                                ly_max = min(my1, top_y_cap) if top_y_cap is not None else my1
+                                local_convex.append({
+                                    "planes": t_planes,
+                                    "bounds": (mx0, mx1, my0, ly_max, mz0, mz1),
+                                })
+                    if p["child"] >= 0:
+                        walk_c(p["child"], wm, follow_sib=True)
+                if not follow_sib:
+                    break
+                cur = p["next"]
+
+        walk_c(root_idx, rv.mat4_identity(), follow_sib=False)
+        return local_boxes, local_convex
+
+    template_cache: dict[tuple, tuple[int | None, tuple | None]] = {}
+    template_cols_cache: dict[int, tuple[list[dict], list[dict]]] = {}
+    col_boxes: list[dict] = []
+    col_convex: list[dict] = []
+    breakable_doors: list[dict] = []
+    donut_nodes: dict[int, dict] = {}
+    rubble_nodes: dict[int, str] = {}
     placed_count = 0
 
     def mat4_to_quat_xyzw(m: list[float]) -> list[float]:
-        # Extract unit quaternion from upper-left 3x3 of row-major 4x4 matrix
         m00, m01, m02 = m[0], m[1], m[2]
         m10, m11, m12 = m[4], m[5], m[6]
         m20, m21, m22 = m[8], m[9], m[10]
@@ -1082,14 +1509,14 @@ def build_props_glb(
     for oi, obj in enumerate(lvl["objs"]):
         pi = obj["part_idx"]
         name = obj["name"]
-        # Skip spawn placeholders (-1), 2D SunLensFlare (part 2), and dynamic combat pickups/crates (pi >= 0x10000)
-        # Note: dynamic crates & pickups are spawned live by ArenaCombatSystem using real 3D crates & medallions!
-        if pi < 0 or pi >= 0x10000 or name == "SunLensFlare":
+        # Skip SunLensFlare (rendered as PS3 optical sun flare) & Police (spawned dynamically as chasing cruisers!)
+        if pi < 0 or pi >= 0x10000 or name in ("SunLensFlare", "Police"):
             continue
 
         bank_name = "lvl"
         local_pi = pi
-        ckey = (bank_name, local_pi)
+        skip_parts = {cp for (rp_i, cp) in BREAKABLE_CHILD_PARTS if rp_i == local_pi}
+        ckey = (bank_name, local_pi, "intact")
         if ckey not in template_cache:
             template_cache[ckey] = build_template_mesh(
                 bank_name,
@@ -1097,12 +1524,14 @@ def build_props_glb(
                 lvl_tex_bundles,
                 local_pi,
                 subdivide=(local_pi in CURVED_LANDMARK_ROOTS),
+                skip_parts=skip_parts,
             )
         mesh_idx, bbox = template_cache[ckey]
         if mesh_idx is None:
             continue
 
         wx, wy, wz = frame.ps1_cell_to_world(*obj["pos_cells"])
+        gy = frame.sample_height_world_at_cell(obj["pos_cells"][0], obj["pos_cells"][2])
         rot_m = rv.mat4_from_ps1_trs((0, 0, 0), obj["rot"])
         quat = mat4_to_quat_xyzw(rot_m)
 
@@ -1115,25 +1544,373 @@ def build_props_glb(
         })
         placed_count += 1
 
-        # Emit simple circle collider for large solid buildings/rocks (skip small signs, speakers, railings)
-        if bbox is not None and name not in ("Railing", "Speaker", "Sign_Stop", "Sign_Arrow", "Sign_SpeedLimit", "Sign_MeteorCrater", "Pole", "Cactus1", "Cactus2"):
-            span_x = bbox[1] - bbox[0]
-            span_z = bbox[5] - bbox[4]
-            rad = max(span_x, span_z) * 0.36
-            if 1.8 <= rad <= 32.0:
-                colliders.append({
-                    "name": name,
-                    "x": round(wx, 2),
-                    "z": round(wz, 2),
-                    "r": round(rad, 2),
+        # Emit authentic native PS1 0xFxxx collapsed rubble node (hidden at runtime until building is destroyed!)
+        if local_pi in RUBBLE_CHILD_PARTS:
+            r_pi = RUBBLE_CHILD_PARTS[local_pi]
+            r_ckey = (bank_name, r_pi, "rubble")
+            if r_ckey not in template_cache:
+                template_cache[r_ckey] = build_template_mesh(
+                    bank_name,
+                    lvl_xobf,
+                    lvl_tex_bundles,
+                    r_pi,
+                    subdivide=False,
+                    allow_rubble_root=True,
+                )
+            r_mesh_idx, _ = template_cache[r_ckey]
+            if r_mesh_idx is not None:
+                rp_info = lvl_xobf["parts"][r_pi]
+                r_lm = rv.mat4_from_ps1_trs(rp_info["pos"], rp_info["rot"])
+                rrx, rry, rrz = rv.transform_point(rot_m, (r_lm[3], r_lm[7], r_lm[11]))
+                r_rot_m = rv.mat4_mul(rot_m, rv.mat4_from_ps1_trs((0, 0, 0), rp_info["rot"]))
+                r_quat = mat4_to_quat_xyzw(r_rot_m)
+                r_node_name = f"rubble_{name}_{oi}"
+                builder.nodes.append({
+                    "name": r_node_name,
+                    "mesh": r_mesh_idx,
+                    "translation": [round(wx + rrx, 3), round(wy + rry, 3), round(wz + rrz, 3)],
+                    "rotation": [round(q, 5) for q in r_quat],
                 })
+                rubble_nodes[oi] = r_node_name
+
+        # Emit independent breakable garage door nodes & detachable Giant Rooftop Donuts!
+        door_nodes_for_inst: dict[str, str] = {}
+        for (rp_i, child_pi), d_suffix in BREAKABLE_CHILD_PARTS.items():
+            if rp_i != local_pi:
+                continue
+            is_donut = d_suffix == "DonutShop_Donut"
+            d_ckey = (bank_name, child_pi, "child")
+            if d_ckey not in template_cache:
+                template_cache[d_ckey] = build_template_mesh(
+                    bank_name,
+                    lvl_xobf,
+                    lvl_tex_bundles,
+                    child_pi,
+                    subdivide=is_donut,
+                    single_part_only=True,
+                )
+            d_mesh_idx, _ = template_cache[d_ckey]
+            if d_mesh_idx is None:
+                continue
+            cp = lvl_xobf["parts"][child_pi]
+            c_lm = rv.mat4_from_ps1_trs(cp["pos"], cp["rot"])
+            rcx, rcy, rcz = rv.transform_point(rot_m, (c_lm[3], c_lm[7], c_lm[11]))
+            d_rot_m = rv.mat4_mul(rot_m, rv.mat4_from_ps1_trs((0, 0, 0), cp["rot"]))
+            d_quat = mat4_to_quat_xyzw(d_rot_m)
+            d_node_name = f"obj_{d_suffix}" if rp_i == 0 else f"obj_{d_suffix}_{oi}"
+            builder.nodes.append({
+                "name": d_node_name,
+                "mesh": d_mesh_idx,
+                "translation": [round(wx + rcx, 3), round(wy + rcy, 3), round(wz + rcz, 3)],
+                "rotation": [round(q, 5) for q in d_quat],
+            })
+            if is_donut:
+                donut_nodes[oi] = {
+                    "node_name": d_node_name,
+                    "x": round(wx + rcx, 2),
+                    "y": round(wy + rcy, 2),
+                    "z": round(wz + rcz, 2),
+                }
+            else:
+                door_nodes_for_inst[d_suffix] = d_node_name
+                breakable_doors.append({
+                    "node_name": d_node_name,
+                    "kind": d_suffix,
+                    "x": round(wx + rcx, 2),
+                    "y": round(wy + rcy, 2),
+                    "z": round(wz + rcz, 2),
+                    "hp": 18,
+                })
+
+        # Emit EXACT native PS1 off_cols 3D OBBs & Convex Polyhedra!
+        if name == "MineEntry":
+            # Keep the center dark tunnel opening (-4.0..+8.0) 100% open; add thin OBBs ONLY for left/right timber pillars!
+            col_boxes.append(make_world_obb("MineEntry_PillarL", -7.40, -4.15, -5.69, 5.50, -4.00, 2.38, wx, wy, wz, rot_m))
+            col_boxes.append(make_world_obb("MineEntry_PillarR",  8.15, 11.38, -5.69, 5.50, -4.00, 2.38, wx, wy, wz, rot_m))
+        elif name not in SKIP_SOLID_COL_NAMES:
+            if local_pi not in template_cols_cache:
+                template_cols_cache[local_pi] = collect_template_col_shapes(local_pi)
+            t_boxes, t_convex = template_cols_cache[local_pi]
+            is_clearable_prop = name in CLEAR_COL_ON_DESTROY_NAMES
+
+            for tb in t_boxes:
+                lx0, lx1, ly0, ly1, lz0, lz1 = tb["bounds"]
+                d_tag = tb["door_tag"]
+                if d_tag == "DonutShop_Donut":
+                    continue  # Rooftop donut is high up & handled dynamically when rolling!
+                if d_tag and d_tag in door_nodes_for_inst:
+                    p_node = door_nodes_for_inst[d_tag]
+                    is_brk = True
+                elif is_clearable_prop:
+                    p_node = node_name
+                    is_brk = False
+                else:
+                    p_node = None
+                    is_brk = False
+                col_boxes.append(make_world_obb(name, lx0, lx1, ly0, ly1, lz0, lz1, wx, wy, wz, rot_m, p_node, is_brk))
+
+            for tc in t_convex:
+                mx0, mx1, my0, ly_max, mz0, mz1 = tc["bounds"]
+                world_max_y = wy + ly_max
+                world_min_y = wy + my0
+                # Skip ultra-low <0.45m decorative floor trims (e.g. ServiceStation 32cm pump curb) so wheels never snag
+                if world_max_y - gy < 0.45:
+                    continue
+                lcx = 0.5 * (mx0 + mx1)
+                lcz = 0.5 * (mz0 + mz1)
+                rcx, _rcy, rcz = rv.transform_point(rot_m, (lcx, 0.0, lcz))
+                br = math.hypot(0.5 * (mx1 - mx0), 0.5 * (mz1 - mz0))
+                cv_entry: dict = {
+                    "name": name,
+                    "wx": round(wx, 3),
+                    "wy": round(wy, 3),
+                    "wz": round(wz, 3),
+                    "cx": round(wx + rcx, 3),
+                    "cz": round(wz + rcz, 3),
+                    "br": round(br, 3),
+                    "minY": round(world_min_y, 3),
+                    "maxY": round(world_max_y, 3),
+                    "m00": round(rot_m[0], 5),
+                    "m02": round(rot_m[2], 5),
+                    "m20": round(rot_m[8], 5),
+                    "m22": round(rot_m[10], 5),
+                    "planes": tc["planes"],
+                }
+                if is_clearable_prop:
+                    cv_entry["propNode"] = node_name
+                col_convex.append(cv_entry)
 
     builder.save_glb(out_glb)
     return {
         "instances": placed_count,
         "unique_templates": len(template_cache),
+        "rubble_count": len(rubble_nodes),
         "file_size": out_glb.stat().st_size,
-    }, colliders
+    }, col_boxes, col_convex, breakable_doors, donut_nodes, rubble_nodes
+
+
+# ---------------------------------------------------------------------------
+# 6b. Articulated Giant Alien Ant (root=17) & Dynamic Highway Patrol Police (root=20)
+# ---------------------------------------------------------------------------
+def _mat4_to_quat_xyzw(m: list[float]) -> list[float]:
+    m00, m01, m02 = m[0], m[1], m[2]
+    m10, m11, m12 = m[4], m[5], m[6]
+    m20, m21, m22 = m[8], m[9], m[10]
+    tr = m00 + m11 + m22
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2.0
+        qw = 0.25 * s; qx = (m21 - m12) / s; qy = (m02 - m20) / s; qz = (m10 - m01) / s
+    elif m00 > m11 and m00 > m22:
+        s = math.sqrt(1.0 + m00 - m11 - m22) * 2.0
+        qw = (m21 - m12) / s; qx = 0.25 * s; qy = (m01 + m10) / s; qz = (m02 + m20) / s
+    elif m11 > m22:
+        s = math.sqrt(1.0 + m11 - m00 - m22) * 2.0
+        qw = (m02 - m20) / s; qx = (m01 + m10) / s; qy = 0.25 * s; qz = (m12 + m21) / s
+    else:
+        s = math.sqrt(1.0 + m22 - m00 - m11) * 2.0
+        qw = (m10 - m01) / s; qx = (m02 + m20) / s; qy = (m12 + m21) / s; qz = 0.25 * s
+    ln = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+    return [qx / ln, qy / ln, qz / ln, qw / ln]
+
+
+def build_giant_ant_glb(lvl_xobf: dict, lvl_tex_bundles: list[dict], out_glb: Path, hd_mode: bool) -> dict:
+    """
+    Export the authentic articulated Giant Alien Ant from ROUTE66.EXP XOBF[0] root=17!
+    Preserves exact hierarchical joints so all 6 legs walk, mandibles chomp, antennae twitch & eyes glow green!
+    """
+    builder = rv.GlbBuilder(hd_mode=hd_mode)
+    parts = lvl_xobf["parts"]
+    ws = rv.WORLD_SCALE
+
+    ant_part_names = {
+        680: "ant_thorax",
+        682: "ant_head",
+        683: "ant_eye_l",
+        685: "ant_mandible_l",
+        686: "ant_mandible_r",
+        687: "ant_eye_r",
+        688: "ant_antenna_l",
+        689: "ant_antenna_r",
+        690: "ant_abdomen",
+        691: "ant_leg_0",
+        692: "ant_leg_1",
+        693: "ant_leg_2",
+        694: "ant_leg_3",
+        695: "ant_leg_4",
+        696: "ant_leg_5",
+    }
+
+    def add_single_part_mesh(pidx: int, sub: bool = True) -> int | None:
+        p = parts[pidx]
+        midx = p["id"] & 0x07FF
+        if midx >= len(lvl_xobf["meshes"]) or midx == 0x07FF:
+            return None
+        buckets: dict[int, dict] = {}
+        rv.emit_mesh_into_buckets(builder, buckets, lvl_xobf, lvl_tex_bundles, "ant", midx, rv.mat4_identity(), is_wheel=False)
+        if not buckets:
+            return None
+        if hd_mode and sub and pidx not in (683, 687):
+            buckets = rv.subdivide_buckets_pn(buckets, levels=1, crease_deg=55.0, curvature_weight=0.14)
+        mesh_idx = builder.add_mesh_node(ant_part_names.get(pidx, f"ant_p{pidx}"), buckets)
+        # remove auto-appended node because we construct the articulated hierarchy manually below!
+        node_entry = builder.nodes.pop()
+        return node_entry["mesh"]
+
+    def make_trs(pidx: int) -> tuple[list[float], list[float]]:
+        p = parts[pidx]
+        tx, ty, tz = -p["pos"][0] * ws, -p["pos"][1] * ws, p["pos"][2] * ws
+        rm = rv.mat4_from_ps1_trs((0, 0, 0), p["rot"])
+        return [round(tx, 4), round(ty, 4), round(tz, 4)], [round(q, 5) for q in _mat4_to_quat_xyzw(rm)]
+
+    # Build hierarchical nodes matching exact PS1 skeleton:
+    # ant_root -> ant_thorax (680) -> [ant_head (682) -> eyes/mandibles/antennae, ant_abdomen (690), ant_leg_0..5 (691..696)]
+    def build_node(pidx: int, child_pidxs: list[int], override_t: list[float] | None = None) -> int:
+        mi = add_single_part_mesh(pidx, sub=True)
+        t, q = make_trs(pidx)
+        if override_t is not None:
+            t = override_t
+        ch_indices = [build_node(cp, []) for cp in child_pidxs]
+        nd: dict = {"name": ant_part_names[pidx], "translation": t, "rotation": q}
+        if mi is not None:
+            nd["mesh"] = mi
+        if ch_indices:
+            nd["children"] = ch_indices
+        idx = len(builder.nodes)
+        builder.nodes.append(nd)
+        return idx
+
+    head_idx = build_node(682, [683, 685, 686, 687, 688, 689], override_t=[0.0, 0.28, 0.39])
+    abdomen_idx = build_node(690, [])
+    leg_indices = [build_node(lp, []) for lp in (691, 692, 693, 694, 695, 696)]
+
+    thorax_mi = add_single_part_mesh(680, sub=True)
+    # Place thorax at natural standing clearance (~3.6m above desert floor so 6 legs touch ground!)
+    thorax_node: dict = {
+        "name": "ant_thorax",
+        "mesh": thorax_mi,
+        "translation": [0.0, 3.65, 0.0],
+        "children": [head_idx, abdomen_idx, *leg_indices],
+    }
+    thorax_idx = len(builder.nodes)
+    builder.nodes.append(thorax_node)
+
+    # Save with only thorax root in scene so child transforms stay cleanly hierarchical!
+    bin_pad = (-len(builder.bin_chunks)) & 3
+    if bin_pad:
+        builder.bin_chunks.extend(b"\x00" * bin_pad)
+    gltf = {
+        "asset": {"version": "2.0", "generator": "V8-2ndOffense-GiantAnt"},
+        "scene": 0,
+        "scenes": [{"nodes": [thorax_idx]}],
+        "nodes": builder.nodes,
+        "meshes": builder.meshes,
+        "materials": builder.materials,
+        "samplers": [{"magFilter": 9729 if hd_mode else 9728, "minFilter": 9987 if hd_mode else 9728, "wrapS": 33071, "wrapT": 33071}],
+        "textures": builder.textures,
+        "images": builder.images,
+        "accessors": builder.accessors,
+        "bufferViews": builder.buffer_views,
+        "buffers": [{"byteLength": len(builder.bin_chunks)}],
+    }
+    json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    json_pad = (-len(json_bytes)) & 3
+    if json_pad:
+        json_bytes += b" " * json_pad
+    total_len = 12 + 8 + len(json_bytes) + 8 + len(builder.bin_chunks)
+    out = bytearray()
+    out.extend(struct.pack("<III", 0x46546C67, 2, total_len))
+    out.extend(struct.pack("<II", len(json_bytes), 0x4E4F534A))
+    out.extend(json_bytes)
+    out.extend(struct.pack("<II", len(builder.bin_chunks), 0x004E4942))
+    out.extend(builder.bin_chunks)
+    out_glb.parent.mkdir(parents=True, exist_ok=True)
+    out_glb.write_bytes(bytes(out))
+    return {"file_size": out_glb.stat().st_size}
+
+
+def build_police_glb(
+    lvl_xobf: dict,
+    lvl_tex_bundles: list[dict],
+    wheels_xobf: dict,
+    wheel_tex_bundles: list[dict],
+    out_glb: Path,
+    out_dmg_glb: Path,
+    hd_mode: bool,
+) -> dict:
+    """
+    Export authentic Highway Patrol Police Cruiser (ROUTE66.EXP root=20) as a drivable 3D rig
+    with 4 independent spinning/steering wheels + flashing RED & BLUE roof siren flares (tex[85]/tex[86]),
+    plus its smashed/wrecked twin (p[750], mesh 111)!
+    """
+    parts = lvl_xobf["parts"]
+    ws = rv.WORLD_SCALE
+
+    def build_one(body_midx: int, out_path: Path, with_sirens: bool) -> int:
+        builder = rv.GlbBuilder(hd_mode=hd_mode)
+        # 1) Cruiser body raised by +0.58m so wheels sit cleanly on y=0 ground!
+        body_y_off = 0.62
+        body_m = rv.mat4_identity()
+        body_m[7] = body_y_off
+        buckets: dict[int, dict] = {}
+        rv.emit_mesh_into_buckets(builder, buckets, lvl_xobf, lvl_tex_bundles, "pol", body_midx, body_m, is_wheel=False)
+        if hd_mode:
+            buckets = rv.subdivide_buckets_pn(buckets, levels=1, crease_deg=54.0, curvature_weight=0.14)
+        builder.add_mesh_node("police_body", buckets)
+
+        # 2) 4 independent wheel nodes at exact native sockets p[746..749]!
+        wheel_defs = [
+            (746, "wheel_fl", True),
+            (747, "wheel_fr", False),
+            (748, "wheel_rl", True),
+            (749, "wheel_rr", False),
+        ]
+        for wp_idx, wname, is_left in wheel_defs:
+            wp = parts[wp_idx]
+            wx, wy, wz = -wp["pos"][0] * ws, -wp["pos"][1] * ws + body_y_off, wp["pos"][2] * ws
+            w_local = rv.mat4_from_ps1_trs((0, 0, 0), (0, 2048 if is_left else 0, 0))
+            wb: dict[int, dict] = {}
+            rv.emit_mesh_into_buckets(builder, wb, wheels_xobf, wheel_tex_bundles, "wheel", 0, w_local, is_wheel=True)
+            builder.add_mesh_node(wname, wb, translation=[round(wx, 4), round(max(wy, 0.36), 4), round(wz, 4)])
+
+        # 3) Flashing Roof Siren Flares (p[744] BLUE tex[85], p[745] RED tex[86])!
+        if with_sirens:
+            bar_p = parts[743]
+            bx, by, bz = -bar_p["pos"][0] * ws, -bar_p["pos"][1] * ws + body_y_off, bar_p["pos"][2] * ws
+            for sp_idx, sname, tid in ((744, "siren_blue", 85), (745, "siren_red", 86)):
+                sp = parts[sp_idx]
+                sx = bx - sp["pos"][0] * ws
+                sy = by - sp["pos"][1] * ws
+                sz = bz + sp["pos"][2] * ws
+                sb: dict[int, dict] = {}
+                mat_idx = builder.get_material(
+                    tex_key=("siren", tid),
+                    tex_bundle=lvl_tex_bundles[tid],
+                    chrome=False,
+                    clearcoat=False,
+                    semi=True,
+                    abr=1,
+                    is_wheel=False,
+                )
+                r = 0.42
+                # Crossed additive light flare planes so siren glows cleanly from 360 degrees!
+                bkt = sb.setdefault(mat_idx, {"pos": [], "nrm": [], "col": [], "uv": [], "has_uv": True})
+                for pts in (
+                    ((-r, -r, 0), (r, -r, 0), (r, r, 0), (-r, r, 0)),
+                    ((0, -r, -r), (0, -r, r), (0, r, r), (0, r, -r)),
+                ):
+                    p0, p1, p2, p3 = pts
+                    bkt["pos"].extend((p0, p1, p2, p0, p2, p3))
+                    bkt["nrm"].extend(((0, 0, 1),) * 6)
+                    bkt["col"].extend(((1.0, 1.0, 1.0),) * 6)
+                    bkt["uv"].extend(((0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)))
+                builder.add_mesh_node(sname, sb, translation=[round(sx, 4), round(sy, 4), round(sz, 4)])
+
+        builder.save_glb(out_path)
+        return out_path.stat().st_size
+
+    s1 = build_one(108, out_glb, with_sirens=True)
+    s2 = build_one(111, out_dmg_glb, with_sirens=False)
+    return {"file_size": s1, "dmg_size": s2}
 
 
 # ---------------------------------------------------------------------------
@@ -1165,6 +1942,7 @@ def main() -> None:
     veh_ents = rv.extract_xobf_entries(ROOT / "SHELL/VEHICLES.EXP")
     wheels_xobf = rv.parse_xobf(veh_ents[18][0], veh_ents[18][1])
     lvl_xobf = lvl["xobfs"][0]
+    lvl_xobf_bin = lvl["xobf_bins"][0]
 
     # Save raw extracted native textures for inspection
     raw_dir = OUT_RAW_ARENAS / slug
@@ -1180,13 +1958,21 @@ def main() -> None:
     for ri, xr in enumerate(lvl["xrtps"]):
         xr["image"].save(raw_dir / f"xrtp_road_{ri:02d}_native.png")
 
-    # 1) Skybox Panorama (native PS1 + 4x HD)
+    # 1) Skybox Panorama (native PS1 + PS3 AI-remastered 2048x736 HD) + PS3 Seamless Detail Maps!
     if lvl["xbgm"] is not None:
         lvl["xbgm"].save(web_dir / "sky_ps1.png")
-        sky_hd = lvl["xbgm"].convert("RGB").resize((1024, 368), Image.Resampling.LANCZOS)
-        sky_hd = sky_hd.filter(ImageFilter.UnsharpMask(radius=1.0, percent=75, threshold=2))
-        sky_hd.save(web_dir / "sky_hd.png")
+        ai_sky = ai_dir / "sky_hd_ai.png"
+        if ai_sky.exists():
+            sky_hd = Image.open(ai_sky).convert("RGB").resize((2048, 736), Image.Resampling.LANCZOS)
+            print("  Sky HD  : loaded PS3 AI-remastered golden-hour Arizona panorama (2048x736)")
+        else:
+            sky_hd = lvl["xbgm"].convert("RGB").resize((1024, 368), Image.Resampling.LANCZOS)
+            sky_hd = sky_hd.filter(ImageFilter.UnsharpMask(radius=1.0, percent=75, threshold=2))
+        sky_hd.save(web_dir / "sky_hd.png", optimize=True)
         sky_hd.save(hd_dir / "sky_hd_4x.png")
+
+    export_ps3_detail_maps(ai_dir, web_dir)
+    print("  Details : exported PS3 world-space desert ground, cliff strata & cracked asphalt maps")
 
     # 2) Terrain Atlases (PS1 + HD PBR gutter-padded) & Terrain GLBs
     print("Building terrain atlases & heightfield GLBs (PS1 + HD PBR)...")
@@ -1210,56 +1996,437 @@ def main() -> None:
     r_hd_meta = build_roads_glb(lvl, frame, r_bnd_hd, web_dir / "roads_hd.glb", hd_mode=True)
     print(f"  Roads   PS1={r_ps1_meta['tris']} tris ({r_ps1_meta['file_size']/1024:.0f} KB) | HD={r_hd_meta['tris']} tris ({r_hd_meta['file_size']/1024:.0f} KB)")
 
-    # 4) 3D Landmarks, Buildings & Pickups GLBs (PS1 + HD PBR + Smoked Glass + Clearcoat)
-    print("Upscaling & generating PBR maps for native building & pickup textures...")
+    # 4) 3D Landmarks, Buildings, Rubble, Giant Alien Ant & Highway Patrol Police Cruisers!
+    print("Upscaling & generating PBR maps for native building, Ant, Police & signage textures...")
     lvl_tex_ps1, _ = rv.prepare_texture_bundles(lvl_xobf["textures"], hd_mode=False)
     lvl_tex_hd, lvl_ai = rv.prepare_texture_bundles(
         lvl_xobf["textures"], hd_mode=True, ai_override_dir=ai_dir, ai_prefix="prop"
     )
-    # Only prepare pickup textures actually referenced by OBJs (saves time & memory!)
-    com_tex_ps1, _ = rv.prepare_texture_bundles(com_xobf["textures"], hd_mode=False)
-    com_tex_hd, _ = rv.prepare_texture_bundles(com_xobf["textures"], hd_mode=True)
+    # Unused placeholder lists (pickups are now extracted natively from ROUTE66 XOBF[1] by remaster_combat_assets.py)
+    com_tex_ps1, com_tex_hd = [], []
     whl_tex_ps1, _ = rv.prepare_texture_bundles(wheels_xobf["textures"], hd_mode=False, is_wheel_lib=True)
     whl_tex_hd, _ = rv.prepare_texture_bundles(wheels_xobf["textures"], hd_mode=True, is_wheel_lib=True)
 
-    p_ps1_meta, _ = build_props_glb(lvl, frame, lvl_xobf, lvl_tex_ps1, com_xobf, com_tex_ps1, wheels_xobf, whl_tex_ps1, web_dir / "props_ps1.glb", hd_mode=False)
-    p_hd_meta, colliders = build_props_glb(lvl, frame, lvl_xobf, lvl_tex_hd, com_xobf, com_tex_hd, wheels_xobf, whl_tex_hd, web_dir / "props_hd.glb", hd_mode=True)
+    p_ps1_meta, _, _, _, _, _ = build_props_glb(lvl, frame, lvl_xobf, lvl_xobf_bin, lvl_tex_ps1, com_xobf, com_tex_ps1, wheels_xobf, whl_tex_ps1, web_dir / "props_ps1.glb", hd_mode=False)
+    p_hd_meta, col_boxes, col_convex, breakable_doors, donut_nodes, rubble_nodes = build_props_glb(lvl, frame, lvl_xobf, lvl_xobf_bin, lvl_tex_hd, com_xobf, com_tex_hd, wheels_xobf, whl_tex_hd, web_dir / "props_hd.glb", hd_mode=True)
     print(
-        f"  Props   {p_hd_meta['instances']} instances ({p_hd_meta['unique_templates']} templates) | "
-        f"PS1={p_ps1_meta['file_size']/1024:.0f} KB | HD={p_hd_meta['file_size']/1024:.0f} KB (AI={lvl_ai})"
+        f"  Props   {p_hd_meta['instances']} instances ({p_hd_meta['unique_templates']} templates, {p_hd_meta['rubble_count']} rubble nodes) | "
+        f"PS1={p_ps1_meta['file_size']/1024:.0f} KB | HD={p_hd_meta['file_size']/1024:.0f} KB (AI={lvl_ai}) | "
+        f"off_cols: {len(col_boxes)} OBBs + {len(col_convex)} Convex + {len(breakable_doors)} Doors + {len(donut_nodes)} Donuts"
     )
 
-    # 5) Collect authentic player spawn points, iconic landmarks, and real crate/pickup spawns!
+    # 4b) Export Articulated Giant Alien Ant (root=17) & Dynamic Highway Patrol Police Cruisers (root=20)!
+    ant_ps1 = build_giant_ant_glb(lvl_xobf, lvl_tex_ps1, web_dir / "ant_ps1.glb", hd_mode=False)
+    ant_hd = build_giant_ant_glb(lvl_xobf, lvl_tex_hd, web_dir / "ant_hd.glb", hd_mode=True)
+    pol_ps1 = build_police_glb(lvl_xobf, lvl_tex_ps1, wheels_xobf, whl_tex_ps1, web_dir / "police_ps1.glb", web_dir / "police_dmg_ps1.glb", hd_mode=False)
+    pol_hd = build_police_glb(lvl_xobf, lvl_tex_hd, wheels_xobf, whl_tex_hd, web_dir / "police_hd.glb", web_dir / "police_dmg_hd.glb", hd_mode=True)
+    print(
+        f"  Actors  Giant Ant (PS1={ant_ps1['file_size']//1024}KB / HD={ant_hd['file_size']//1024}KB) | "
+        f"Police Cruiser (PS1={pol_ps1['file_size']//1024}KB / HD={pol_hd['file_size']//1024}KB)"
+    )
+
+    # 4c) Export 3-Frame Animated Billboard Ad Posters (tex[101], tex[102], tex[100]) & 66 Drive-In Film Countdown (tex[34..37, 24])!
+    ads_dir = web_dir / "ads"
+    scr_dir = web_dir / "screen"
+    ads_dir.mkdir(parents=True, exist_ok=True)
+    scr_dir.mkdir(parents=True, exist_ok=True)
+    ad_tids = [101, 102, 100]
+    scr_tids = [34, 35, 36, 37, 24]
+    ad_urls_ps1, ad_urls_hd = [], []
+    for ai_i, tid in enumerate(ad_tids):
+        lvl_tex_ps1[tid]["albedo"].convert("RGB").save(ads_dir / f"ad_{ai_i}_ps1.png")
+        lvl_tex_hd[tid]["albedo"].convert("RGB").save(ads_dir / f"ad_{ai_i}_hd.png", optimize=True)
+        ad_urls_ps1.append(f"assets/arenas/{slug}/ads/ad_{ai_i}_ps1.png")
+        ad_urls_hd.append(f"assets/arenas/{slug}/ads/ad_{ai_i}_hd.png")
+    scr_urls_ps1, scr_urls_hd = [], []
+    for si_i, tid in enumerate(scr_tids):
+        lvl_tex_ps1[tid]["albedo"].convert("RGB").save(scr_dir / f"frame_{si_i}_ps1.png")
+        lvl_tex_hd[tid]["albedo"].convert("RGB").save(scr_dir / f"frame_{si_i}_hd.png", optimize=True)
+        scr_urls_ps1.append(f"assets/arenas/{slug}/screen/frame_{si_i}_ps1.png")
+        scr_urls_hd.append(f"assets/arenas/{slug}/screen/frame_{si_i}_hd.png")
+
+    # 5) Collect spawns, landmarks, real pickups, EXACT ROUTE66.DLL portals (3x MineEntry + 2x Observatory Garage Bays),
+    #    Service Station canopy repair bays, Police Speed Traps, Animated Billboards, Drive-In Screen & Destructible Buildings!
     spawns = []
     landmarks = {}
     pickup_spawns = []
-    for obj in lvl["objs"]:
+    portals = []
+    portal_exits: dict[str, dict] = {}
+    service_stations = []
+    interactive_props = []
+    police_spawns = []
+    speed_traps = []
+    billboard_nodes = []
+    destructible_props = []
+    theatre_info: dict = {}
+
+    for oi, obj in enumerate(lvl["objs"]):
         wx, wy, wz = frame.ps1_cell_to_world(*obj["pos_cells"])
         gy = frame.sample_height_world_at_cell(obj["pos_cells"][0], obj["pos_cells"][2])
-        yaw = -(obj["rot"][1] * (2.0 * math.pi / 4096.0))
-        if obj["name"] == "Placeholder":
+        rot_m = rv.mat4_from_ps1_trs((0, 0, 0), obj["rot"])
+        fwd_w = rv.transform_dir(rot_m, (0.0, 0.0, 1.0))
+        yaw = math.atan2(fwd_w[0], fwd_w[2])
+        nm = obj["name"]
+
+        if nm == "Placeholder":
             spawns.append({"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2), "yaw": round(yaw, 4)})
         elif obj["part_idx"] >= 0x10000:
-            nm = obj["name"]
-            kind = "crate"
-            if nm == "PU_Health":
+            # 100% Authentic SLUS_008.68 (@ 0x8004A970 / 0x8004AB18) pickup bitmask decoder!
+            oid = obj["id"]
+            f1 = obj.get("f1", 0)
+            f2 = obj.get("f2", 0)
+            # Exclude 4x Portal Exit Cinematic Cameras (0x0201..0x0204) & 10x Quest-mode objects (>= 0x2710)!
+            if (0x0201 <= oid <= 0x0204) or oid >= 0x2710:
+                continue
+            # Exclude embedded destructible-landmark drops (Theatre 0x003E & Meteor_Ant 0x0121 — spawned on destruction!)
+            if oid in (0x003E, 0x0121):
+                continue
+
+            # Decode exact SLUS_008.68 0x80063FA4 bitmask -> item pool
+            pool = []
+            if f1 & 0x0008: pool.append("double")
+            if f1 & 0x0010: pool.append("shield")
+            if f1 & 0x0020: pool.append("jammer")
+            if f1 & 0x0040: pool.append("wrench")
+            if f1 & 0x0080: pool.append("hover")
+            if f1 & 0x0200: pool.append("rockets")
+            if f1 & 0x0400: pool.append("mortar")
+            if f1 & 0x0800: pool.append("cannon")
+            if f1 & 0x1000: pool.append("homing")
+            if f1 & 0x2000: pool.append("mines")
+            if f1 & 0x4000: pool.append("flamer")
+            if f1 & 0x8000: pool.append("special")
+
+            is_brown_crate = bool((f1 & 0x8000) and (f1 & 0x7E00))
+            is_open_weapon = bool((f1 & 0x7E00) and not (f1 & 0x8000))
+            is_green_special = (obj["part_idx"] == 0x10006) or (pool == ["special"]) or (set(pool) == {"hover", "special"})
+
+            if is_brown_crate:
+                kind = "brown_crate"
+            elif is_green_special:
+                kind = "green_special"
+            elif is_open_weapon:
+                kind = "wep_pickup"
+            elif pool == ["wrench"] or nm == "PU_Health":
                 kind = "wrench"
-            elif nm == "I_Special":
-                kind = "shield"
-            elif nm == "Q_GasCan":
-                kind = "special"
-            elif nm == "Q_Bomb":
-                kind = "crate"
+            elif pool == ["hover"]:
+                kind = "hover"
+            elif pool:
+                kind = "powerup_mix"
+            else:
+                continue
+
+            # Preserve true PS1 mid-air elevation on CraterPlatform jumps (+3.38m) & South Mesa cliff jumps (+14.71m)!
+            elevated = ((f2 & 1) == 0) or (abs(wy - gy) > 1.5)
+            py_val = wy if elevated else gy
             pickup_spawns.append({
                 "name": nm,
+                "oid": oid,
+                "f1": f1,
+                "f2": f2,
                 "kind": kind,
+                "pool": pool,
+                "elevated": elevated,
                 "x": round(wx, 2),
-                "y": round(gy, 2),
+                "y": round(py_val, 2),
                 "z": round(wz, 2),
                 "yaw": round(yaw, 3),
             })
-        elif obj["name"] in ("Observatory", "Theatre", "ServiceStation", "Meteor_Ant", "Burger", "Rocket") and obj["name"] not in landmarks:
-            landmarks[obj["name"]] = {"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)}
+        elif nm == "MineEntry":
+            # Authentic PS1 Mine Tunnel Entrance (ROUTE66.DLL @ 0x378C):
+            #   - Visual: native timber frame + pitch-black mouth at local Z=0 (NO glowing vortex!)
+            #   - Trigger: exact native off_cols BOX fl=1 X=(-2.79..6.91), Y=(-5.69..2.66), Z=(-19.96..1.12)
+            #   - Routing (exact ROUTE66.DLL @ 0x38B0):
+            #       0x51 -> 50% Observatory Front Garage (0x8004), 25% Mine 0x52, 25% Mine 0x53
+            #       0x52 -> 100% Mine 0x53
+            #       0x53 -> 100% Mine 0x52
+            oid = obj["id"]
+            pid = f"mine_{oid:04x}"
+            trig_obb = make_world_obb(f"trig_{pid}", -2.79, 6.91, -5.69, 2.66, -19.96, 1.12, wx, wy, wz, rot_m)
+            # Radar marker sits at the wooden arch entrance (local X=2.09, Z=+1.5)
+            mx_off, _, mz_off = rv.transform_point(rot_m, (2.09, 0.0, 1.5))
+            # Exit bursts straight out of the pitch-black mouth along +Z (local Z=+3.2)
+            ex_off, _, ez_off = rv.transform_point(rot_m, (2.09, 0.0, 3.2))
+            exit_x, exit_z = wx + ex_off, wz + ez_off
+            exit_gy = frame.sample_height_world_at_cell(
+                frame.cx - exit_x / CELL_SIZE, frame.cz + exit_z / CELL_SIZE
+            )
+            mine_labels = {
+                0x51: "Mina Norte (Observatório)",
+                0x52: "Mina Leste (Cânion)",
+                0x53: "Mina Oeste (Deserto)",
+            }
+            if oid == 0x51:
+                links = [
+                    {"target": "obs_front_exit", "weight": 2},
+                    {"target": "mine_0052", "weight": 1},
+                    {"target": "mine_0053", "weight": 1},
+                ]
+            elif oid == 0x52:
+                links = [{"target": "mine_0053", "weight": 1}]
+            else:
+                links = [{"target": "mine_0052", "weight": 1}]
+
+            label = mine_labels.get(oid, f"Mina #{len(portals) + 1}")
+            portals.append({
+                "id": pid,
+                "kind": "mine",
+                "name": label,
+                "x": round(wx + mx_off, 2),
+                "y": round(gy, 2),
+                "z": round(wz + mz_off, 2),
+                "exit_x": round(exit_x, 2),
+                "exit_y": round(exit_gy, 2),
+                "exit_z": round(exit_z, 2),
+                "exit_yaw": round(yaw, 4),
+                "trigger": trig_obb,
+                "links": links,
+            })
+            portal_exits[pid] = {
+                "id": pid,
+                "name": label,
+                "x": round(exit_x, 2),
+                "y": round(exit_gy, 2),
+                "z": round(exit_z, 2),
+                "yaw": round(yaw, 4),
+                "speed": 30.0,
+                "vy": 1.2,
+            }
+            if oid == 0x51 or "MinePortal" not in landmarks:
+                landmarks["MinePortal"] = {
+                    "x": round(wx + mx_off, 2),
+                    "y": round(gy, 2),
+                    "z": round(wz + mz_off, 2),
+                    "exit_yaw": round(yaw, 4),
+                }
+        elif nm == "Observatory":
+            landmarks["Observatory"] = {"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)}
+            # Authentic PS1 Observatory Garage Bay Portals (ROUTE66.DLL @ 0x31D0):
+            #   1) Front Garage Bay (p[163] fl=3 behind breakable door p[38]):
+            #      Driving into pitch-black front bay warps to Roof Telescope Dome (0x8005) and launches across desert!
+            #   2) West Side Garage Bay (p[164] fl=4 behind breakable door p[166]):
+            #      Driving into pitch-black side bay warps to one of the 3 Mine Tunnels (0x51/0x52/0x53)!
+            #   3) Exit socket 0x8004 (used by Mine 0x51 -> Observatory Front Garage, automatically smashing Front Door!):
+            front_trig = make_world_obb("trig_obs_front", -1.42, 5.36, -18.53, -11.03, -2.77, 2.75, wx, wy, wz, rot_m)
+            side_trig = make_world_obb("trig_obs_side", -19.41, -12.63, -18.53, -11.03, -5.84, 1.60, wx, wy, wz, rot_m)
+            f_off = rv.transform_point(rot_m, (1.99, 0.0, 6.0))
+            s_off = rv.transform_point(rot_m, (-22.0, 0.0, -2.02))
+            portals.append({
+                "id": "obs_front_bay",
+                "kind": "garage",
+                "name": "Garagem Frontal do Observatório",
+                "doorNode": "obj_Observatory_FrontDoor",
+                "x": round(wx + f_off[0], 2),
+                "y": round(gy, 2),
+                "z": round(wz + f_off[2], 2),
+                "exit_yaw": round(yaw, 4),
+                "trigger": front_trig,
+                "links": [{"target": "obs_roof_cannon", "weight": 1}],
+            })
+            portals.append({
+                "id": "obs_side_bay",
+                "kind": "garage",
+                "name": "Garagem Lateral do Observatório",
+                "doorNode": "obj_Observatory_SideDoor",
+                "x": round(wx + s_off[0], 2),
+                "y": round(gy, 2),
+                "z": round(wz + s_off[2], 2),
+                "exit_yaw": round(yaw - math.pi * 0.5, 4),
+                "trigger": side_trig,
+                "links": [
+                    {"target": "mine_0051", "weight": 1},
+                    {"target": "mine_0052", "weight": 1},
+                    {"target": "mine_0053", "weight": 1},
+                ],
+            })
+            # Exit: Observatory Front Garage Bay (socket 0x8004 -> shoots out +Z onto driveway!)
+            ex_f = rv.transform_point(rot_m, (1.97, 0.0, 4.5))
+            ex_fx, ex_fz = wx + ex_f[0], wz + ex_f[2]
+            ex_fgy = frame.sample_height_world_at_cell(
+                frame.cx - ex_fx / CELL_SIZE, frame.cz + ex_fz / CELL_SIZE
+            )
+            portal_exits["obs_front_exit"] = {
+                "id": "obs_front_exit",
+                "name": "Garagem do Observatório",
+                "x": round(ex_fx, 2),
+                "y": round(ex_fgy, 2),
+                "z": round(ex_fz, 2),
+                "yaw": round(yaw, 4),
+                "speed": 30.0,
+                "vy": 1.2,
+                "breakDoor": "obj_Observatory_FrontDoor",
+            }
+            # Exit: Observatory Roof Telescope Cannon (socket 0x8005 -> launches sky-high from dome!)
+            ex_r = rv.transform_point(rot_m, (20.68, 16.85, 1.5))
+            portal_exits["obs_roof_cannon"] = {
+                "id": "obs_roof_cannon",
+                "name": "Cúpula do Observatório (Canhão)",
+                "x": round(wx + ex_r[0], 2),
+                "y": round(wy + ex_r[1], 2),
+                "z": round(wz + ex_r[2], 2),
+                "yaw": round(yaw, 4),
+                "speed": 36.0,
+                "vy": 10.5,
+                "isAerialLaunch": True,
+            }
+        elif nm == "ServiceStation":
+            # Exact native PS1 Repair Bay Trigger p[540] fl=4 right under the drive-through gas canopy!
+            bay_trig = make_world_obb("trig_station_bay", 2.49, 9.54, -4.48, -0.08, -7.74, -1.48, wx, wy, wz, rot_m)
+            bay_off = rv.transform_point(rot_m, (6.02, 0.0, -4.68))
+            bx, bz = wx + bay_off[0], wz + bay_off[2]
+            bgy = frame.sample_height_world_at_cell(frame.cx - bx / CELL_SIZE, frame.cz + bz / CELL_SIZE)
+            service_stations.append({
+                "name": f"Service Station #{len(service_stations) + 1}",
+                "x": round(bx, 2),
+                "y": round(bgy, 2),
+                "z": round(bz, 2),
+                "radius": 9.5,
+                "trigger": bay_trig,
+            })
+            if nm not in landmarks:
+                landmarks[nm] = {"x": round(bx, 2), "y": round(bgy, 2), "z": round(bz, 2), "yaw": round(yaw, 4)}
+        elif nm in ("Rocket", "Meteor_Ant"):
+            interactive_props.append({
+                "kind": "rocket" if nm == "Rocket" else "meteor_ant",
+                "node_name": f"obj_{nm}_{oi}",
+                "x": round(wx, 2),
+                "y": round(gy, 2),
+                "z": round(wz, 2),
+                "hp": max(45, obj["extra"]),
+            })
+            if nm not in landmarks:
+                landmarks[nm] = {"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)}
+        elif nm == "Billboard":
+            billboard_nodes.append(f"obj_{nm}_{oi}")
+            if "Billboard" not in landmarks:
+                landmarks["Billboard"] = {"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2), "yaw": round(yaw, 4)}
+        elif nm == "Theatre":
+            landmarks["Theatre"] = {"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)}
+            theatre_info["theatre_node"] = f"obj_{nm}_{oi}"
+            interactive_props.append({
+                "kind": "theatre",
+                "node_name": f"obj_{nm}_{oi}",
+                "rubble_node": rubble_nodes.get(oi),
+                "x": round(wx, 2),
+                "y": round(gy, 2),
+                "z": round(wz, 2),
+                "hp": 110,
+            })
+        elif nm == "Projectionbooth":
+            theatre_info["projectionbooth_node"] = f"obj_{nm}_{oi}"
+        elif nm == "Police":
+            police_spawns.append({
+                "oid": obj["id"],
+                "name": f"Highway Patrol #{len(police_spawns) + 1}",
+                "x": round(wx, 2),
+                "y": round(gy, 2),
+                "z": round(wz, 2),
+                "yaw": round(yaw, 4),
+                "hp": 120,
+            })
+        elif nm == "Sign_SpeedLimit":
+            speed_traps.append({
+                "oid": obj["id"],
+                "node_name": f"obj_{nm}_{oi}",
+                "x": round(wx, 2),
+                "y": round(gy, 2),
+                "z": round(wz, 2),
+                "yaw": round(yaw, 4),
+            })
+        elif nm == "DonutShop":
+            if "DonutShop" not in landmarks:
+                landmarks["DonutShop"] = {"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2), "yaw": round(yaw, 4)}
+        elif nm == "Burger" and nm not in landmarks:
+            landmarks[nm] = {"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)}
+
+        # Register EVERY destructible building (with native 0xFxxx rubble!) & smashable desert prop!
+        if (oi in rubble_nodes or nm in SMASHABLE_SMALL_NAMES) and nm not in ("Rocket", "Meteor_Ant", "Theatre", "Police"):
+            hp_map = {
+                "Observatory": 260,
+                "ServiceStation": 220,
+                "DonutShop": 85,
+                "Burger": 110,
+                "BoxOffice": 90,
+                "CraterPlatform": 130,
+                "Projectionbooth": 70,
+                "Billboard": 55,
+                "Wall": 40,
+                "FruitStand-1": 28,
+                "FruitStand-2": 32,
+                "vendingMachine_1": 26,
+                "Dumpster": 28,
+                "Pole": 24,
+                "Railing": 22,
+            }
+            rad_map = {
+                "Observatory": 22.0,
+                "ServiceStation": 14.0,
+                "DonutShop": 9.5,
+                "Burger": 10.5,
+                "BoxOffice": 9.5,
+                "CraterPlatform": 12.0,
+                "Projectionbooth": 6.5,
+                "Billboard": 8.0,
+                "Wall": 6.5,
+                "FruitStand-1": 4.2,
+                "FruitStand-2": 4.5,
+                "vendingMachine_1": 2.4,
+                "Dumpster": 2.6,
+                "Pole": 2.2,
+                "Railing": 4.2,
+            }
+            d_entry = {
+                "kind": nm,
+                "node_name": f"obj_{nm}_{oi}",
+                "rubble_node": rubble_nodes.get(oi),
+                "x": round(wx, 2),
+                "y": round(gy, 2),
+                "z": round(wz, 2),
+                "yaw": round(yaw, 4),
+                "hp": hp_map.get(nm, 16),
+                "radius": rad_map.get(nm, 2.2),
+                "ram_smash": nm in SMASHABLE_SMALL_NAMES,
+                "clear_col": nm in CLEAR_COL_ON_DESTROY_NAMES,
+            }
+            if oi in donut_nodes:
+                d_entry["donut"] = donut_nodes[oi]
+            destructible_props.append(d_entry)
+
+    # Sample native Bezier road centerlines & major building footprints for the remastered HD Vector Radar!
+    minimap_roads = []
+    juncs = lvl["juncs"]
+    for seg in lvl["rsegs"]:
+        p0 = (juncs[seg["j0"]]["x"], juncs[seg["j0"]]["z"])
+        p3 = (juncs[seg["j1"]]["x"], juncs[seg["j1"]]["z"])
+        p1 = (p0[0] + seg["t0"][0], p0[1] + seg["t0"][1])
+        p2 = (p3[0] + seg["t1"][0], p3[1] + seg["t1"][1])
+        pts_w = []
+        steps = 12
+        for s in range(steps + 1):
+            t = s / float(steps)
+            mt = 1.0 - t
+            cx = mt**3 * p0[0] + 3 * mt**2 * t * p1[0] + 3 * mt * t**2 * p2[0] + t**3 * p3[0]
+            cz = mt**3 * p0[1] + 3 * mt**2 * t * p1[1] + 3 * mt * t**2 * p2[1] + t**3 * p3[1]
+            rwx, _, rwz = frame.ps1_cell_to_world(cx, 0.0, cz)
+            pts_w.append([round(rwx, 1), round(rwz, 1)])
+        minimap_roads.append({"type": seg["road_type"], "pts": pts_w})
+
+    minimap_buildings = [
+        {
+            "cx": b["cx"],
+            "cz": b["cz"],
+            "hx": b["hx"],
+            "hz": b["hz"],
+            "m00": b["m00"],
+            "m02": b["m02"],
+            "m20": b["m20"],
+            "m22": b["m22"],
+        }
+        for b in col_boxes
+        if b["name"] in ("Observatory", "Theatre", "BoxOffice", "ServiceStation", "DonutShop", "CraterPlatform")
+        and b["hx"] * b["hz"] >= 6.0
+        and not b.get("breakable")
+    ]
 
     # Compact quantized heightfield (int16 cm relative to y=0 -> ~48 KB JSON or compact flat array)
     ys_world = -(lvl["h_grid"] - frame.h_ref) * HEIGHT_SCALE
@@ -1299,13 +2466,32 @@ def main() -> None:
         "spawns": spawns,
         "landmarks": landmarks,
         "pickup_spawns": pickup_spawns,
-        "colliders": colliders,
+        "portals": portals,
+        "portal_exits": portal_exits,
+        "service_stations": service_stations,
+        "interactive_props": interactive_props,
+        "destructible_props": destructible_props,
+        "police_spawns": police_spawns,
+        "speed_traps": speed_traps,
+        "billboard_nodes": billboard_nodes,
+        "theatre_info": theatre_info,
+        "breakable_doors": breakable_doors,
+        "col_boxes": col_boxes,
+        "col_convex": col_convex,
+        "minimap_roads": minimap_roads,
+        "minimap_buildings": minimap_buildings,
+        "colliders": [],
         "assets": {
             "ps1": {
                 "terrain": f"assets/arenas/{slug}/terrain_ps1.glb",
                 "roads": f"assets/arenas/{slug}/roads_ps1.glb",
                 "props": f"assets/arenas/{slug}/props_ps1.glb",
+                "ant": f"assets/arenas/{slug}/ant_ps1.glb",
+                "police": f"assets/arenas/{slug}/police_ps1.glb",
+                "police_dmg": f"assets/arenas/{slug}/police_dmg_ps1.glb",
                 "sky": f"assets/arenas/{slug}/sky_ps1.png",
+                "ads": ad_urls_ps1,
+                "screen": scr_urls_ps1,
                 "total_tris": t_ps1_meta["tris"] + r_ps1_meta["tris"],
                 "total_size": t_ps1_meta["file_size"] + r_ps1_meta["file_size"] + p_ps1_meta["file_size"],
             },
@@ -1313,7 +2499,12 @@ def main() -> None:
                 "terrain": f"assets/arenas/{slug}/terrain_hd.glb",
                 "roads": f"assets/arenas/{slug}/roads_hd.glb",
                 "props": f"assets/arenas/{slug}/props_hd.glb",
+                "ant": f"assets/arenas/{slug}/ant_hd.glb",
+                "police": f"assets/arenas/{slug}/police_hd.glb",
+                "police_dmg": f"assets/arenas/{slug}/police_dmg_hd.glb",
                 "sky": f"assets/arenas/{slug}/sky_hd.png",
+                "ads": ad_urls_hd,
+                "screen": scr_urls_hd,
                 "total_tris": t_hd_meta["tris"] + r_hd_meta["tris"],
                 "total_size": t_hd_meta["file_size"] + r_hd_meta["file_size"] + p_hd_meta["file_size"],
                 "native_terrain_tiles": 40,
@@ -1326,7 +2517,10 @@ def main() -> None:
 
     elapsed = time.perf_counter() - t0
     print(f"\nArena '{lvl['title']}' remaster finished in {elapsed:.1f}s!")
-    print(f"  Spawns   : {len(spawns)} | Landmarks: {list(landmarks.keys())} | Colliders: {len(colliders)}")
+    print(
+        f"  Spawns   : {len(spawns)} | Landmarks: {list(landmarks.keys())} | "
+        f"Portals: {len(portals)} | OBBs: {len(col_boxes)} | Convex: {len(col_convex)} | Doors: {len(breakable_doors)}"
+    )
     print(f"  Web Dir  : {web_dir}")
 
 

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vigilante 8: 2nd Offense — WebGL Remaster Garage</title>
+    <title>Vigilante 8: 2nd Offense — WebGL Remaster</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -11,9 +11,14 @@
 
     <!-- Top Header Bar -->
     <header class="hud-top">
-      <div class="brand">
-        <span class="badge">PS1 → WEBGL REMASTER</span>
-        <h1>VIGILANTE 8 <span class="accent">2ND OFFENSE</span></h1>
+      <div class="brand-cluster">
+        <div class="brand">
+          <span class="badge">PS1 → WEBGL REMASTER</span>
+          <h1>VIGILANTE 8 <span class="accent">2ND OFFENSE</span></h1>
+        </div>
+        <button id="btn-arena-menu" class="seg menu-btn arena-only" title="Abrir/fechar painéis de carros e teleporte (M)">
+          MENU / MAPA <kbd>M</kbd>
+        </button>
       </div>
 
       <div class="mode-switch view-switch" role="group" aria-label="Scene mode">
@@ -35,7 +40,24 @@
       </div>
     </header>
 
-    <!-- Left Sidebar: Vehicle Roster -->
+    <!-- Top-Center Arena Telemetry & Live Free-For-All Kill Feed -->
+    <div id="arena-top-strip" class="arena-top-strip arena-only">
+      <div class="top-stat-pill">
+        <div class="tstat"><span>VEL</span><strong id="hud-top-mph">0</strong><small>MPH</small></div>
+        <div class="tstat-sep"></div>
+        <div class="tstat">
+          <img src="/assets/combat/hud/icon_totaled.png" class="top-total-icon" alt="Totaled" />
+          <strong id="hud-kills">0</strong>
+        </div>
+        <div class="tstat-sep"></div>
+        <div class="tstat"><span>SCORE</span><strong id="hud-score">0</strong></div>
+        <div class="tstat-sep"></div>
+        <div class="tstat salvage-stat"><span>SALVAGE</span><strong id="hud-salvage">0</strong></div>
+      </div>
+      <div id="kill-feed" class="kill-feed"></div>
+    </div>
+
+    <!-- Left Sidebar: Vehicle Roster (auto-collapses in Arena; toggle with M) -->
     <aside class="hud-left">
       <div class="panel-header">
         <span>GARAGEM (18 VEÍCULOS)</span>
@@ -44,7 +66,7 @@
       <div id="vehicle-list" class="vehicle-list"></div>
     </aside>
 
-    <!-- Right Sidebar: Active Vehicle Telemetry & Controls -->
+    <!-- Right Sidebar: Active Vehicle Telemetry & Teleports (auto-collapses in Arena; toggle with M) -->
     <aside class="hud-right">
       <div class="card">
         <div class="veh-eyebrow" id="veh-driver">PILOTO</div>
@@ -120,11 +142,13 @@
         <div class="section-title" style="margin-top: 12px">PONTOS DO MAPA (TELEPORTE)</div>
         <div class="landmark-grid">
           <button class="chip" data-tp="spawn">Route 40</button>
-          <button class="chip" data-tp="crater">Cratera</button>
+          <button class="chip" data-tp="crater">Cratera / Ant</button>
+          <button class="chip" data-tp="donut">Donut / Polícia</button>
           <button class="chip" data-tp="drivein">66 Drive-In</button>
+          <button class="chip" data-tp="portal">Túnel Portal</button>
+          <button class="chip" data-tp="special">Caixa Verde</button>
           <button class="chip" data-tp="observatory">Observatório</button>
           <button class="chip" data-tp="station">Posto 66</button>
-          <button class="chip" data-tp="aerial">Vista Aérea</button>
         </div>
       </div>
 
@@ -140,52 +164,78 @@
       <span id="hint-right"><kbd>←</kbd> <kbd>→</kbd> Veículo • <kbd>U</kbd> Stock/Hotrod • <kbd>R</kbd> Remaster/PS1 • <kbd>H</kbd> HUD</span>
     </footer>
 
-    <!-- Arena Combat HUD Overlay (Radar, Armor, Weapons, Reticle & Action Popups) -->
+    <!-- Remastered Authentic PS1 Battle HUD (SHARED/HUD.TBL Bezels, Vertical Armor Bar, Radar & 5-Slot Deck) -->
     <div id="battle-hud" class="battle-hud arena-only">
-      <div class="radar-wrap">
-        <canvas id="radar-canvas" width="136" height="136"></canvas>
-        <div class="radar-label">RADAR • METEOR CRATER</div>
+      <!-- Bottom-Left: Remastered HD Tactical Vector Radar (Real Route 40 Roads, Crater Contour & Live Compass) -->
+      <div class="ps1-radar-cluster">
+        <div class="hd-radar-frame">
+          <canvas id="radar-canvas" width="368" height="368"></canvas>
+          <div class="hd-radar-glass"></div>
+        </div>
+        <div class="radar-legend">
+          <span class="leg-enemy">▲ Rival</span>
+          <span class="leg-green">★ Especial</span>
+          <span class="leg-crate">■ Caixa</span>
+          <span class="leg-portal">◎ Túnel</span>
+        </div>
       </div>
 
-      <div class="combat-center">
-        <div class="combat-bars">
-          <div class="cbar">
-            <span class="cbar-lbl">ARMOR</span>
-            <div class="cbar-track"><div id="hud-armor-fill" class="cbar-fill armor"></div></div>
-            <span id="hud-armor-val" class="cbar-num">100</span>
+      <!-- Bottom-Right: Powerups + Weapon Deck + Native Vertical Segmented PS1 Armor Bar (HUD.TBL[2]+[3]) -->
+      <div class="ps1-right-cluster">
+        <div class="ps1-weapon-panel">
+          <div class="powerup-badges">
+            <div id="badge-shield" class="pu-badge shield hidden">
+              <img src="/assets/combat/hud/icon_shield.png" alt="Shield" />
+              <span id="badge-shield-val">0</span>
+            </div>
+            <div id="badge-double" class="pu-badge double hidden">
+              <img src="/assets/combat/hud/icon_wrench.png" alt="2x Damage" />
+              <span id="badge-double-val">2×</span>
+            </div>
+            <div id="badge-jammer" class="pu-badge jammer hidden">
+              <img src="/assets/combat/hud/icon_whammy.png" alt="Radar Jammer" />
+              <span id="badge-jammer-val">JAM</span>
+            </div>
+            <div id="hud-combo-hint" class="combo-hint hidden"></div>
           </div>
-          <div class="cbar">
-            <span class="cbar-lbl">SPECIAL</span>
-            <div class="cbar-track"><div id="hud-special-fill" class="cbar-fill special"></div></div>
-            <span id="hud-special-val" class="cbar-num">100%</span>
-          </div>
-          <div id="hud-shield-bar" class="cbar shield-row hidden">
-            <span class="cbar-lbl">SHIELD</span>
-            <div class="cbar-track"><div id="hud-shield-fill" class="cbar-fill shield"></div></div>
-            <span id="hud-shield-val" class="cbar-num">0</span>
-          </div>
-        </div>
-        <div class="weapon-header-row">
-          <span class="wep-tray-label">ARMAMENTO MONTADO (MÁX. 3 SLOTS • <kbd>X</kbd> SOLTAR)</span>
-          <span id="hud-active-wep" class="wep-active-name">MACHINE GUN</span>
-        </div>
-        <div id="weapon-strip" class="weapon-strip ps1-slots"></div>
-      </div>
 
-      <div class="score-pill">
-        <div><span>KILLS</span><strong id="hud-kills">0</strong></div>
-        <div><span>SCORE</span><strong id="hud-score">0</strong></div>
+          <div class="weapon-header-row">
+            <span class="wep-tray-label"><kbd>1-5</kbd> ARMAS • <kbd>V</kbd> COMBO • <kbd>TAB</kbd> MIRA • <kbd>X</kbd> SOLTAR</span>
+            <span id="hud-active-wep" class="wep-active-name">MACHINE GUN</span>
+          </div>
+          <div id="weapon-strip" class="weapon-strip ps1-slots-5"></div>
+        </div>
+
+        <!-- Iconic PS1 Vertical 18-Segment Armor Gauge (HUD.TBL[2] + HUD.TBL[3]) -->
+        <div class="ps1-armor-cluster" title="Armadura (SHARED/HUD.TBL)">
+          <div class="ps1-armor-housing">
+            <img src="/assets/combat/hud/hud_armor_frame.png" class="ps1-armor-frame" alt="" />
+            <div id="hud-armor-mask" class="ps1-armor-mask">
+              <img src="/assets/combat/hud/hud_armor_bars.png" class="ps1-armor-bars" alt="" />
+            </div>
+          </div>
+          <div class="ps1-armor-readout">
+            <span class="armor-lbl">ARMOR</span>
+            <strong id="hud-armor-val">100</strong>
+          </div>
+        </div>
       </div>
     </div>
 
+    <!-- Authentic PS1 Target Lock-On Reticle (Auto-Lock / Manual Tab / Jammed / Wrecked Total It!) -->
     <div id="lock-reticle" class="lock-reticle arena-only">
-      <div class="lock-box"></div>
-      <div id="lock-label" class="lock-label">LOCK</div>
+      <div class="lock-brackets">
+        <span class="lb tl"></span><span class="lb tr"></span>
+        <span class="lb bl"></span><span class="lb br"></span>
+        <span class="lock-center-dot"></span>
+      </div>
+      <div id="lock-status" class="lock-status">LOCKED</div>
+      <div id="lock-label" class="lock-label">TARGET</div>
       <div class="lock-hp"><div id="lock-hp-fill"></div></div>
     </div>
 
     <div id="action-popup" class="action-popup arena-only"></div>
-
+    <div id="warp-flash" class="warp-flash arena-only"></div>
     <div id="loading" class="loading-pill">Carregando modelo...</div>
 
     <script type="module" src="/src/main.js"></script>

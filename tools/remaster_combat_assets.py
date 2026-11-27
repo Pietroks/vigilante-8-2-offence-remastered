@@ -87,12 +87,25 @@ def extract_hud_icons(out_hud_dir: Path) -> dict[str, Image.Image]:
     # HUD[6]: 32x15 Totaled car w/ red X
     raw_icons["totaled"] = tims[6].convert("RGBA")
 
-    # Save crisp 4x icons (using 2x Nearest + 2x Lanczos edge-clean so pixel art stays razor-sharp!)
+    # Save crisp 4x icons (Nearest 4x keeps authentic PS1 iconic silhouettes razor sharp!)
     for name, img in raw_icons.items():
         w, h = img.size
-        # Nearest 4x keeps authentic PS1 iconic silhouettes razor sharp without blurry mud!
         up = img.resize((w * 4, h * 4), Image.Resampling.NEAREST)
         up.save(out_hud_dir / f"icon_{name}.png")
+
+    # Also export native PS1 HUD structural bezels/frames from SHARED/HUD.TBL (4x crisp + subtle HD smooth!)
+    hud_frames = {
+        "radar_bezel": tims[0].convert("RGBA"),  # 64x55 iconic round green/steel radar bezel
+        "weapon_pod":  tims[1].convert("RGBA"),  # 84x34 twin-pod weapon dashboard housing
+        "armor_frame": tims[2].convert("RGBA"),  # 16x49 vertical armor capsule frame
+        "armor_bars":  tims[3].convert("RGBA"),  # 8x42 18-segment green->red armor bar fill
+        "led_green":   tims[7].convert("RGBA"),  # 12x6 green slot LED
+        "led_amber":   tims[8].convert("RGBA"),  # 12x6 amber active slot LED
+    }
+    for fname, fimg in hud_frames.items():
+        w, h = fimg.size
+        # Nearest 4x preserves exact PS1 bezel art cleanly in both PS1 and Remaster HUD!
+        fimg.resize((w * 4, h * 4), Image.Resampling.NEAREST).save(out_hud_dir / f"hud_{fname}.png")
 
     return raw_icons
 
@@ -749,27 +762,75 @@ def compute_and_patch_vehicle_hardpoints(com_ents: list) -> None:
     print(f"Patched exact PS1 weapon hardpoints for all {len(manifest['vehicles'])} vehicles into {VEH_MANIFEST}")
 
 
+def _export_xobf1_pickup_glb(
+    x1: dict,
+    tex_bundles: list[dict],
+    part_idx: int,
+    out_glb: Path,
+    hd_mode: bool,
+    scale: float = 0.62,
+    ground_y: bool = False,
+    subdivide: bool = False,
+    rot_y_deg: float = 0.0,
+) -> dict:
+    """
+    Export a 100% NATIVE PS1 3D pickup/crate/salvage/powerup mesh from LEVELS/ROUTE66.EXP -> XOBF[1]!
+    Centers X/Z (and grounds bottom at Y=0 when ground_y=True, e.g. for 3D Brown '?' & Green 'U.S. ARMY' crates!).
+    """
+    builder = rv.GlbBuilder(hd_mode=hd_mode)
+    p = x1["parts"][part_idx]
+    midx = p["id"] & 0x07FF
+    bkt: dict[int, dict] = {}
+    rot_m = rv.mat4_from_ps1_trs((0, 0, 0), (0, int(round(rot_y_deg * 4096.0 / 360.0)), 0))
+    rv.emit_mesh_into_buckets(builder, bkt, x1, tex_bundles, "r66_x1", midx, rot_m, is_wheel=False)
+
+    if hd_mode and subdivide and bkt:
+        bkt = rv.subdivide_buckets_pn(bkt, levels=1, crease_deg=54.0, curvature_weight=0.14)
+
+    # Compute bounds & normalize scale + center cleanly
+    xs, ys, zs = [], [], []
+    for b in bkt.values():
+        for px, py, pz in b["pos"]:
+            xs.append(px); ys.append(py); zs.append(pz)
+    cx = 0.5 * (min(xs) + max(xs)) if xs else 0.0
+    cy = min(ys) if (ys and ground_y) else (0.5 * (min(ys) + max(ys)) if ys else 0.0)
+    cz = 0.5 * (min(zs) + max(zs)) if zs else 0.0
+
+    for b in bkt.values():
+        b["pos"] = [((px - cx) * scale, (py - cy) * scale, (pz - cz) * scale) for px, py, pz in b["pos"]]
+
+    tris = sum(len(b["pos"]) // 3 for b in bkt.values())
+    builder.add_mesh_node(f"x1_p{part_idx}", bkt)
+    builder.save_glb(out_glb)
+    return {"tris": tris, "file_size": out_glb.stat().st_size}
+
+
 # ---------------------------------------------------------------------------
 # 6. Main Entrypoint
 # ---------------------------------------------------------------------------
 def main() -> None:
     t0 = time.perf_counter()
-    print("Loading SHARED/COMMON.EXP & SHARED/HUD.TBL...")
+    print("Loading SHARED/COMMON.EXP, LEVELS/ROUTE66.EXP (XOBF[1]) & SHARED/HUD.TBL...")
     com_ents = rv.extract_xobf_entries(rv.ROOT / "SHARED/COMMON.EXP")
     c19 = rv.parse_xobf(com_ents[19][0], com_ents[19][1])
 
-    # 1) Native HUD.TBL Icons
+    # Load authentic native 3D pickup/crate library from LEVELS/ROUTE66.EXP -> FORM:XOBF[1]!
+    r66_xobfs = rv.extract_xobf_entries(rv.ROOT / "LEVELS/ROUTE66.EXP")
+    x1 = rv.parse_xobf(r66_xobfs[1][0], r66_xobfs[1][1])
+    x1_tex_ps1, _ = rv.prepare_texture_bundles(x1["textures"], hd_mode=False)
+    x1_tex_hd, _ = rv.prepare_texture_bundles(x1["textures"], hd_mode=True)
+
+    # 1) Native HUD.TBL Icons + Structural Bezels
     raw_icons = extract_hud_icons(OUT_COMBAT / "hud")
-    print(f"  Extracted {len(raw_icons)} native PS1 HUD icons -> {OUT_COMBAT / 'hud'}")
+    print(f"  Extracted {len(raw_icons)} native PS1 HUD icons + 6 HUD.TBL frames -> {OUT_COMBAT / 'hud'}")
 
     # 2) Authentic Animated VFX Flipbook Sprite Sheets
     vfx_meta = export_vfx_flipbooks(c19, OUT_COMBAT / "vfx")
     print(f"  Exported {len(vfx_meta)} animated PS1 VFX flipbook sheets (PS1 + 4x HD)")
 
-    # 3) Prepare COMMON[19] texture bundles (only textures 191..227 needed for 3D weapons/projectiles/shield!)
-    print("Preparing 4x HD PBR textures for COMMON.EXP[19] 3D weapons & projectiles...")
+    # 3) Prepare COMMON[19] texture bundles (only textures 191..227 + 0..16 needed for 3D weapons/projectiles/shield!)
+    print("Preparing 4x HD PBR textures for COMMON.EXP[19] 3D weapons & XOBF[1] native crates/pickups...")
     tex_ps1, _ = rv.prepare_texture_bundles(c19["textures"], hd_mode=False)
-    # Optimize: upscale only textures 191..227 + 0..5 for 3D weapons/projectiles/shield (takes <1s!)
     tex_hd = [{"albedo": im, "pbr": {}, "ai": False} for im in c19["textures"]]
     used_tids = list(range(191, len(c19["textures"]))) + [0, 1, 2, 3, 14, 15, 16]
     for ti in used_tids:
@@ -782,7 +843,7 @@ def main() -> None:
             }
             tex_hd[ti] = {"albedo": hd_im, "pbr": pbr, "ai": False}
 
-    # 4) Export 6 Mounted 3D Weapons + 5 Real 3D Projectiles + 3D Forcefield Shield
+    # 4) Export 6 Mounted 3D Weapons + Brimstone Burner (Flamer) + 5 Real 3D Projectiles + Shield
     weapons_spec = {
         # id: (c19_root_part, split_children, subdivide, center_xz)
         "mg":      (206, False, False, False),
@@ -800,18 +861,32 @@ def main() -> None:
         "mortar": (188, False, False),
         "mine":   (191, False, True),  # 2-frame blinking olive <-> red armed mine!
     }
-    crates_spec = {
-        # kind: (hud_icon_key, accent_rgb)
-        "rockets": ("rockets", (255, 123, 41)),
-        "homing":  ("homing",  (39, 211, 198)),
-        "cannon":  ("cannon",  (255, 71, 87)),
-        "mortar":  ("mortar",  (197, 108, 240)),
-        "mines":   ("mines",   (255, 165, 2)),
+
+    # 100% NATIVE PS1 3D Crates, Powerups, Floating Weapon Pickups & Yellow Salvage Coins from ROUTE66 XOBF[1]!
+    x1_crates_spec = {
+        # kind: (x1_part_idx, scale, ground_y, subdivide)
+        "brown": (5, 0.56, True, False),   # Native PS1 Brown '?' Surprise Crate (x1[4,5])!
+        "green": (6, 0.60, True, False),   # Native PS1 Green 'U.S. ARMY' Special Crate (x1[6,7])!
     }
-    powerups_spec = {
-        "wrench":  ("wrench",  (0.18, 0.84, 0.45)),
-        "shield":  ("shield",  (0.16, 0.90, 0.52)),
-        "special": ("special", (0.15, 0.85, 0.95)),
+    x1_powerups_spec = {
+        "wrench":  (0, 0.52, False, True),   # Native 3D Chrome Repair Wrench (PU_Health)
+        "jammer":  (2, 0.55, False, False),  # Native 3D Yellow Zig-Zag Radar Jammer (PU_RadarJammer)
+        "double":  (3, 0.55, False, False),  # Native 3D Blue/Cyan 'X' 2x Damage (PU_WeaponUpgrade)
+        "shield":  (4, 0.52, False, False),  # Native 3D Green Diamond Shield (PU_Shield)
+    }
+    x1_weapon_pickups_spec = {
+        "homing":  (10, 0.56, False, False), # Native 3D Interceptor Missile pickup
+        "cannon":  (11, 0.56, False, False), # Native 3D Bruiser Cannon pickup
+        "rockets": (12, 0.60, False, False), # Native 3D Bull's Eye Rocket Pod pickup
+        "mines":   (13, 0.65, False, False), # Native 3D Roadkill Mine Dropper pickup
+        "mortar":  (14, 0.56, False, False), # Native 3D Sky Hammer Mortar pickup
+        "flamer":  (15, 0.52, False, False), # Native 3D Brimstone Burner pickup
+    }
+    x1_salvage_spec = {
+        "speed": (16, 0.36, False, False),   # Yellow Top Speed Arrow Salvage Coin
+        "accel": (17, 0.36, False, False),   # Yellow Acceleration Gauge Salvage Coin
+        "armor": (18, 0.36, False, False),   # Yellow Armor Wrench Salvage Coin
+        "avoid": (19, 0.36, False, False),   # Yellow Avoidance Crosshair Salvage Coin
     }
 
     manifest_out: dict = {
@@ -819,12 +894,22 @@ def main() -> None:
         "projectiles": {},
         "crates": {},
         "powerups": {},
+        "weapon_pickups": {},
+        "salvage": {},
         "fx": {},
         "vfx": vfx_meta,
         "hud_icons": {k: f"assets/combat/hud/icon_{k}.png" for k in raw_icons},
+        "hud_frames": {
+            "radar_bezel": "assets/combat/hud/hud_radar_bezel.png",
+            "weapon_pod":  "assets/combat/hud/hud_weapon_pod.png",
+            "armor_frame": "assets/combat/hud/hud_armor_frame.png",
+            "armor_bars":  "assets/combat/hud/hud_armor_bars.png",
+            "led_green":   "assets/combat/hud/hud_led_green.png",
+            "led_amber":   "assets/combat/hud/hud_led_amber.png",
+        },
     }
 
-    for q_name, hd_mode, tb in (("ps1", False, tex_ps1), ("hd", True, tex_hd)):
+    for q_name, hd_mode, tb, x1_tb in (("ps1", False, tex_ps1, x1_tex_ps1), ("hd", True, tex_hd, x1_tex_hd)):
         qdir = OUT_COMBAT / q_name
         qdir.mkdir(parents=True, exist_ok=True)
 
@@ -836,9 +921,17 @@ def main() -> None:
                 manifest_out["weapons"][wid]["muzzle"] = meta["muzzle"][0] if meta["muzzle"] else [0.0, 0.2, 0.9]
                 manifest_out["weapons"][wid]["tris"] = meta["tris"]
 
+        # Mounted Brimstone Burner (Flamethrower) built cleanly from XOBF[1] p[15] scaled to car hardpoint!
+        fl_name = "wep_flamer.glb"
+        fl_meta = _export_xobf1_pickup_glb(x1, x1_tb, 15, qdir / fl_name, hd_mode, scale=0.38, ground_y=True, subdivide=False)
+        manifest_out["weapons"].setdefault("flamer", {})[q_name] = f"assets/combat/{q_name}/{fl_name}"
+        if hd_mode:
+            manifest_out["weapons"]["flamer"]["muzzle"] = [0.0, 0.28, 0.95]
+            manifest_out["weapons"]["flamer"]["tris"] = fl_meta["tris"]
+
         for pid, (rpi, sub_d, all_anm) in projectiles_spec.items():
             fname = f"proj_{pid}.glb"
-            meta = _export_c19_part_glb(c19, tb, rpi, qdir / fname, hd_mode, subdivide=sub_d, export_all_anm_frames=all_anm, center_xz=True)
+            _export_c19_part_glb(c19, tb, rpi, qdir / fname, hd_mode, subdivide=sub_d, export_all_anm_frames=all_anm, center_xz=True)
             manifest_out["projectiles"].setdefault(pid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
 
         # 3D Green Forcefield Shield Dome (p[205], 6 animated frames tex 214..219!)
@@ -849,31 +942,44 @@ def main() -> None:
         )
         manifest_out["fx"].setdefault("shield", {})[q_name] = f"assets/combat/{q_name}/{sh_name}"
 
-        # 3D Destructible Military Weapon Crates
-        for cid, (ic_key, col_rgb) in crates_spec.items():
+        # 100% Native PS1 3D Crates (Brown '?' Surprise Crate & Green 'U.S. ARMY' Special Crate!)
+        for cid, (pi, sc, gy, sub) in x1_crates_spec.items():
             fname = f"crate_{cid}.glb"
-            export_weapon_crate_glb(raw_icons[ic_key], col_rgb, qdir / fname, hd_mode)
+            _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
             manifest_out["crates"].setdefault(cid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
 
-        # 3D Spinning Powerup Medallions (Repair Wrench, Green Shield, Special)
-        for puid, (ic_key, rim_c) in powerups_spec.items():
+        # 100% Native PS1 3D Powerups (Chrome Wrench, Yellow Radar Jammer, Blue X 2x Damage, Green Diamond Shield)
+        for puid, (pi, sc, gy, sub) in x1_powerups_spec.items():
             fname = f"pickup_{puid}.glb"
-            export_powerup_medallion_glb(raw_icons[ic_key], rim_c, qdir / fname, hd_mode)
+            _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
             manifest_out["powerups"].setdefault(puid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
+
+        # 100% Native PS1 3D Floating Weapon Pickups (higher-res XOBF[1] textures!)
+        for wpid, (pi, sc, gy, sub) in x1_weapon_pickups_spec.items():
+            fname = f"drop_{wpid}.glb"
+            _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
+            manifest_out["weapon_pickups"].setdefault(wpid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
+
+        # 100% Native PS1 3D Yellow Salvage Upgrade Coins (dropped on enemy TOTALED!)
+        for svid, (pi, sc, gy, sub) in x1_salvage_spec.items():
+            fname = f"salvage_{svid}.glb"
+            _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
+            manifest_out["salvage"].setdefault(svid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
 
     (OUT_COMBAT / "combat_manifest.json").write_text(json.dumps(manifest_out, indent=2), encoding="utf-8")
 
-    # 5) Patch exact PS1 weapon hardpoints for ALL 18 cars into vehicles/manifest.json
+    # 5) Patch exact PS1 weapon hardpoints for ALL 18 cars (COMMON for Stock, HOTRODS for Hotrod!)
     compute_and_patch_vehicle_hardpoints(com_ents)
 
     elapsed = time.perf_counter() - t0
     print(f"\nAuthentic PS1 Combat Assets Pipeline finished in {elapsed:.1f}s!")
-    print(f"  Weapons    : {list(weapons_spec.keys())}")
-    print(f"  Projectiles: {list(projectiles_spec.keys())}")
-    print(f"  Crates     : {list(crates_spec.keys())}")
-    print(f"  Powerups   : {list(powerups_spec.keys())}")
-    print(f"  VFX Sheets : {len(vfx_meta)} animated flipbooks")
-    print(f"  Output Dir : {OUT_COMBAT}")
+    print(f"  Weapons       : {list(manifest_out['weapons'].keys())}")
+    print(f"  Projectiles   : {list(manifest_out['projectiles'].keys())}")
+    print(f"  Native Crates : {list(manifest_out['crates'].keys())} (from ROUTE66 XOBF[1] p[5,6])")
+    print(f"  Native Pickups: {list(manifest_out['powerups'].keys())} + {list(manifest_out['weapon_pickups'].keys())}")
+    print(f"  Salvage Coins : {list(manifest_out['salvage'].keys())}")
+    print(f"  VFX Sheets    : {len(vfx_meta)} animated flipbooks | HUD frames: {len(manifest_out['hud_frames'])}")
+    print(f"  Output Dir    : {OUT_COMBAT}")
 
 
 if __name__ == "__main__":

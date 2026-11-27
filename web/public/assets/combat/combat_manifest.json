@@ -59,6 +59,16 @@
         -0.674
       ],
       "tris": 20
+    },
+    "flamer": {
+      "ps1": "assets/combat/ps1/wep_flamer.glb",
+      "hd": "assets/combat/hd/wep_flamer.glb",
+      "muzzle": [
+        0.0,
+        0.28,
+        0.95
+      ],
+      "tris": 33
     }
   },
   "projectiles": {
@@ -84,25 +94,13 @@
     }
   },
   "crates": {
-    "rockets": {
-      "ps1": "assets/combat/ps1/crate_rockets.glb",
-      "hd": "assets/combat/hd/crate_rockets.glb"
+    "brown": {
+      "ps1": "assets/combat/ps1/crate_brown.glb",
+      "hd": "assets/combat/hd/crate_brown.glb"
     },
-    "homing": {
-      "ps1": "assets/combat/ps1/crate_homing.glb",
-      "hd": "assets/combat/hd/crate_homing.glb"
-    },
-    "cannon": {
-      "ps1": "assets/combat/ps1/crate_cannon.glb",
-      "hd": "assets/combat/hd/crate_cannon.glb"
-    },
-    "mortar": {
-      "ps1": "assets/combat/ps1/crate_mortar.glb",
-      "hd": "assets/combat/hd/crate_mortar.glb"
-    },
-    "mines": {
-      "ps1": "assets/combat/ps1/crate_mines.glb",
-      "hd": "assets/combat/hd/crate_mines.glb"
+    "green": {
+      "ps1": "assets/combat/ps1/crate_green.glb",
+      "hd": "assets/combat/hd/crate_green.glb"
     }
   },
   "powerups": {
@@ -110,13 +108,61 @@
       "ps1": "assets/combat/ps1/pickup_wrench.glb",
       "hd": "assets/combat/hd/pickup_wrench.glb"
     },
+    "jammer": {
+      "ps1": "assets/combat/ps1/pickup_jammer.glb",
+      "hd": "assets/combat/hd/pickup_jammer.glb"
+    },
+    "double": {
+      "ps1": "assets/combat/ps1/pickup_double.glb",
+      "hd": "assets/combat/hd/pickup_double.glb"
+    },
     "shield": {
       "ps1": "assets/combat/ps1/pickup_shield.glb",
       "hd": "assets/combat/hd/pickup_shield.glb"
+    }
+  },
+  "weapon_pickups": {
+    "homing": {
+      "ps1": "assets/combat/ps1/drop_homing.glb",
+      "hd": "assets/combat/hd/drop_homing.glb"
     },
-    "special": {
-      "ps1": "assets/combat/ps1/pickup_special.glb",
-      "hd": "assets/combat/hd/pickup_special.glb"
+    "cannon": {
+      "ps1": "assets/combat/ps1/drop_cannon.glb",
+      "hd": "assets/combat/hd/drop_cannon.glb"
+    },
+    "rockets": {
+      "ps1": "assets/combat/ps1/drop_rockets.glb",
+      "hd": "assets/combat/hd/drop_rockets.glb"
+    },
+    "mines": {
+      "ps1": "assets/combat/ps1/drop_mines.glb",
+      "hd": "assets/combat/hd/drop_mines.glb"
+    },
+    "mortar": {
+      "ps1": "assets/combat/ps1/drop_mortar.glb",
+      "hd": "assets/combat/hd/drop_mortar.glb"
+    },
+    "flamer": {
+      "ps1": "assets/combat/ps1/drop_flamer.glb",
+      "hd": "assets/combat/hd/drop_flamer.glb"
+    }
+  },
+  "salvage": {
+    "speed": {
+      "ps1": "assets/combat/ps1/salvage_speed.glb",
+      "hd": "assets/combat/hd/salvage_speed.glb"
+    },
+    "accel": {
+      "ps1": "assets/combat/ps1/salvage_accel.glb",
+      "hd": "assets/combat/hd/salvage_accel.glb"
+    },
+    "armor": {
+      "ps1": "assets/combat/ps1/salvage_armor.glb",
+      "hd": "assets/combat/hd/salvage_armor.glb"
+    },
+    "avoid": {
+      "ps1": "assets/combat/ps1/salvage_avoid.glb",
+      "hd": "assets/combat/hd/salvage_avoid.glb"
     }
   },
   "fx": {
@@ -245,5 +291,13 @@
     "pontoon": "assets/combat/hud/icon_pontoon.png",
     "ski": "assets/combat/hud/icon_ski.png",
     "totaled": "assets/combat/hud/icon_totaled.png"
+  },
+  "hud_frames": {
+    "radar_bezel": "assets/combat/hud/hud_radar_bezel.png",
+    "weapon_pod": "assets/combat/hud/hud_weapon_pod.png",
+    "armor_frame": "assets/combat/hud/hud_armor_frame.png",
+    "armor_bars": "assets/combat/hud/hud_armor_bars.png",
+    "led_green": "assets/combat/hud/hud_led_green.png",
+    "led_amber": "assets/combat/hud/hud_led_amber.png"
   }
 }

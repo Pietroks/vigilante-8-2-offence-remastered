@@ -4,8 +4,20 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ArenaCombatSystem, WEAPONS_DB, MAX_WEAPON_SLOTS } from "./arenaCombat.js";
+import { resolveCarAgainstArenaColliders } from "./arenaCollision.js";
+import {
+  ARIZONA_SUN_DIR,
+  PS3ColorGradeShader,
+  loadArenaDetailTextures,
+  patchTerrainMaterialPS3,
+  patchRoadMaterialPS3,
+  buildPS3ArizonaSkyDome,
+  createDesertDustVolume,
+  createSunLensFlareSprite,
+} from "./arenaGraphics.js";
 
 // ---------------------------------------------------------------------------
 // Scene, Camera & Renderer Setup
@@ -36,9 +48,11 @@ const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
   0.24, // strength: subtle cinematic glow on HDR plasma thrusters & peak chrome glints
   0.42, // radius
-  1.08  // threshold: keep clearcoat paint crisp; bloom only true HDR plasma & sun glints
+  1.06  // threshold: keep clearcoat paint crisp; bloom only true HDR plasma, sirens & sun glints
 );
 composer.addPass(bloomPass);
+const ps3GradePass = new ShaderPass(PS3ColorGradeShader);
+composer.addPass(ps3GradePass);
 const outputPass = new OutputPass();
 composer.addPass(outputPass);
 
@@ -275,21 +289,27 @@ const arenaContactShadow = createContactShadow();
 arenaContactShadow.position.y = 0.08;
 arenaCarRoot.add(arenaContactShadow);
 
-const arenaSunLight = new THREE.DirectionalLight(0xfff1d4, 2.95);
+const arenaSunLight = new THREE.DirectionalLight(0xffe7bd, 3.25);
 arenaSunLight.castShadow = true;
 arenaSunLight.shadow.mapSize.set(2048, 2048);
 arenaSunLight.shadow.camera.near = 10;
-arenaSunLight.shadow.camera.far = 380;
-const sFrust = 78;
+arenaSunLight.shadow.camera.far = 420;
+const sFrust = 88;
 arenaSunLight.shadow.camera.left = -sFrust;
 arenaSunLight.shadow.camera.right = sFrust;
 arenaSunLight.shadow.camera.top = sFrust;
 arenaSunLight.shadow.camera.bottom = -sFrust;
-arenaSunLight.shadow.bias = -0.0006;
-arenaSunLight.shadow.normalBias = 0.04;
+arenaSunLight.shadow.bias = -0.0005;
+arenaSunLight.shadow.normalBias = 0.045;
 arenaSunLight.visible = false;
 scene.add(arenaSunLight);
 scene.add(arenaSunLight.target);
+
+// Cool Arizona sky-bounce counter-light for PS3 shadow depth (toggled off in PS1 mode!)
+const arenaRimLight = new THREE.DirectionalLight(0x7eb8ff, 0.85);
+arenaRimLight.position.set(-90, 48, -110);
+arenaRimLight.visible = false;
+scene.add(arenaRimLight);
 
 // Environment Presets
 const ENV_CONFIGS = {
@@ -351,6 +371,9 @@ function applyEnvironment(preset) {
   rimLight.visible = true;
   underFill.visible = true;
   arenaSunLight.visible = false;
+  arenaRimLight.visible = false;
+  ps3GradePass.uniforms.uEnabled.value = state.renderMode === "remaster" ? 1.0 : 0.0;
+  ps3GradePass.uniforms.uArenaMode.value = 0.0;
   keyLight.color.setHex(cfg.keyColor);
   keyLight.intensity = state.renderMode === "remaster" ? cfg.keyInt : 1.75;
   rimLight.color.setHex(cfg.rimColor);
@@ -395,6 +418,9 @@ const arenaState = {
   loadedQuality: null,
   skyMesh: null,
   skyTexCache: {},
+  detailTextures: null,
+  desertDust: null,
+  sunFlare: null,
   pickups: [],
   cameraMode: "chase", // "chase" | "free"
   keys: Object.create(null),
@@ -677,7 +703,23 @@ function applyMaterialSettings(root, isArenaWorld = false) {
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     let meshIsTerrain = false;
     let meshIsRoad = false;
-    for (const mat of mats) {
+    let meshIsPitchBlack = false;
+    for (let mi = 0; mi < mats.length; mi++) {
+      const mat = mats[mi];
+      if (mat.userData?.pitchBlackPortal || mat.name === "pitch_black_portal") {
+        // Authentic PS1 pitch-black Mine Tunnel & Observatory Garage Bay interior opening!
+        const blackMat = new THREE.MeshBasicMaterial({
+          color: 0x000000,
+          fog: false,
+          side: THREE.DoubleSide,
+        });
+        blackMat.name = "pitch_black_portal";
+        blackMat.userData = { pitchBlackPortal: true };
+        if (Array.isArray(obj.material)) obj.material[mi] = blackMat;
+        else obj.material = blackMat;
+        meshIsPitchBlack = true;
+        continue;
+      }
       if (mat.userData && mat.userData.isTerrain) meshIsTerrain = true;
       if (mat.userData && mat.userData.isRoad) meshIsRoad = true;
       mat.wireframe = state.wireframe;
@@ -711,10 +753,15 @@ function applyMaterialSettings(root, isArenaWorld = false) {
           mat.metalness = mat.userData.origMetalness;
           mat.roughness = mat.userData.origRoughness;
           const isGlossy = Boolean(mat.userData.clearcoat) || Boolean(mat.userData.isChromeOrGlass) || mat.userData.origMetalness > 0.6;
+          if (mat.userData.isTerrain && mat.normalScale) {
+            mat.normalScale.set(0.55, 0.55);
+          } else if (mat.userData.isRoad && mat.normalScale) {
+            mat.normalScale.set(0.50, 0.50);
+          }
           mat.envMapIntensity = mat.userData.isTerrain
-            ? 0.45
+            ? 0.26
             : mat.userData.isRoad
-            ? 0.62
+            ? 0.22
             : mat.userData.isGlass
             ? 1.45
             : mat.userData.isWheel
@@ -742,7 +789,10 @@ function applyMaterialSettings(root, isArenaWorld = false) {
       mat.needsUpdate = true;
     }
 
-    if (meshIsRoad || meshIsTerrain) {
+    if (meshIsPitchBlack) {
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+    } else if (meshIsRoad || meshIsTerrain) {
       obj.castShadow = false;
       obj.receiveShadow = !isPS1;
     } else if (!obj.material?.userData?.ps1Blend) {
@@ -957,20 +1007,26 @@ function applyArenaEnvironment() {
   if (!envCache["sunset"]) {
     envCache["sunset"] = buildProceduralEnv("sunset");
   }
-  scene.background = new THREE.Color(isPS1 ? 0xd9c298 : 0xe5cca0);
-  scene.fog = new THREE.FogExp2(isPS1 ? 0xd9c298 : 0xe5cca0, isPS1 ? 0.0024 : 0.00125);
+  scene.background = new THREE.Color(isPS1 ? 0xd9c298 : 0xe4c694);
+  scene.fog = new THREE.FogExp2(isPS1 ? 0xd9c298 : 0xe4c694, isPS1 ? 0.0024 : 0.00106);
   scene.environment = isPS1 ? null : envCache["sunset"];
 
   keyLight.visible = false;
   rimLight.visible = false;
   underFill.visible = false;
   arenaSunLight.visible = true;
-  arenaSunLight.intensity = isPS1 ? 1.85 : 2.95;
+  arenaSunLight.intensity = isPS1 ? 1.85 : 3.25;
   arenaSunLight.castShadow = !isPS1;
+  arenaRimLight.visible = !isPS1;
 
-  hemiLight.color.setHex(0xffe9c7);
-  hemiLight.groundColor.setHex(0x5a4332);
-  hemiLight.intensity = isPS1 ? 1.05 : 0.82;
+  hemiLight.color.setHex(isPS1 ? 0xffe9c7 : 0xffe8c6);
+  hemiLight.groundColor.setHex(isPS1 ? 0x5a4332 : 0x6b4c35);
+  hemiLight.intensity = isPS1 ? 1.05 : 0.84;
+
+  ps3GradePass.uniforms.uEnabled.value = isPS1 ? 0.0 : 1.0;
+  ps3GradePass.uniforms.uArenaMode.value = isPS1 ? 0.0 : 1.0;
+  if (arenaState.desertDust) arenaState.desertDust.points.visible = !isPS1;
+  if (arenaState.sunFlare) arenaState.sunFlare.visible = !isPS1;
 }
 
 let arenaLoadSeq = 0;
@@ -1024,6 +1080,14 @@ async function loadArenaAssets() {
     loadCachedTex(a.sky),
   ]);
 
+  if (q === "hd" && !arenaState.detailTextures) {
+    arenaState.detailTextures = await loadArenaDetailTextures(
+      texLoader,
+      "/assets/arenas/route66",
+      renderer.capabilities.getMaxAnisotropy()
+    );
+  }
+
   if (mySeq !== arenaLoadSeq) return;
 
   while (arenaWorldGroup.children.length) {
@@ -1034,6 +1098,20 @@ async function loadArenaAssets() {
   applyMaterialSettings(terrainScn, true);
   applyMaterialSettings(roadsScn, true);
   applyMaterialSettings(propsScn, true);
+
+  // Inject PS3-Era World-Space Micro-Detail + Tri-Planar Stratified Canyon Cliffs + Cracked Asphalt Shaders (HD only!)
+  if (q === "hd" && arenaState.detailTextures) {
+    terrainScn.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) patchTerrainMaterialPS3(m, arenaState.detailTextures);
+    });
+    roadsScn.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) patchRoadMaterialPS3(m, arenaState.detailTextures);
+    });
+  }
 
   propsScn.traverse((obj) => {
     if (obj.name && obj.name.startsWith("pickup_")) {
@@ -1050,15 +1128,24 @@ async function loadArenaAssets() {
     arenaState.skyMesh.geometry.dispose();
     arenaState.skyMesh.material.dispose();
   }
-  arenaState.skyMesh = buildArizonaSkyDome(skyTex, state.renderMode === "ps1");
+  arenaState.skyMesh = buildPS3ArizonaSkyDome(skyTex, state.renderMode === "ps1");
   arenaGroup.add(arenaState.skyMesh);
+
+  if (!arenaState.desertDust) {
+    arenaState.desertDust = createDesertDustVolume(260);
+    arenaGroup.add(arenaState.desertDust.points);
+  }
+  if (!arenaState.sunFlare) {
+    arenaState.sunFlare = createSunLensFlareSprite();
+    arenaGroup.add(arenaState.sunFlare);
+  }
 
   arenaState.loadedQuality = q;
   applyArenaEnvironment();
   updateArenaTelemetryUI();
 
-  // Load real 3D PS1 weapons, destructible crates, flipbook VFX & spawn 3 live AI rivals!
-  await combatSystem.ensureEnemiesSpawned(state.renderMode);
+  // Load real 3D PS1 weapons, Brown '?' & Green 'U.S. ARMY' crates, portals, flipbook VFX & 4 FFA AI rivals!
+  await combatSystem.ensureEnemiesSpawned(state.renderMode, propsScn);
   if (mySeq !== arenaLoadSeq) return;
   if (state.currentRoot) {
     combatSystem.attachPlayerVehicle(state.currentRoot, state.vehicleIdx, state.variant, state.renderMode);
@@ -1106,11 +1193,24 @@ function teleportArenaLandmark(key) {
     controls.update();
     return;
   }
+  const mine0 = arenaState.meta.portals?.find((p) => p.id === "mine_0051") || arenaState.meta.portals?.[0];
   const presets = {
-    crater: { x: 64, z: -48, yaw: 1.57 },
+    crater: { x: 88, z: -48, yaw: Math.PI * 0.5 }, // Facing Meteor_Ant central meteorite & Giant Alien Ant!
+    donut: { x: -252, z: 14, yaw: Math.PI }, // Facing Super Donuts, Police #1 & Speed Limit 55!
+    portal: mine0
+      ? {
+          x: mine0.exit_x + Math.sin(mine0.exit_yaw) * 16,
+          z: mine0.exit_z + Math.cos(mine0.exit_yaw) * 16,
+          yaw: mine0.exit_yaw + Math.PI, // Facing straight into Mine Tunnel #1 pitch-black entrance!
+        }
+      : { x: -246, z: -186, yaw: 0 },
+    special: { x: 266, z: 54, yaw: 1.4 }, // Ridge facing the authentic rare Green 'U.S. ARMY' Special Crate!
     drivein: lm.Theatre ? { x: lm.Theatre.x - 16, z: lm.Theatre.z + 32, yaw: 2.68 } : { x: -96, z: 46, yaw: 2.68 },
-    observatory: lm.Observatory ? { x: lm.Observatory.x + 34, z: lm.Observatory.z + 24, yaw: -2.25 } : { x: -160, z: -88, yaw: -2.2 },
-    station: lm.ServiceStation ? { x: lm.ServiceStation.x - 16, z: lm.ServiceStation.z + 28, yaw: 2.85 } : { x: -70, z: -94, yaw: 2.8 },
+    observatory: lm.Observatory
+      ? { x: lm.Observatory.x + 2.0, z: lm.Observatory.z + 32.0, yaw: Math.PI } // Driveway facing Front Garage Bay Door!
+      : { x: -190, z: -80, yaw: Math.PI },
+    station: lm.ServiceStation ? { x: lm.ServiceStation.x - 12, z: lm.ServiceStation.z + 18, yaw: 2.55 } : { x: -65, z: -96, yaw: 2.55 },
+    billboard: { x: -256, z: 18.5, yaw: Math.PI * 0.5 }, // Straight approach underneath Billboard #49!
   };
   const pt = presets[key];
   if (!pt) return;
@@ -1174,10 +1274,10 @@ async function setSceneMode(mode) {
   }
 
   document.getElementById("hint-left").textContent = isArena
-    ? "Combate PS1 em Meteor Crater • Destrua caixas para equipar armas (máx. 3 slots)"
+    ? "Free-For-All Meteor Crater • Caixas Marrons (?) & Caixas Verdes (Especial) • 3 Túneis Portal"
     : "Arraste para orbitar • Scroll para zoom • Botão direito para mover";
   document.getElementById("hint-right").innerHTML = isArena
-    ? "<kbd>WASD</kbd> Dirigir • <kbd>F</kbd>/Clique Atirar • <kbd>G</kbd> Especial • <kbd>Q</kbd>/<kbd>E</kbd>/<kbd>1-4</kbd> Arma • <kbd>X</kbd> Soltar • <kbd>Shift</kbd> Nitro"
+    ? "<kbd>WASD</kbd> Dirigir • <kbd>F</kbd>/Clique Atirar • <kbd>V</kbd> Combo • <kbd>G</kbd> Especial • <kbd>TAB</kbd> Mira • <kbd>1-5</kbd> Armas • <kbd>X</kbd> Soltar • <kbd>M</kbd> Menu"
     : "<kbd>←</kbd> <kbd>→</kbd> Veículo • <kbd>U</kbd> Stock/Hotrod • <kbd>R</kbd> Remaster/PS1 • <kbd>H</kbd> HUD";
 
   if (isArena) {
@@ -1204,15 +1304,26 @@ function syncArenaCarTransform() {
   arenaCarRoot.rotation.order = "YXZ";
   arenaCarRoot.rotation.set(c.pitch, c.yaw, c.roll);
 
-  // Move dynamic shadow sun with car (snapped to 0.5m texel grid for rock-solid shadows)
+  // Move dynamic shadow sun with car along ARIZONA_SUN_DIR (snapped to 0.5m texel grid for rock-solid PS3 shadows!)
   const sx = Math.round(c.x * 2) * 0.5;
   const sz = Math.round(c.z * 2) * 0.5;
-  arenaSunLight.position.set(sx + 85, c.y + 115, sz + 70);
+  arenaSunLight.position.set(
+    sx + ARIZONA_SUN_DIR.x * 160,
+    c.y + ARIZONA_SUN_DIR.y * 160,
+    sz + ARIZONA_SUN_DIR.z * 160
+  );
   arenaSunLight.target.position.set(sx, c.y, sz);
   arenaSunLight.target.updateMatrixWorld();
 
   if (arenaState.skyMesh) {
     arenaState.skyMesh.position.set(c.x, c.y, c.z);
+  }
+  if (arenaState.sunFlare) {
+    arenaState.sunFlare.position.set(
+      c.x + ARIZONA_SUN_DIR.x * 760,
+      c.y + ARIZONA_SUN_DIR.y * 760,
+      c.z + ARIZONA_SUN_DIR.z * 760
+    );
   }
 }
 
@@ -1290,7 +1401,33 @@ function showActionPopup(text, color = "#ff8c2b", showTotaledIcon = false) {
   }
   el.style.color = color;
   el.classList.add("visible");
-  popupTimer = 2.1;
+  popupTimer = 2.2;
+}
+
+const killFeedItems = [];
+function pushKillFeed(text, color = "#ffa502") {
+  const el = document.getElementById("kill-feed");
+  if (!el) return;
+  const item = document.createElement("div");
+  item.className = "kill-feed-item";
+  item.style.color = color;
+  item.textContent = text;
+  el.prepend(item);
+  killFeedItems.unshift({ el: item, life: 4.5 });
+  while (killFeedItems.length > 3) {
+    const old = killFeedItems.pop();
+    old.el.remove();
+  }
+}
+
+function triggerPortalWarpFlash() {
+  arenaState.chaseInit = false; // Snap chase camera cleanly behind exit mine tunnel!
+  const el = document.getElementById("warp-flash");
+  if (!el) return;
+  el.classList.add("active");
+  requestAnimationFrame(() => {
+    setTimeout(() => el.classList.remove("active"), 40);
+  });
 }
 
 const combatSystem = new ArenaCombatSystem({
@@ -1312,6 +1449,8 @@ const combatSystem = new ArenaCombatSystem({
   getPlayerVariant: () => state.variant,
   getRenderMode: () => state.renderMode,
   onPopup: showActionPopup,
+  onKillFeed: pushKillFeed,
+  onPortalWarp: triggerPortalWarpFlash,
 });
 
 function renderWeaponStripUI() {
@@ -1321,10 +1460,11 @@ function renderWeaponStripUI() {
   strip.innerHTML = "";
 
   // Slot [1]: Permanent Machine Gun (∞)
+  const mgActive = p.activeSlot === -1;
   const mgBtn = document.createElement("button");
-  mgBtn.className = `wep-slot${p.activeSlot === -1 ? " active" : ""}`;
+  mgBtn.className = `wep-slot${mgActive ? " active" : ""}`;
   mgBtn.innerHTML = `
-    <div class="wep-slot-top"><span>1</span><span>MG</span></div>
+    <div class="wep-slot-top"><span>1 MG</span><img class="wep-led" src="/assets/combat/hud/${mgActive ? "hud_led_amber.png" : "hud_led_green.png"}" alt="" /></div>
     <img class="wep-icon" src="${WEAPONS_DB.mg.icon}" alt="MG" />
     <div class="wep-ammo">∞</div>
   `;
@@ -1337,9 +1477,10 @@ function renderWeaponStripUI() {
     const btn = document.createElement("button");
     if (slot) {
       const def = WEAPONS_DB[slot.id];
-      btn.className = `wep-slot${p.activeSlot === i ? " active" : ""}`;
+      const isAct = p.activeSlot === i;
+      btn.className = `wep-slot${isAct ? " active" : ""}`;
       btn.innerHTML = `
-        <div class="wep-slot-top"><span>${i + 2}</span><span style="color:${def.color}">${def.short}</span></div>
+        <div class="wep-slot-top"><span style="color:${def.color}">${i + 2} ${def.short}</span><img class="wep-led" src="/assets/combat/hud/${isAct ? "hud_led_amber.png" : "hud_led_green.png"}" alt="" /></div>
         <img class="wep-icon" src="${def.icon}" alt="${def.short}" />
         <div class="wep-ammo">${slot.ammo}</div>
       `;
@@ -1349,17 +1490,52 @@ function renderWeaponStripUI() {
       btn.innerHTML = `
         <div class="wep-slot-top"><span>${i + 2}</span><span>SLOT ${i + 1}</span></div>
         <div class="wep-empty-dash">VAZIO</div>
-        <div class="wep-name">CAIXA</div>
+        <div class="wep-name">CAIXA ?</div>
       `;
     }
     strip.appendChild(btn);
   }
+
+  // Slot [5]: Dedicated RARE GREEN CRATE Special Weapon Slot (unique per car!)
+  const spInfo = combatSystem.getPlayerSpecialInfo();
+  const spBtn = document.createElement("button");
+  const spHas = p.specialAmmo > 0;
+  const spAct = p.activeSlot === 3 && spHas;
+  spBtn.className = `wep-slot special-slot${spAct ? " active" : ""}${spHas ? "" : " empty"}`;
+  spBtn.innerHTML = spHas
+    ? `
+      <div class="wep-slot-top"><span style="color:#39ff88">5 SPEC</span><img class="wep-led" src="/assets/combat/hud/${spAct ? "hud_led_amber.png" : "hud_led_green.png"}" alt="" /></div>
+      <img class="wep-icon" src="/assets/combat/hud/icon_special.png" alt="SPECIAL" />
+      <div class="wep-ammo" style="color:#39ff88">${p.specialAmmo}</div>
+    `
+    : `
+      <div class="wep-slot-top"><span style="color:#39ff88">5 SPEC</span><span>G</span></div>
+      <img class="wep-icon" src="/assets/combat/hud/icon_special.png" alt="SPECIAL" style="opacity:0.35" />
+      <div class="wep-name" style="color:#39ff88">CAIXA VERDE</div>
+    `;
+  spBtn.title = `${spInfo.name} — ${spInfo.desc}`;
+  spBtn.addEventListener("click", () => {
+    if (p.specialAmmo > 0) combatSystem.selectSlot(3);
+  });
+  strip.appendChild(spBtn);
 
   const activeWep = combatSystem.getActivePlayerWeapon();
   const activeEl = document.getElementById("hud-active-wep");
   if (activeEl) {
     activeEl.textContent = activeWep.name;
     activeEl.style.color = activeWep.color;
+  }
+
+  // Combo hint badge when active weapon has enough ammo for its PS1 Secret Combo!
+  const comboEl = document.getElementById("hud-combo-hint");
+  if (comboEl) {
+    const slot = (p.activeSlot >= 0 && p.activeSlot < MAX_WEAPON_SLOTS) ? p.slots[p.activeSlot] : null;
+    if (slot && activeWep.comboName && slot.ammo >= activeWep.comboCost) {
+      comboEl.textContent = `⚡ [V] ${activeWep.comboName} (${activeWep.comboCost})`;
+      comboEl.classList.remove("hidden");
+    } else {
+      comboEl.classList.add("hidden");
+    }
   }
   p.hudDirty = false;
 }
@@ -1368,49 +1544,76 @@ const _projVec = new THREE.Vector3();
 function updateBattleHUD(dt) {
   if (popupTimer > 0) {
     popupTimer -= dt;
-    if (popupTimer <= 0) {
-      document.getElementById("action-popup")?.classList.remove("visible");
+    if (popupTimer <= 0) document.getElementById("action-popup")?.classList.remove("visible");
+  }
+  for (let i = killFeedItems.length - 1; i >= 0; i--) {
+    killFeedItems[i].life -= dt;
+    if (killFeedItems[i].life <= 0) {
+      killFeedItems[i].el.remove();
+      killFeedItems.splice(i, 1);
     }
   }
 
   const p = combatSystem.player;
-  const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
-  document.getElementById("hud-armor-fill").style.width = `${hpPct}%`;
-  document.getElementById("hud-armor-val").textContent = String(Math.ceil(p.hp));
-  document.getElementById("hud-special-fill").style.width = `${Math.round(p.specialCharge)}%`;
-  document.getElementById("hud-special-val").textContent = `${Math.round(p.specialCharge)}%`;
+  const hpRatio = Math.max(0, Math.min(1, p.hp / Math.max(p.maxHp, 1)));
+  // Authentic PS1 Vertical 18-Segment Armor Gauge (HUD.TBL[2] + HUD.TBL[3])!
+  const armorMask = document.getElementById("hud-armor-mask");
+  if (armorMask) armorMask.style.height = `${Math.round(hpRatio * 114)}px`;
+  const armorVal = document.getElementById("hud-armor-val");
+  if (armorVal) {
+    armorVal.textContent = String(Math.ceil(p.hp));
+    armorVal.style.color = hpRatio > 0.55 ? "#51ff9a" : hpRatio > 0.25 ? "#ffd32a" : "#ff4757";
+  }
+
   document.getElementById("hud-kills").textContent = String(p.kills);
   document.getElementById("hud-score").textContent = p.score.toLocaleString("pt-BR");
+  const salvEl = document.getElementById("hud-salvage");
+  if (salvEl) salvEl.textContent = String(p.salvage);
 
-  const shRow = document.getElementById("hud-shield-bar");
-  if (shRow) {
-    const hasSh = p.shield > 0.5;
-    shRow.classList.toggle("hidden", !hasSh);
-    if (hasSh) {
-      document.getElementById("hud-shield-fill").style.width = `${Math.min(100, (p.shield / p.shieldMax) * 100)}%`;
-      document.getElementById("hud-shield-val").textContent = String(Math.ceil(p.shield));
-    }
+  // Active PS1 Powerup Badges (Green Shield, Blue X 2x Damage, Yellow Zig-Zag Radar Jammer!)
+  const bSh = document.getElementById("badge-shield");
+  if (bSh) {
+    bSh.classList.toggle("hidden", p.shield <= 0.5);
+    if (p.shield > 0.5) document.getElementById("badge-shield-val").textContent = String(Math.ceil(p.shield));
+  }
+  const bDb = document.getElementById("badge-double");
+  if (bDb) {
+    bDb.classList.toggle("hidden", p.doubleTimer <= 0.1);
+    if (p.doubleTimer > 0.1) document.getElementById("badge-double-val").textContent = `2× ${Math.ceil(p.doubleTimer)}s`;
+  }
+  const bJm = document.getElementById("badge-jammer");
+  if (bJm) {
+    bJm.classList.toggle("hidden", p.jammerTimer <= 0.1);
+    if (p.jammerTimer > 0.1) document.getElementById("badge-jammer-val").textContent = `JAM ${Math.ceil(p.jammerTimer)}s`;
   }
 
-  if (p.hudDirty) {
-    renderWeaponStripUI();
-  }
+  if (p.hudDirty) renderWeaponStripUI();
 
-  // Draw real-time rotating Radar Minimap
+  // Draw real-time rotating PS1 Radar
   const radarCanvas = document.getElementById("radar-canvas");
   if (radarCanvas) combatSystem.drawRadar(radarCanvas);
 
-  // Project 2D Target Lock-On Reticle over locked enemy!
+  // Project Dynamic PS1 Target Lock-On Reticle over locked enemy!
   const retEl = document.getElementById("lock-reticle");
   const le = combatSystem.lockedEnemy;
   if (retEl && le && le.alive && arenaState.cameraMode === "chase") {
-    _projVec.set(le.x, le.y + 1.8, le.z).project(camera);
+    _projVec.set(le.x, le.y + 1.85, le.z).project(camera);
     if (_projVec.z < 1.0) {
       const sx = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
       const sy = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
       retEl.style.left = `${sx}px`;
       retEl.style.top = `${sy}px`;
-      retEl.classList.add("visible");
+      retEl.className = `lock-reticle arena-only visible state-${combatSystem.lockState}`;
+
+      const distM = Math.round(Math.hypot(le.x - arenaState.car.x, le.z - arenaState.car.z));
+      const stEl = document.getElementById("lock-status");
+      if (stEl) {
+        stEl.textContent =
+          combatSystem.lockState === "wrecked" ? "WRECKED • TOTAL IT!" :
+          combatSystem.lockState === "jammed"  ? "JAMMED!" :
+          combatSystem.lockState === "locked"  ? `LOCKED • ${distM}m` :
+          `TRACKING • ${distM}m`;
+      }
       document.getElementById("lock-label").textContent = le.name.toUpperCase();
       document.getElementById("lock-hp-fill").style.width = `${Math.max(0, (le.hp / le.maxHp) * 100)}%`;
     } else {
@@ -1488,9 +1691,10 @@ function updateArenaDriving(dt, elapsed) {
   let latSpeed = c.vx * rx + c.vz * rz;
 
   if (c.grounded) {
-    // 1) Engine torque curve (strong off-the-line launch, smoothly tapering at high RPM — NO hard wall!)
-    const flatEqSpd = 40.0 + Math.max(-5, Math.min(8, spdBonus * 12)); // ~88..108 MPH flat equilibrium
-    const baseThrust = 34.0 + Math.max(-4, Math.min(8, accBonus * 10));
+    // 1) Engine torque curve (+ Salvage Speed/Accel upgrades!) — NO hard wall!
+    const sb = combatSystem.player.salvageBonuses;
+    const flatEqSpd = 40.0 + Math.max(-5, Math.min(8, spdBonus * 12)) + (sb.speed || 0) * 2.2;
+    const baseThrust = 34.0 + Math.max(-4, Math.min(8, accBonus * 10)) + (sb.accel || 0) * 2.4;
     let engineAcc = 0;
     if (throttle > 0) {
       // Torque tapers smoothly above flatEqSpd instead of clamping — downhill gravity keeps accelerating!
@@ -1552,27 +1756,16 @@ function updateArenaDriving(dt, elapsed) {
   if (c.z < w.min_z + pad) { c.z = w.min_z + pad; c.vz = Math.abs(c.vz) * 0.35; }
   if (c.z > w.max_z - pad) { c.z = w.max_z - pad; c.vz = -Math.abs(c.vz) * 0.35; }
 
-  // Soft circle collision against solid landmarks/rocks
-  const carR = arenaState.carRadius;
-  for (const col of arenaState.meta.colliders) {
-    const dx = c.x - col.x;
-    const dz = c.z - col.z;
-    const minD = col.r + carR;
-    const d2 = dx * dx + dz * dz;
-    if (d2 < minD * minD && d2 > 1e-4) {
-      const dist = Math.sqrt(d2);
-      const nx = dx / dist;
-      const nz = dz / dist;
-      c.x = col.x + nx * minD;
-      c.z = col.z + nz * minD;
-      const vn = c.vx * nx + c.vz * nz;
-      if (vn < 0) {
-        c.vx -= nx * vn * 1.35;
-        c.vz -= nz * vn * 1.35;
-        c.vx *= 0.65;
-        c.vz *= 0.65;
-      }
-    }
+  // Exact native PS1 3D OBB & Convex Half-Space collision (height-aware: passes cleanly under Billboards & through alleys!)
+  const hitDoors = resolveCarAgainstArenaColliders(
+    c,
+    arenaState.carRadius,
+    2.1,
+    arenaState.meta,
+    combatSystem.disabledColliderNodes
+  );
+  for (const dn of hitDoors) {
+    combatSystem.breakDoor(dn, true, false);
   }
 
   // Gravity + terrain landing & launch off Crater crests!
@@ -1626,13 +1819,24 @@ function updateArenaDriving(dt, elapsed) {
 
   syncArenaCarTransform();
 
-  // Live MPH speedometer readout (color shifts to fiery amber/red above 100 MPH!)
+  // Live MPH speedometer readout (in both top strip & collapsible Arena menu!)
   const mph = Math.round(absSpd * 2.237);
-  const spdEl = document.getElementById("arena-speed");
-  spdEl.textContent = String(mph);
-  spdEl.style.color = mph >= 110 ? "#ff4757" : mph >= 85 ? "#ffd166" : "#ff8c2b";
+  const mphColor = mph >= 110 ? "#ff4757" : mph >= 85 ? "#ffd166" : "#ff8c2b";
+  for (const id of ["arena-speed", "hud-top-mph"]) {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = String(mph); el.style.color = mphColor; }
+  }
 
-  // Update AI Combatants, Weapons, Pickups, Collisions & VFX
+  // Animate PS3 Golden-Hour Sky Cirrus Clouds & Drifting Sunlit Desert Dust Motes!
+  if (arenaState.skyMesh?.material?.uniforms?.uTime) {
+    arenaState.skyMesh.material.uniforms.uTime.value = elapsed;
+  }
+  if (arenaState.desertDust && state.renderMode === "remaster") {
+    arenaState.desertDust.update(dt, elapsed, c.x, c.y, c.z);
+  }
+  ps3GradePass.uniforms.uTime.value = elapsed;
+
+  // Update AI Combatants, Weapons, Pickups, Collisions, Stage Events & VFX
   combatSystem.update(dt, elapsed, isFiring, state.renderMode);
   updateBattleHUD(dt);
 
@@ -1787,6 +1991,10 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
 function wireUI() {
   document.getElementById("btn-view-garage").addEventListener("click", () => setSceneMode("garage"));
   document.getElementById("btn-view-arena").addEventListener("click", () => setSceneMode("arena"));
+  document.getElementById("btn-arena-menu")?.addEventListener("click", () => {
+    const open = document.body.classList.toggle("arena-menu-open");
+    document.getElementById("btn-arena-menu")?.classList.toggle("active", open);
+  });
 
   document.getElementById("btn-mode-remaster").addEventListener("click", () => {
     state.renderMode = "remaster";
@@ -1837,24 +2045,33 @@ function wireUI() {
     arenaState.keys[code] = true;
 
     if (state.sceneMode === "arena") {
-      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "space"].includes(code)) {
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "space", "tab"].includes(code)) {
         e.preventDefault();
       }
       const kl = e.key.toLowerCase();
       if (kl === "c") {
         setArenaCameraMode(arenaState.cameraMode === "chase" ? "free" : "chase");
+      } else if (kl === "m") {
+        const open = document.body.classList.toggle("arena-menu-open");
+        document.getElementById("btn-arena-menu")?.classList.toggle("active", open);
+      } else if (code === "tab" || kl === "t") {
+        combatSystem.cycleLockedTarget();
+      } else if (kl === "v") {
+        combatSystem.firePlayerWeapon(false, true);
       } else if (kl === "q") {
         combatSystem.cycleWeapon(-1);
       } else if (kl === "e") {
         combatSystem.cycleWeapon(1);
       } else if (kl === "g") {
-        combatSystem.firePlayerWeapon(true);
+        combatSystem.firePlayerWeapon(true, false);
       } else if (kl === "x") {
         combatSystem.dropActiveWeapon();
       } else if (e.key === "1") {
         combatSystem.selectSlot(-1);
       } else if (e.key >= "2" && e.key <= "4") {
         combatSystem.selectSlot(Number(e.key) - 2);
+      } else if (e.key === "5") {
+        combatSystem.selectSlot(3);
       } else if (e.key === "Backspace") {
         resetCarToSpawn(0);
       }
@@ -1881,11 +2098,12 @@ function wireUI() {
     arenaState.mouseFire = false;
   });
 
-  // Mouse click firing & scroll weapon switching in Arena Chase mode
+  // Mouse click firing (LMB = Fire, MMB = Secret Combo, RMB = Special) & scroll weapon switching
   renderer.domElement.addEventListener("mousedown", (e) => {
     if (state.sceneMode === "arena" && arenaState.cameraMode === "chase") {
       if (e.button === 0) arenaState.mouseFire = true;
-      else if (e.button === 2) combatSystem.firePlayerWeapon(true);
+      else if (e.button === 1) { e.preventDefault(); combatSystem.firePlayerWeapon(false, true); }
+      else if (e.button === 2) combatSystem.firePlayerWeapon(true, false);
     }
   });
   window.addEventListener("mouseup", (e) => {
@@ -1931,10 +2149,12 @@ async function boot() {
 
   await loadVehicle(0, "upgraded");
 
-  // Support direct link to Arena mode (?mode=arena)
+  // Support direct link to Arena mode (?mode=arena&tp=portal|observatory|billboard|...)
   const params = new URLSearchParams(window.location.search);
   if (params.get("mode") === "arena") {
     await setSceneMode("arena");
+    const tp = params.get("tp");
+    if (tp) teleportArenaLandmark(tp);
   }
 }
 
