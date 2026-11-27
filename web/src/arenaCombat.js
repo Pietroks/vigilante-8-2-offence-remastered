@@ -268,6 +268,11 @@ export class ArenaCombatSystem {
     onPopup,
     onKillFeed,
     onPortalWarp,
+    audio,
+    decals,
+    nextGenVfx,
+    livingWorld,
+    onExplosionShock,
   }) {
     this.arenaGroup = arenaGroup;
     this.sampleHeight = sampleHeight;
@@ -284,6 +289,11 @@ export class ArenaCombatSystem {
     this.onPopup = onPopup || (() => {});
     this.onKillFeed = onKillFeed || (() => {});
     this.onPortalWarp = onPortalWarp || (() => {});
+    this.audio = audio || null;
+    this.decals = decals || null;
+    this.nextGenVfx = nextGenVfx || null;
+    this.livingWorld = livingWorld || null;
+    this.onExplosionShock = onExplosionShock || null;
 
     this.combatGroup = new THREE.Group();
     this.combatGroup.name = "arena_combat_group";
@@ -641,18 +651,21 @@ export class ArenaCombatSystem {
     if (slotIdx === -1) {
       this.player.activeSlot = -1;
       this.player.hudDirty = true;
+      this.audio?.playShared("weapon_switch");
       return;
     }
     if (slotIdx === 3) {
       if (this.player.specialAmmo > 0) {
         this.player.activeSlot = 3;
         this.player.hudDirty = true;
+        this.audio?.playShared("weapon_switch");
       }
       return;
     }
     if (slotIdx >= 0 && slotIdx < MAX_WEAPON_SLOTS && this.player.slots[slotIdx]) {
       this.player.activeSlot = slotIdx;
       this.player.hudDirty = true;
+      this.audio?.playShared("weapon_switch");
     }
   }
 
@@ -670,6 +683,7 @@ export class ArenaCombatSystem {
     const nextPos = ((curPos + delta) % order.length + order.length) % order.length;
     this.player.activeSlot = order[nextPos];
     this.player.hudDirty = true;
+    this.audio?.playShared("weapon_switch");
   }
 
   // Authentic PS1 'Target Select' button (Tab / T): manually cycle locked enemy!
@@ -703,6 +717,7 @@ export class ArenaCombatSystem {
       const gained = slot.ammo - before;
       this.player.activeSlot = existingIdx;
       this.player.hudDirty = true;
+      this.audio?.playPickup("wep_pickup");
       this.onPopup(`${def.name} +${gained || def.pickupAmmo} AMMO`, def.color);
       return true;
     }
@@ -726,6 +741,7 @@ export class ArenaCombatSystem {
 
     const pc = this.getPlayerCar();
     this.spawnFlipbook("sparks", pc.x, pc.y + 1.9, pc.z, 0.55);
+    this.audio?.playPickup("wep_pickup");
     this.onPopup(
       replacedName
         ? `MOUNTED ${def.name} (SLOT ${targetSlot + 1} • TROCOU ${replacedName})`
@@ -742,6 +758,7 @@ export class ArenaCombatSystem {
     this.player.hudDirty = true;
     const pc = this.getPlayerCar();
     this.spawnFlipbook("sparks", pc.x, pc.y + 2.0, pc.z, 0.85, { color: 0x39ff88 });
+    this.audio?.playPickup("green_special");
     this.onPopup(`SPECIAL: ${sp.name} (+${amount})!`, "#39ff88");
   }
 
@@ -756,6 +773,7 @@ export class ArenaCombatSystem {
     this.player.hudDirty = true;
     const pc = this.getPlayerCar();
     this.spawnFlipbook("smoke_puff", pc.x, pc.y + 1.8, pc.z, 0.75);
+    this.audio?.playShared("weapon_drop");
     this.onPopup(`SOLTOU ${def.name}`, "#a5b1c2");
   }
 
@@ -791,6 +809,7 @@ export class ArenaCombatSystem {
     this.interactiveProps = [];
     this.breakableDoors.clear();
     this.disabledColliderNodes.clear();
+    this.decals?.clear();
   }
 
   bindArenaInteractiveProps(propsScene) {
@@ -834,8 +853,10 @@ export class ArenaCombatSystem {
     door.node.visible = false;
     this.disabledColliderNodes.add(nodeName);
     this.spawnWoodSplinters(door.x, door.y + 0.4, door.z, 10, true);
+    this.nextGenVfx?.spawnSparkBurst(door.x, door.y + 0.5, door.z, 16, 12);
     this.spawnFlipbook("sparks", door.x, door.y + 0.5, door.z, 0.9);
     this.spawnFlipbook("smoke_puff", door.x, door.y + 0.4, door.z, 1.0);
+    this.audio?.playBuildingCollapse(door.x, door.y + 0.5, door.z, false);
     if (attackerIsPlayer && !silent) {
       const isObs = nodeName.startsWith("obj_Observatory_");
       this.onPopup(isObs ? "PORTA DO OBSERVATÓRIO ABERTA!" : "PORTA DA GARAGEM ABERTA!", "#ff9f43");
@@ -1046,7 +1067,9 @@ export class ArenaCombatSystem {
   smashCrateOpen(cr, instantCollector = null) {
     if (cr.state !== "intact") return;
     const isGreen = cr.kind === "green_special";
+    this.audio?.playCrateSmash(cr.x, cr.y + 0.9, cr.z, isGreen);
     this.spawnWoodSplinters(cr.x, cr.y + 0.9, cr.z, 9, false, isGreen);
+    this.nextGenVfx?.spawnSparkBurst(cr.x, cr.y + 1.0, cr.z, isGreen ? 24 : 12, 13, isGreen ? 0xb8ffcf : 0xffe8a0, isGreen ? 0x26ff66 : 0xff7722);
     this.spawnFlipbook("sparks", cr.x, cr.y + 1.0, cr.z, 0.62, { color: isGreen ? 0x4dff88 : 0xffcf5c });
     this.spawnFlipbook("smoke_puff", cr.x, cr.y + 0.9, cr.z, 0.85);
 
@@ -1128,19 +1151,23 @@ export class ArenaCombatSystem {
     } else if (cr.kind === "wrench") {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 45);
       this.player.burnTimer = 0;
+      this.audio?.playPickup("wrench");
       this.onPopup("REPAIR WRENCH +45 ARMOR", "#2ed573");
       this.player.score += 100;
     } else if (cr.kind === "shield") {
       this.player.shield = this.player.shieldMax;
       if (this.player.shieldNode) this.player.shieldNode.visible = true;
+      this.audio?.playPickup("shield");
       this.onPopup("FORCEFIELD SHIELD ATIVO!", "#39ff88");
       this.player.score += 150;
     } else if (cr.kind === "double") {
       this.player.doubleTimer = 16.0;
+      this.audio?.playPickup("double");
       this.onPopup("2× DOUBLE DAMAGE (16s)!", "#00d8ff");
       this.player.score += 150;
     } else if (cr.kind === "jammer") {
       this.player.jammerTimer = 16.0;
+      this.audio?.playPickup("jammer");
       this.onPopup("RADAR JAMMER ATIVO (16s)!", "#ffd32a");
       this.player.score += 150;
     } else if (cr.kind === "hover") {
@@ -1148,6 +1175,7 @@ export class ArenaCombatSystem {
       if (this.player.shieldNode) this.player.shieldNode.visible = true;
       const pc = this.getPlayerCar();
       pc.vy = Math.max(pc.vy || 0, 9.0);
+      this.audio?.playPickup("hover");
       this.onPopup("HOVER POD — TURBO JUMP + SHIELD!", "#38e2ff");
       this.player.score += 250;
     }
@@ -1202,6 +1230,7 @@ export class ArenaCombatSystem {
     this.debris = [];
     this.shockwaves = [];
     this.mortarMarker.visible = false;
+    this.nextGenVfx?.clear();
   }
 
   clearEnemies() {
@@ -1253,6 +1282,7 @@ export class ArenaCombatSystem {
 
     const created = await Promise.all(
       chosen.map(async (vehIdx, slot) => {
+        this.audio?.preloadVehicleAudio(vehIdx, false);
         const veh = manifest.vehicles[vehIdx];
         const variant = veh.variants.upgraded ? "upgraded" : "stock";
         const q = renderMode === "ps1" ? "ps1" : "hd";
@@ -1280,6 +1310,39 @@ export class ArenaCombatSystem {
         shadow.visible = renderMode !== "ps1";
         root.add(shadow);
 
+        // Real AI Nighttime Headlight Lens Glows, Red Taillights & Road-Illuminating Front Beam (ZERO fake cones!)
+        const aiHeadMat = new THREE.SpriteMaterial({
+          map: this.particleTex,
+          color: 0xfff3d4,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const aiTailMat = new THREE.SpriteMaterial({
+          map: this.particleTex,
+          color: 0xff2828,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const hlL = new THREE.Sprite(aiHeadMat);
+        const hlR = new THREE.Sprite(aiHeadMat);
+        hlL.scale.set(0.55, 0.55, 1);
+        hlR.scale.set(0.55, 0.55, 1);
+        hlL.position.set(0.76, 0.92, 2.25);
+        hlR.position.set(-0.76, 0.92, 2.25);
+        const tlL = new THREE.Sprite(aiTailMat);
+        const tlR = new THREE.Sprite(aiTailMat);
+        tlL.scale.set(0.45, 0.45, 1);
+        tlR.scale.set(0.45, 0.45, 1);
+        tlL.position.set(0.72, 0.90, -2.25);
+        tlR.position.set(-0.72, 0.90, -2.25);
+        const aiHeadLight = new THREE.PointLight(0xffe8be, 0, 28, 1.35);
+        aiHeadLight.position.set(0, 0.95, 5.2);
+        pivot.add(hlL, hlR, tlL, tlR, aiHeadLight);
+
         const sp = spawns[(slot + 1) % Math.max(spawns.length, 1)] || { x: -150 + slot * 90, z: -40 + slot * 40, yaw: 0 };
         const gy = this.sampleHeight(sp.x, sp.z);
 
@@ -1293,6 +1356,9 @@ export class ArenaCombatSystem {
           root,
           pivot,
           shadow,
+          aiHeadMat,
+          aiTailMat,
+          aiHeadLight,
           hardpoints,
           mgMount,
           shieldNode: sh.node,
@@ -1524,10 +1590,17 @@ export class ArenaCombatSystem {
   spawnExplosion(x, y, z, scale = 1.0, isBigKill = false, ringColor = 0xffaa33) {
     const gy = this.sampleHeight(x, z);
     const cy = Math.max(y, gy + 0.6);
+    this.audio?.playExplosion(x, cy, z, scale, isBigKill);
 
-    this.blastLight.position.set(x, cy + 3.2, z);
-    this.blastLight.intensity = Math.max(this.blastLight.intensity, 22 * scale);
-    this.blastLightDecay = Math.max(this.blastLightDecay, 0.48);
+    if (this.nextGenVfx && this.nextGenVfx.group.visible) {
+      this.nextGenVfx.spawnVolumetricExplosion(x, cy, z, scale, isBigKill, ringColor);
+    } else {
+      this.blastLight.position.set(x, cy + 3.2, z);
+      this.blastLight.intensity = Math.max(this.blastLight.intensity, 22 * scale);
+      this.blastLightDecay = Math.max(this.blastLightDecay, 0.48);
+    }
+    this.decals?.spawnBlastCrater(x, z, Math.max(2.6, scale * 3.8), ringColor);
+    this.onExplosionShock?.(x, cy, z, scale, isBigKill);
 
     this.spawnFlipbook("explosion_big", x, cy + 2.8 * scale, z, scale * 0.88, {
       vy: 1.8 * scale, grow: 0.35, fps: isBigKill ? 10 : 13, fadeOut: false,
@@ -1674,6 +1747,7 @@ export class ArenaCombatSystem {
       const fz = Math.cos(pc.yaw);
       this.spawnMine("player", muzzle.x - fx * 0.9, muzzle.z - fz * 0.9, wep, dmgMult);
       this.spawnFlipbook("smoke_puff", muzzle.x, muzzle.y + 0.1, muzzle.z, 0.55);
+      this.audio?.playWeaponFire("mines", muzzle.x, muzzle.y, muzzle.z, true, false);
       this._consumePlayerSlotAmmo(slotIdx, 1);
       return;
     }
@@ -1682,6 +1756,8 @@ export class ArenaCombatSystem {
       const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, pc.yaw, pc.pitch, this.lockedEnemy, wep);
       this.spawnProjectile("player", wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + (Math.random() - 0.5) * 0.02, aim.pitch, null, dmgMult);
       this.spawnFlipbook("muzzle_mg", muzzle.x, muzzle.y, muzzle.z, 0.72, { fps: 34 });
+      this.nextGenVfx?.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xffd27a, 14, 20, 26);
+      this.audio?.playWeaponFire("mg", muzzle.x, muzzle.y, muzzle.z, true, false);
       return;
     }
 
@@ -1689,6 +1765,8 @@ export class ArenaCombatSystem {
       const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, pc.yaw, pc.pitch, this.lockedEnemy, wep);
       this.spawnProjectile("player", wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + (Math.random() - 0.5) * 0.09, aim.pitch, null, dmgMult);
       this.spawnFlipbook("fireball", muzzle.x, muzzle.y, muzzle.z, 0.34, { fps: 26 });
+      this.nextGenVfx?.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xff6b1a, 24, 28, 18);
+      this.audio?.playWeaponFire("flamer", muzzle.x, muzzle.y, muzzle.z, true, false);
       this._consumePlayerSlotAmmo(slotIdx, 1);
       return;
     }
@@ -1697,12 +1775,15 @@ export class ArenaCombatSystem {
     const homingTarget = (wep.homing && this._isTargetLockable(this.lockedEnemy)) ? this.lockedEnemy : null;
     this.spawnProjectile("player", wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, homingTarget, dmgMult, aim.vx, aim.vy, aim.vz);
     this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, wep.id === "cannon" ? 1.15 : 0.85, { fps: 24 });
+    this.nextGenVfx?.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xff9b35, wep.id === "cannon" ? 42 : 28, 36, 16);
+    this.audio?.playWeaponFire(wep.id, muzzle.x, muzzle.y, muzzle.z, true, false);
     this.player.shake = Math.min(1.0, this.player.shake + (wep.id === "cannon" ? 0.24 : 0.15));
     this._consumePlayerSlotAmmo(slotIdx, 1);
   }
 
   _executeWeaponCombo(owner, car, wep, muzzle, target, dmgMult) {
     if (owner === "player") this.onPopup(`COMBO: ${wep.comboName}!`, wep.color);
+    this.audio?.playWeaponFire(wep.id, muzzle.x, muzzle.y, muzzle.z, owner === "player", true);
     const lockT = this._isTargetLockable(target) ? target : null;
 
     if (wep.id === "homing") {
@@ -1758,6 +1839,8 @@ export class ArenaCombatSystem {
 
     const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
     const sx = car.x + fx * 1.8, sy = car.y + 1.9, sz = car.z + fz * 1.8;
+    const vIdx = owner === "player" ? this.getPlayerVehicleIndex() : (car.vehIdx ?? 0);
+    this.audio?.playVehicleSpecial(vIdx, sx, sy, sz, owner === "player");
 
     if (spInfo.style === "barrage") {
       // Wonderwagon Tantrum Gun / Marathon Photon Pulse: 5-shot blazing plasma-rocket barrage!
@@ -1904,6 +1987,7 @@ export class ArenaCombatSystem {
     const distinct = new Set(victimObj.recentHits.map((h) => h.w)).size;
     if (distinct >= 2) {
       if (attackerIsPlayer) {
+        this.audio?.playWhammy();
         this.onPopup(`${distinct}× WHAMMY!`, "#ff8c2b");
         this.player.score += distinct * 200;
       }
@@ -1989,8 +2073,9 @@ export class ArenaCombatSystem {
       }
     }
 
-    // Check ROUTE66.DLL Destructible Buildings (0xFxxx rubble, DonutShop, Burger, Walls), Giant Ant & Police Cruisers!
+    // Check ROUTE66.DLL Destructible Buildings (0xFxxx rubble, DonutShop, Burger, Walls), Giant Ant, Police Cruisers & Chain-Exploding Gas Pumps!
     this.events.damageDestructibleAt(x, y, z, radius, maxDmg, owner);
+    this.livingWorld?.damageGasPumpsAt(x, y, z, radius, maxDmg, owner);
 
     // Player splash damage
     if (owner !== "player" && this.player.deadTimer <= 0) {
@@ -2025,6 +2110,7 @@ export class ArenaCombatSystem {
       ip.timer = 4.5;
       this.disabledColliderNodes.add(ip.node_name);
       this.spawnExplosion(ip.x, ip.y + 2.0, ip.z, 1.85, false);
+      this.audio?.playRocketLaunch(ip.x, ip.y + 2.0, ip.z);
       this.onKillFeed("FOGUETE GIGANTE DECOLOU EM METEOR CRATER!", "#ff9f43");
       if (owner === "player") {
         this.onPopup("ROCKET LAUNCH! (+500)", "#ff9f43");
@@ -2128,6 +2214,7 @@ export class ArenaCombatSystem {
     if (killer === "player") {
       this.player.kills++;
       this.player.score += isTotal ? 1500 : 1000;
+      if (isTotal) this.audio?.playVehicleKillVoice(this.getPlayerVehicleIndex());
       const msg = isTotal ? `TOTALED! ${e.name.toUpperCase()} (+1500 • 3× SALVAGE)` : `${e.name.toUpperCase()} DESTRUÍDO! (+1000)`;
       this.onPopup(msg, "#ff4757", true);
       this.onKillFeed(`VOCÊ TOTALIZOU ${e.name.toUpperCase()}!`, "#ff4757");
@@ -2183,6 +2270,10 @@ export class ArenaCombatSystem {
         if (dest.breakDoor) {
           this.breakDoor(dest.breakDoor, isPlayer, true);
         }
+        // Physically open the High-Poly Observatory Dome shutters whenever launching from Observatory!
+        if (dest.isAerialLaunch || pt.kind === "garage") {
+          this.livingWorld?.triggerObservatoryDomeOpen(6.5);
+        }
 
         entity.x = dest.x;
         entity.z = dest.z;
@@ -2196,6 +2287,7 @@ export class ArenaCombatSystem {
         entity.portalCd = 3.5;
 
         // Subtle dust cloud on tunnel exit (or rocket blast plume when launched from Observatory Dome!)
+        this.audio?.playPortalWarp(dest.x, entity.y + 1.2, dest.z, dest.isAerialLaunch, isPlayer);
         if (dest.isAerialLaunch) {
           this.spawnExplosion(dest.x, dest.y, dest.z, 1.15, false, 0xff9f43);
         } else {
@@ -2219,7 +2311,7 @@ export class ArenaCombatSystem {
     }
   }
 
-  update(dt, elapsed, isFiring, renderMode) {
+  update(dt, elapsed, isFiring, renderMode, nightFactor = 0) {
     const meta = this.getArenaMeta();
     if (!meta) return;
     const pc = this.getPlayerCar();
@@ -2498,6 +2590,7 @@ export class ArenaCombatSystem {
         }
         this.player.score += 250;
         this.player.hudDirty = true;
+        this.audio?.playPickup("salvage");
         const labels = { speed: "TOP SPEED", accel: "ACCELERATION", armor: "ARMOR", avoid: "AVOIDANCE" };
         this.onPopup(`+1 SALVAGE POINT (${labels[sv.kind]} UP!)`, "#ffd32a");
         this.combatGroup.remove(sv.group);
@@ -2506,7 +2599,7 @@ export class ArenaCombatSystem {
     }
 
     // 5) Update True Free-For-All AI Combatants!
-    this.updateEnemiesFFA(dt, elapsed, meta, renderMode);
+    this.updateEnemiesFFA(dt, elapsed, meta, renderMode, nightFactor);
 
     // 6) Car-to-Car Ramming Collisions (Player <-> AI AND AI <-> AI!)
     this.resolveVehicleCollisions();
@@ -2516,22 +2609,30 @@ export class ArenaCombatSystem {
     this.updateMines(dt);
 
     // 8) Update Authentic ROUTE66.DLL Stage Events (Giant Ant, Rolling Donuts, Police Pursuit, Billboards, Drive-In Screen & Rubble!)
-    this.events.update(dt, elapsed, meta, renderMode);
+    this.events.update(dt, elapsed, meta, renderMode, nightFactor);
 
-    // 9) Update Animated PS1 Flipbooks, Beams, Debris & Shockwaves
-    this.updateVFX(dt);
+    // 9) Update Animated PS1 Flipbooks, Beams, Debris, Shockwaves & Next-Gen Decals/Volumetric VFX
+    this.updateVFX(dt, elapsed);
   }
 
   // -------------------------------------------------------------------------
   // 8. True Free-For-All AI Brain (AI hunts Crates, Green Specials, Wrenches,
   //    Portals, AND battles BOTH Other AI Rivals AND the Player!)
   // -------------------------------------------------------------------------
-  updateEnemiesFFA(dt, elapsed, meta, renderMode) {
+  updateEnemiesFFA(dt, elapsed, meta, renderMode, nightFactor = 0) {
     const pc = this.getPlayerCar();
     const w = meta.world;
+    const isHD = renderMode !== "ps1";
 
     for (const e of this.enemies) {
-      e.shadow.visible = renderMode !== "ps1";
+      e.shadow.visible = isHD;
+      if (e.aiHeadMat && e.aiTailMat && e.aiHeadLight) {
+        const hlOn = isHD && e.alive && nightFactor > 0.22;
+        e.aiHeadMat.opacity = hlOn ? Math.min(0.92, nightFactor * 1.15) : 0;
+        e.aiTailMat.opacity = isHD && e.alive ? (0.14 + nightFactor * 0.62) : 0;
+        const nearPlayer = hlOn && Math.hypot(e.x - pc.x, e.z - pc.z) < 95;
+        e.aiHeadLight.intensity = nearPlayer ? nightFactor * 26 : 0;
+      }
       e.portalCd = Math.max(0, e.portalCd - dt);
       e.aggroTimer = Math.max(0, e.aggroTimer - dt);
       e.doubleTimer = Math.max(0, e.doubleTimer - dt);
@@ -2764,6 +2865,12 @@ export class ArenaCombatSystem {
         e.dustCd = 0.14;
         this.spawnTireDust(e.x, e.y, e.z, e.yaw, e.speed, 0.7);
       }
+      this.decals?.updateCarSkids(
+        `ai_${e.slot}`,
+        e,
+        e.grounded && Math.abs(latSpeed) > 3.6 && Math.abs(newFwd) > 8,
+        Math.min(0.65, 0.25 + Math.abs(latSpeed) * 0.06)
+      );
 
       // Damaged smoke & 14-frame roaring PS1 flame column
       e.smokeCd -= dt;
@@ -2806,6 +2913,7 @@ export class ArenaCombatSystem {
               const homingT = (wep.homing && !jammed) ? e.target : null;
               this.spawnProjectile(e, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + jitter, aim.pitch, homingT, dmgMult, aim.vx, aim.vy, aim.vz);
               this.spawnFlipbook(wep.id === "mg" ? "muzzle_mg" : "muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, wep.id === "mg" ? 0.65 : 0.8);
+              this.audio?.playWeaponFire(wep.id, muzzle.x, muzzle.y, muzzle.z, false, false);
 
               if (pickSlot) {
                 pickSlot.ammo--;
@@ -2844,6 +2952,7 @@ export class ArenaCombatSystem {
 
           const impact = ((pc.vx || 0) - e.vx) * nx + ((pc.vz || 0) - e.vz) * nz;
           if (impact > 4.0) {
+            this.audio?.playCarImpact(0.5 * (pc.x + e.x), pc.y + 1.0, 0.5 * (pc.z + e.z), impact);
             const impulse = Math.min(24, impact * 0.78);
             e.vx += nx * impulse; e.vz += nz * impulse;
             pc.vx = (pc.vx || 0) - nx * impulse * 0.42;
@@ -2852,6 +2961,7 @@ export class ArenaCombatSystem {
             if (ramDmg >= 6) {
               this.player.shake = Math.min(1.1, this.player.shake + 0.35);
               this.spawnFlipbook("sparks", 0.5 * (pc.x + e.x), pc.y + 1.2, 0.5 * (pc.z + e.z), 0.72);
+              this.nextGenVfx?.spawnSparkBurst(0.5 * (pc.x + e.x), pc.y + 1.1, 0.5 * (pc.z + e.z), Math.min(26, Math.round(impact * 1.4)), 14);
               if (ramDmg >= 14 && e.hp > ramDmg) this.onPopup("RAM WHAMMY!", "#ff8c2b");
               this._applyDamageToEnemy(e, ramDmg, pc.x, pc.z, "player", "ram", ramDmg >= 16 || e.wreckedTimer > 0);
             }
@@ -2878,12 +2988,14 @@ export class ArenaCombatSystem {
           b.x += nx * overlap; b.z += nz * overlap;
           const impact = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
           if (impact > 4.5) {
+            this.audio?.playCarImpact(0.5 * (a.x + b.x), a.y + 1.0, 0.5 * (a.z + b.z), impact);
             const impulse = Math.min(20, impact * 0.65);
             b.vx += nx * impulse; b.vz += nz * impulse;
             a.vx -= nx * impulse * 0.65; a.vz -= nz * impulse * 0.65;
             const ramDmg = Math.round(impact * 0.65);
             if (ramDmg >= 7) {
               this.spawnFlipbook("sparks", 0.5 * (a.x + b.x), a.y + 1.2, 0.5 * (a.z + b.z), 0.65);
+              this.nextGenVfx?.spawnSparkBurst(0.5 * (a.x + b.x), a.y + 1.1, 0.5 * (a.z + b.z), Math.min(20, Math.round(impact * 1.2)), 13);
               this._applyDamageToEnemy(b, ramDmg, a.x, a.z, a, "ram", ramDmg >= 16);
               this._applyDamageToEnemy(a, ramDmg * 0.6, b.x, b.z, b, "ram", false);
             }
@@ -2984,6 +3096,11 @@ export class ArenaCombatSystem {
         }
       }
 
+      // Shoot Destructible Service Station Gas Pumps (Chain-Reaction Blast!)
+      if (!hit && this.livingWorld?.checkProjectileHitGasPump(p)) {
+        hit = true;
+      }
+
       // Shoot Giant Alien Ant, Highway Patrol Police Cruisers & Destructible Buildings / Smashable Props!
       if (!hit && this.events.checkProjectileHit(p)) {
         hit = true;
@@ -3030,6 +3147,11 @@ export class ArenaCombatSystem {
           this.applySplashDamage(p.x, p.y, p.z, p.weapon.blast, p.damage, p.owner, hitTarget, wepTag, Boolean(p.extra.isHeavyFinisher), opts);
         } else {
           this.spawnFlipbook("sparks", p.x, p.y, p.z, 0.38, { fps: 28 });
+          this.nextGenVfx?.spawnSparkBurst(p.x, p.y, p.z, hitTarget ? 9 : 5, hitTarget ? 12 : 8);
+          // Authentic SLUS_008.68 0x800429E0 MG impact sounds: SHARED[72] metal, SHARED[71] dirt!
+          this.audio?.playShared(hitTarget ? "mg_hit_metal" : "mg_hit_dirt", {
+            mode: "3d", x: p.x, y: p.y, z: p.z, levelMult: 0.62, throttleKey: "bul_hit", minGapMs: 75,
+          });
           if (hitTarget === "player") {
             this.damagePlayer(p.damage, p.x, p.z, opts);
           } else if (hitTarget) {
@@ -3075,7 +3197,10 @@ export class ArenaCombatSystem {
     }
   }
 
-  updateVFX(dt) {
+  updateVFX(dt, elapsed = 0) {
+    this.decals?.update(dt);
+    this.nextGenVfx?.update(dt, elapsed);
+
     if (this.blastLightDecay > 0) {
       this.blastLightDecay = Math.max(0, this.blastLightDecay - dt);
       this.blastLight.intensity = Math.max(0, this.blastLight.intensity * Math.exp(-8.5 * dt));

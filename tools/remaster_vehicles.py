@@ -1687,6 +1687,15 @@ def build_vehicle_variant_glb(
         return False
 
     seen_palomino_sockets: set[tuple[int, int, int]] = set()
+    custom_wheel_groups: dict[tuple[str, int], tuple[dict[int, dict], tuple[float, float, float]]] = {}
+    SOCKET_LABELS = {
+        0x8000: "wheel_fl",
+        0x8001: "wheel_fr",
+        0x8002: "wheel_rl",
+        0x8003: "wheel_rr",
+        0x8004: "wheel_ml",
+        0x8005: "wheel_mr",
+    }
 
     def walk_node(
         idx: int,
@@ -1694,6 +1703,7 @@ def build_vehicle_variant_glb(
         follow_siblings: bool,
         under_wheel: bool,
         wheel_origin: tuple[float, float, float] | None = None,
+        wheel_socket_info: tuple[str, int] | None = None,
     ) -> None:
         cur = idx
         while 0 <= cur < len(parts) and cur not in visited:
@@ -1752,7 +1762,10 @@ def build_vehicle_variant_glb(
                             rel_m[3] -= wheel_origin[0]
                             rel_m[7] -= wheel_origin[1]
                             rel_m[11] -= wheel_origin[2]
-                            w_bkt: dict[int, dict] = {}
+                            s_key = wheel_socket_info if wheel_socket_info is not None else ("wheel_custom", cur)
+                            if s_key not in custom_wheel_groups:
+                                custom_wheel_groups[s_key] = ({}, wheel_origin)
+                            w_bkt = custom_wheel_groups[s_key][0]
                             emit_mesh_into_buckets(
                                 builder,
                                 w_bkt,
@@ -1764,7 +1777,6 @@ def build_vehicle_variant_glb(
                                 is_wheel=True,
                                 anim_slots=part_anim,
                             )
-                            wheel_nodes_data.append((f"wheel_custom_{cur}", w_bkt, wheel_origin, False))
                         else:
                             emit_mesh_into_buckets(
                                 builder,
@@ -1781,8 +1793,11 @@ def build_vehicle_variant_glb(
             # 2) Top-level wheel socket ONLY
             is_wheel_socket = (pid in WHEEL_SOCKETS) and (not under_wheel)
             next_wheel_origin = wheel_origin
+            next_wheel_socket_info = wheel_socket_info
             if is_wheel_socket:
                 next_wheel_origin = (world_m[3], world_m[7], world_m[11])
+                w_label = SOCKET_LABELS[pid]
+                next_wheel_socket_info = (w_label, cur)
                 has_empty_blocker = False
                 ch_scan = p["child"]
                 while 0 <= ch_scan < len(parts):
@@ -1806,14 +1821,6 @@ def build_vehicle_variant_glb(
                         emit_mesh_into_buckets(
                             builder, w_buckets, wheels_xobf, wheel_tex_bundles, "wheel", w_idx, w_local, is_wheel=True
                         )
-                        w_label = {
-                            0x8000: "wheel_fl",
-                            0x8001: "wheel_fr",
-                            0x8002: "wheel_rl",
-                            0x8003: "wheel_rr",
-                            0x8004: "wheel_ml",
-                            0x8005: "wheel_mr",
-                        }[pid]
                         wheel_nodes_data.append((f"{w_label}_{cur}", w_buckets, next_wheel_origin, True))
 
             if p["child"] >= 0:
@@ -1823,6 +1830,7 @@ def build_vehicle_variant_glb(
                     follow_siblings=True,
                     under_wheel=(under_wheel or is_wheel_socket),
                     wheel_origin=next_wheel_origin,
+                    wheel_socket_info=next_wheel_socket_info,
                 )
 
             if not follow_siblings:
@@ -1849,6 +1857,11 @@ def build_vehicle_variant_glb(
 
     if root_p["child"] >= 0:
         walk_node(root_p["child"], root_mat, follow_siblings=True, under_wheel=False)
+
+    # Flush merged custom wheels (preserving exact PS1 FL/FR/RL/RR/ML/MR socket labels for steering!)
+    for (w_label, scur), (w_bkt, w_origin) in custom_wheel_groups.items():
+        if w_bkt:
+            wheel_nodes_data.append((f"{w_label}_{scur}", w_bkt, w_origin, False))
 
     # Apply Crease-Preserving PN-Triangle Curved Subdivision in HD Remaster mode!
     if hd_mode:

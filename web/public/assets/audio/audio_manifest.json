@@ -1,0 +1,1633 @@
+{
+  "ps1_source": "SLUS_008.68 + SHARED/SOUNDS.SND + LEVELS/ROUTE66.EXP + SHARED/COMMON.EXP + SHELL/SOUNDS.SND + CD-DA",
+  "sample_rate": 22050,
+  "shared": {
+    "lock_beep": {
+      "id": 0,
+      "file": "assets/audio/shared/00_lock_beep.mp3",
+      "level": 0.5,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 0.145
+    },
+    "lock_acquired": {
+      "id": 1,
+      "file": "assets/audio/shared/01_lock_acquired.mp3",
+      "level": 0.55,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.259
+    },
+    "impact_0": {
+      "id": 2,
+      "file": "assets/audio/shared/02_impact_0.mp3",
+      "level": 0.72,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.627
+    },
+    "impact_1": {
+      "id": 3,
+      "file": "assets/audio/shared/03_impact_1.mp3",
+      "level": 0.78,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.466
+    },
+    "impact_2": {
+      "id": 4,
+      "file": "assets/audio/shared/04_impact_2.mp3",
+      "level": 0.85,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 4996,
+      "duration": 0.241
+    },
+    "impact_3": {
+      "id": 5,
+      "file": "assets/audio/shared/05_impact_3.mp3",
+      "level": 0.9,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.621
+    },
+    "impact_4": {
+      "id": 6,
+      "file": "assets/audio/shared/06_impact_4.mp3",
+      "level": 0.95,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.487
+    },
+    "impact_5": {
+      "id": 7,
+      "file": "assets/audio/shared/07_impact_5.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.543
+    },
+    "impact_heavy_0": {
+      "id": 8,
+      "file": "assets/audio/shared/08_impact_heavy_0.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.903
+    },
+    "impact_heavy_1": {
+      "id": 9,
+      "file": "assets/audio/shared/09_impact_heavy_1.mp3",
+      "level": 1.1,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.635
+    },
+    "blast_0": {
+      "id": 10,
+      "file": "assets/audio/shared/10_blast_0.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 1.167
+    },
+    "blast_1": {
+      "id": 11,
+      "file": "assets/audio/shared/11_blast_1.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 1.219
+    },
+    "blast_heavy": {
+      "id": 13,
+      "file": "assets/audio/shared/13_blast_heavy.mp3",
+      "level": 1.15,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 1.387
+    },
+    "blast_huge": {
+      "id": 15,
+      "file": "assets/audio/shared/15_blast_huge.mp3",
+      "level": 1.25,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 1.838
+    },
+    "whip_crack": {
+      "id": 19,
+      "file": "assets/audio/shared/19_whip_crack.mp3",
+      "level": 0.88,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 0.399
+    },
+    "fire_blast": {
+      "id": 20,
+      "file": "assets/audio/shared/20_fire_blast.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 1.463
+    },
+    "gas_pump_blast": {
+      "id": 24,
+      "file": "assets/audio/shared/24_gas_pump_blast.mp3",
+      "level": 1.45,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.476
+    },
+    "crate_smash": {
+      "id": 25,
+      "file": "assets/audio/shared/25_crate_smash.mp3",
+      "level": 0.95,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.721
+    },
+    "tire_skid_0": {
+      "id": 26,
+      "file": "assets/audio/shared/26_tire_skid_0.mp3",
+      "level": 0.68,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.696
+    },
+    "tire_skid_1": {
+      "id": 27,
+      "file": "assets/audio/shared/27_tire_skid_1.mp3",
+      "level": 0.68,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 6998,
+      "duration": 0.768
+    },
+    "scrape_0": {
+      "id": 28,
+      "file": "assets/audio/shared/28_scrape_0.mp3",
+      "level": 0.72,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.389
+    },
+    "scrape_1": {
+      "id": 29,
+      "file": "assets/audio/shared/29_scrape_1.mp3",
+      "level": 0.72,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.466
+    },
+    "land_thud_0": {
+      "id": 30,
+      "file": "assets/audio/shared/30_land_thud_0.mp3",
+      "level": 0.9,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.277
+    },
+    "land_thud_1": {
+      "id": 31,
+      "file": "assets/audio/shared/31_land_thud_1.mp3",
+      "level": 0.95,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.623
+    },
+    "nitro_boost": {
+      "id": 32,
+      "file": "assets/audio/shared/32_nitro_boost.mp3",
+      "level": 0.95,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.704
+    },
+    "flame_burst": {
+      "id": 33,
+      "file": "assets/audio/shared/33_flame_burst.mp3",
+      "level": 0.92,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 1.057
+    },
+    "car_fire_loop": {
+      "id": 34,
+      "file": "assets/audio/shared/34_car_fire_loop.wav",
+      "level": 0.62,
+      "mode": "3d",
+      "jitter": false,
+      "loop": true,
+      "native_hz": 5997,
+      "duration": 0.431
+    },
+    "hover_boost_loop": {
+      "id": 35,
+      "file": "assets/audio/shared/35_hover_boost_loop.wav",
+      "level": 0.7,
+      "mode": "3d",
+      "jitter": false,
+      "loop": true,
+      "native_hz": 5997,
+      "duration": 0.333
+    },
+    "portal_warp": {
+      "id": 36,
+      "file": "assets/audio/shared/36_portal_warp.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.679
+    },
+    "building_collapse": {
+      "id": 37,
+      "file": "assets/audio/shared/37_building_collapse.mp3",
+      "level": 1.15,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 1.218
+    },
+    "water_splash_0": {
+      "id": 38,
+      "file": "assets/audio/shared/38_water_splash_0.mp3",
+      "level": 0.85,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8990,
+      "duration": 1.233
+    },
+    "water_splash_1": {
+      "id": 39,
+      "file": "assets/audio/shared/39_water_splash_1.mp3",
+      "level": 0.85,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 1.405
+    },
+    "wreck_sizzle": {
+      "id": 40,
+      "file": "assets/audio/shared/40_wreck_sizzle.mp3",
+      "level": 0.9,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 1.933
+    },
+    "mg_fire": {
+      "id": 41,
+      "file": "assets/audio/shared/41_mg_fire.mp3",
+      "level": 0.84,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.238
+    },
+    "weapon_equip": {
+      "id": 42,
+      "file": "assets/audio/shared/42_weapon_equip.mp3",
+      "level": 0.72,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.592
+    },
+    "pickup_chime": {
+      "id": 43,
+      "file": "assets/audio/shared/43_pickup_chime.mp3",
+      "level": 0.68,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.322
+    },
+    "prop_smash": {
+      "id": 44,
+      "file": "assets/audio/shared/44_prop_smash.mp3",
+      "level": 0.92,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.662
+    },
+    "metal_hit": {
+      "id": 45,
+      "file": "assets/audio/shared/45_metal_hit.mp3",
+      "level": 0.82,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.445
+    },
+    "laser_zap": {
+      "id": 46,
+      "file": "assets/audio/shared/46_laser_zap.mp3",
+      "level": 0.9,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 6998,
+      "duration": 0.38
+    },
+    "mortar_bounce": {
+      "id": 48,
+      "file": "assets/audio/shared/48_mortar_bounce.mp3",
+      "level": 0.92,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.345
+    },
+    "ricochet_hit": {
+      "id": 49,
+      "file": "assets/audio/shared/49_ricochet_hit.mp3",
+      "level": 0.82,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.388
+    },
+    "heavy_slam": {
+      "id": 50,
+      "file": "assets/audio/shared/50_heavy_slam.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.812
+    },
+    "rocket_fire": {
+      "id": 51,
+      "file": "assets/audio/shared/51_rocket_fire.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 6998,
+      "duration": 1.956
+    },
+    "homing_fire": {
+      "id": 52,
+      "file": "assets/audio/shared/52_homing_fire.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 1.321
+    },
+    "mortar_fire": {
+      "id": 53,
+      "file": "assets/audio/shared/53_mortar_fire.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.889
+    },
+    "mine_drop": {
+      "id": 54,
+      "file": "assets/audio/shared/54_mine_drop.mp3",
+      "level": 0.92,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 6998,
+      "duration": 0.34
+    },
+    "debris_bounce": {
+      "id": 55,
+      "file": "assets/audio/shared/55_debris_bounce.mp3",
+      "level": 0.85,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.235
+    },
+    "flamer_loop": {
+      "id": 56,
+      "file": "assets/audio/shared/56_flamer_loop.wav",
+      "level": 0.92,
+      "mode": "3d",
+      "jitter": false,
+      "loop": true,
+      "native_hz": 8000,
+      "duration": 0.864
+    },
+    "cannon_fire": {
+      "id": 57,
+      "file": "assets/audio/shared/57_cannon_fire.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8990,
+      "duration": 0.638
+    },
+    "quake_rumble": {
+      "id": 58,
+      "file": "assets/audio/shared/58_quake_rumble.mp3",
+      "level": 1.0,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 2.79
+    },
+    "shield_loop": {
+      "id": 59,
+      "file": "assets/audio/shared/59_shield_loop.wav",
+      "level": 0.46,
+      "mode": "2d",
+      "jitter": false,
+      "loop": true,
+      "native_hz": 8000,
+      "duration": 0.948
+    },
+    "powerup_pickup": {
+      "id": 60,
+      "file": "assets/audio/shared/60_powerup_pickup.mp3",
+      "level": 0.62,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.872
+    },
+    "shield_activate": {
+      "id": 61,
+      "file": "assets/audio/shared/61_shield_activate.mp3",
+      "level": 0.65,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.634
+    },
+    "tire_burnout": {
+      "id": 62,
+      "file": "assets/audio/shared/62_tire_burnout.mp3",
+      "level": 0.88,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.581
+    },
+    "exp_small": {
+      "id": 63,
+      "file": "assets/audio/shared/63_exp_small.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 1.432
+    },
+    "exp_medium": {
+      "id": 64,
+      "file": "assets/audio/shared/64_exp_medium.mp3",
+      "level": 1.12,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 1.328
+    },
+    "missile_whoosh": {
+      "id": 65,
+      "file": "assets/audio/shared/65_missile_whoosh.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 1.208
+    },
+    "exp_large": {
+      "id": 66,
+      "file": "assets/audio/shared/66_exp_large.mp3",
+      "level": 1.25,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 2.513
+    },
+    "artillery_blast": {
+      "id": 67,
+      "file": "assets/audio/shared/67_artillery_blast.mp3",
+      "level": 1.2,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 2.419
+    },
+    "exp_totaled": {
+      "id": 68,
+      "file": "assets/audio/shared/68_exp_totaled.mp3",
+      "level": 1.32,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 4.183
+    },
+    "whammy_hit": {
+      "id": 69,
+      "file": "assets/audio/shared/69_whammy_hit.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.676
+    },
+    "special_pickup": {
+      "id": 70,
+      "file": "assets/audio/shared/70_special_pickup.mp3",
+      "level": 0.68,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 1.067
+    },
+    "mg_hit_dirt": {
+      "id": 71,
+      "file": "assets/audio/shared/71_mg_hit_dirt.mp3",
+      "level": 0.72,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 0.193
+    },
+    "mg_hit_metal": {
+      "id": 72,
+      "file": "assets/audio/shared/72_mg_hit_metal.mp3",
+      "level": 0.78,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 0.287
+    },
+    "mg_hit_wood": {
+      "id": 73,
+      "file": "assets/audio/shared/73_mg_hit_wood.mp3",
+      "level": 0.82,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 0.135
+    },
+    "hit_confirm": {
+      "id": 74,
+      "file": "assets/audio/shared/74_hit_confirm.mp3",
+      "level": 0.82,
+      "mode": "3d",
+      "jitter": true,
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.364
+    },
+    "special_beam": {
+      "id": 75,
+      "file": "assets/audio/shared/75_special_beam.mp3",
+      "level": 1.0,
+      "mode": "3d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 1.158
+    },
+    "weapon_pickup": {
+      "id": 76,
+      "file": "assets/audio/shared/76_weapon_pickup.mp3",
+      "level": 0.65,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 6998,
+      "duration": 1.056
+    },
+    "weapon_switch": {
+      "id": 77,
+      "file": "assets/audio/shared/77_weapon_switch.mp3",
+      "level": 0.55,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.696
+    },
+    "weapon_drop": {
+      "id": 78,
+      "file": "assets/audio/shared/78_weapon_drop.mp3",
+      "level": 0.55,
+      "mode": "2d",
+      "jitter": false,
+      "loop": false,
+      "native_hz": 5997,
+      "duration": 0.411
+    }
+  },
+  "route66": {
+    "r66_ant_walk_loop": {
+      "id": 0,
+      "file": "assets/audio/route66/r66_00_r66_ant_walk_loop.wav",
+      "level": 1.05,
+      "mode": "3d_loud",
+      "loop": true,
+      "native_hz": 5997,
+      "duration": 1.85,
+      "ps1_class": "Ant@0x2c88"
+    },
+    "r66_donut_meteor_boom": {
+      "id": 1,
+      "file": "assets/audio/route66/r66_01_r66_donut_meteor_boom.mp3",
+      "level": 1.5,
+      "mode": "3d_2x",
+      "loop": false,
+      "native_hz": 8000,
+      "duration": 0.441,
+      "ps1_class": "Route66@0x1c94 (2x LOUD)"
+    },
+    "r66_stage_event": {
+      "id": 2,
+      "file": "assets/audio/route66/r66_02_r66_stage_event.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 0.803,
+      "ps1_class": "Route66@0x1850"
+    },
+    "r66_ant_attack": {
+      "id": 3,
+      "file": "assets/audio/route66/r66_03_r66_ant_attack.mp3",
+      "level": 1.1,
+      "mode": "3d",
+      "loop": false,
+      "native_hz": 8990,
+      "duration": 0.987,
+      "ps1_class": "Ant@0x26e8"
+    },
+    "r66_police_alert": {
+      "id": 4,
+      "file": "assets/audio/route66/r66_04_r66_police_alert.mp3",
+      "level": 1.05,
+      "mode": "3d",
+      "loop": false,
+      "native_hz": 11025,
+      "duration": 0.589,
+      "ps1_class": "Police@0x4090"
+    },
+    "r66_police_siren_loop": {
+      "id": 5,
+      "file": "assets/audio/route66/r66_05_r66_police_siren_loop.wav",
+      "level": 0.92,
+      "mode": "3d",
+      "loop": true,
+      "native_hz": 8990,
+      "duration": 0.732,
+      "ps1_class": "Police@0x4204 (LOOP)"
+    },
+    "r66_projector_loop": {
+      "id": 6,
+      "file": "assets/audio/route66/r66_06_r66_projector_loop.wav",
+      "level": 0.72,
+      "mode": "3d_loud",
+      "loop": true,
+      "native_hz": 11025,
+      "duration": 0.093,
+      "ps1_class": "Projectionbooth@0x5018 (LOOP)"
+    },
+    "r66_station_loop": {
+      "id": 7,
+      "file": "assets/audio/route66/r66_07_r66_station_loop.wav",
+      "level": 0.95,
+      "mode": "3d_loud",
+      "loop": true,
+      "native_hz": 5997,
+      "duration": 1.986,
+      "ps1_class": "ServiceStation@0x4b74 (LOOP)"
+    }
+  },
+  "vehicles": [
+    {
+      "index": 0,
+      "slug": "wonderwagon",
+      "engine": {
+        "file": "assets/audio/vehicles/00_wonderwagon_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.928
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/00_wonderwagon_horn.mp3",
+        "level": 0.85,
+        "duration": 0.691
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/00_wonderwagon_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.802
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/00_wonderwagon_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.483,
+          "native_hz": 8000
+        }
+      },
+      "special_recipe": {
+        "dll": "WUNDER.DLL",
+        "veh_sfx": [
+          3
+        ],
+        "shared_sfx": [
+          "exp_large"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 1,
+      "slug": "thunderbolt",
+      "engine": {
+        "file": "assets/audio/vehicles/01_thunderbolt_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.24
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/01_thunderbolt_horn.mp3",
+        "level": 0.85,
+        "duration": 0.899
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/01_thunderbolt_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.739
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/01_thunderbolt_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.992,
+          "native_hz": 6998
+        },
+        "4": {
+          "file": "assets/audio/vehicles/01_thunderbolt_snd4.mp3",
+          "level": 1.08,
+          "duration": 1.743,
+          "native_hz": 8000
+        }
+      },
+      "special_recipe": {
+        "dll": "TBOLT.DLL",
+        "veh_sfx": [
+          3
+        ],
+        "shared_sfx": [
+          "missile_whoosh"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 2,
+      "slug": "dakota_stunt_cycle",
+      "engine": {
+        "file": "assets/audio/vehicles/02_dakota_stunt_cycle_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 8000,
+        "duration": 0.941
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/02_dakota_stunt_cycle_horn.mp3",
+        "level": 0.85,
+        "duration": 0.49
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/02_dakota_stunt_cycle_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.693
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/02_dakota_stunt_cycle_snd3.mp3",
+          "level": 1.08,
+          "duration": 1.621,
+          "native_hz": 8000
+        },
+        "4": {
+          "file": "assets/audio/vehicles/02_dakota_stunt_cycle_snd4.mp3",
+          "level": 1.08,
+          "duration": 1.42,
+          "native_hz": 13997
+        }
+      },
+      "special_recipe": {
+        "dll": "STNTBIKE.DLL",
+        "veh_sfx": [
+          3,
+          4
+        ],
+        "shared_sfx": [],
+        "loud": true
+      }
+    },
+    {
+      "index": 3,
+      "slug": "samson_tow_truck",
+      "engine": {
+        "file": "assets/audio/vehicles/03_samson_tow_truck_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 0.999
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/03_samson_tow_truck_horn.mp3",
+        "level": 0.85,
+        "duration": 0.802
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/03_samson_tow_truck_taunt.mp3",
+        "level": 0.9,
+        "duration": 1.054
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/03_samson_tow_truck_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.658,
+          "native_hz": 11025
+        },
+        "4": {
+          "file": "assets/audio/vehicles/03_samson_tow_truck_snd4.mp3",
+          "level": 1.08,
+          "duration": 1.099,
+          "native_hz": 8000
+        },
+        "5": {
+          "file": "assets/audio/vehicles/03_samson_tow_truck_snd5.mp3",
+          "level": 1.08,
+          "duration": 1.176,
+          "native_hz": 8000
+        }
+      },
+      "special_recipe": {
+        "dll": "TOWTRUCK.DLL",
+        "veh_sfx": [
+          4,
+          5
+        ],
+        "shared_sfx": [],
+        "loud": true
+      }
+    },
+    {
+      "index": 4,
+      "slug": "livingston_truck",
+      "engine": {
+        "file": "assets/audio/vehicles/04_livingston_truck_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 0.664
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/04_livingston_truck_horn.mp3",
+        "level": 0.85,
+        "duration": 0.875
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/04_livingston_truck_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.763
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/04_livingston_truck_snd3.mp3",
+          "level": 1.08,
+          "duration": 1.379,
+          "native_hz": 8000
+        },
+        "4": {
+          "file": "assets/audio/vehicles/04_livingston_truck_snd4.mp3",
+          "level": 1.08,
+          "duration": 1.929,
+          "native_hz": 8000
+        }
+      },
+      "special_recipe": {
+        "dll": "TRUCK.DLL",
+        "veh_sfx": [
+          3,
+          4
+        ],
+        "shared_sfx": [],
+        "loud": false
+      }
+    },
+    {
+      "index": 5,
+      "slug": "xanadu_rv",
+      "engine": {
+        "file": "assets/audio/vehicles/05_xanadu_rv_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 0.999
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/05_xanadu_rv_horn.mp3",
+        "level": 0.85,
+        "duration": 0.952
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/05_xanadu_rv_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.928
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/05_xanadu_rv_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.707,
+          "native_hz": 8000
+        },
+        "4": {
+          "file": "assets/audio/vehicles/05_xanadu_rv_snd4.mp3",
+          "level": 1.08,
+          "duration": 0.887,
+          "native_hz": 5997
+        }
+      },
+      "special_recipe": {
+        "dll": "CARAVLLE.DLL",
+        "veh_sfx": [
+          3,
+          4
+        ],
+        "shared_sfx": [],
+        "loud": false
+      }
+    },
+    {
+      "index": 6,
+      "slug": "palomino_xiii",
+      "engine": {
+        "file": "assets/audio/vehicles/06_palomino_xiii_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.281
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/06_palomino_xiii_horn.mp3",
+        "level": 0.85,
+        "duration": 0.587
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/06_palomino_xiii_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.732
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/06_palomino_xiii_snd3.mp3",
+          "level": 1.08,
+          "duration": 2.189,
+          "native_hz": 6998
+        }
+      },
+      "special_recipe": {
+        "dll": "CORSAIR.DLL",
+        "veh_sfx": [
+          3
+        ],
+        "shared_sfx": [],
+        "loud": false
+      }
+    },
+    {
+      "index": 7,
+      "slug": "el_guerrero",
+      "engine": {
+        "file": "assets/audio/vehicles/07_el_guerrero_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 0.636
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/07_el_guerrero_horn.mp3",
+        "level": 0.85,
+        "duration": 0.735
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/07_el_guerrero_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.753
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/07_el_guerrero_snd3.mp3",
+          "level": 1.08,
+          "duration": 1.877,
+          "native_hz": 5997
+        }
+      },
+      "special_recipe": {
+        "dll": "ELGUERRO.DLL",
+        "veh_sfx": [
+          3
+        ],
+        "shared_sfx": [
+          "missile_whoosh"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 8,
+      "slug": "blue_burro_bus",
+      "engine": {
+        "file": "assets/audio/vehicles/08_blue_burro_bus_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 0.664
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/08_blue_burro_bus_horn.mp3",
+        "level": 0.85,
+        "duration": 1.04
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/08_blue_burro_bus_taunt.mp3",
+        "level": 0.9,
+        "duration": 2.926
+      },
+      "samples": {},
+      "special_recipe": {
+        "dll": "BUS.DLL",
+        "veh_sfx": [],
+        "shared_sfx": [
+          "flame_burst"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 9,
+      "slug": "excelsior_stretch",
+      "engine": {
+        "file": "assets/audio/vehicles/09_excelsior_stretch_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.481
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/09_excelsior_stretch_horn.mp3",
+        "level": 0.85,
+        "duration": 1.171
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/09_excelsior_stretch_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.385
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/09_excelsior_stretch_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.886,
+          "native_hz": 8000
+        }
+      },
+      "special_recipe": {
+        "dll": "EXCELSR.DLL",
+        "veh_sfx": [
+          3
+        ],
+        "shared_sfx": [
+          "special_beam"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 10,
+      "slug": "tsunami",
+      "engine": {
+        "file": "assets/audio/vehicles/10_tsunami_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.281
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/10_tsunami_horn.mp3",
+        "level": 0.85,
+        "duration": 0.747
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/10_tsunami_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.494
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/10_tsunami_snd3.mp3",
+          "level": 1.08,
+          "duration": 1.372,
+          "native_hz": 8000
+        },
+        "4": {
+          "file": "assets/audio/vehicles/10_tsunami_snd4.mp3",
+          "level": 1.08,
+          "duration": 2.205,
+          "native_hz": 8000
+        }
+      },
+      "special_recipe": {
+        "dll": "TSUNAMI.DLL",
+        "veh_sfx": [
+          3,
+          4
+        ],
+        "shared_sfx": [],
+        "loud": false
+      }
+    },
+    {
+      "index": 11,
+      "slug": "marathon",
+      "engine": {
+        "file": "assets/audio/vehicles/11_marathon_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.481
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/11_marathon_horn.mp3",
+        "level": 0.85,
+        "duration": 0.838
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/11_marathon_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.896
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/11_marathon_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.544,
+          "native_hz": 6998
+        }
+      },
+      "special_recipe": {
+        "dll": "MARATHON.DLL",
+        "veh_sfx": [
+          3
+        ],
+        "shared_sfx": [
+          "missile_whoosh"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 12,
+      "slug": "moon_trekker",
+      "engine": {
+        "file": "assets/audio/vehicles/12_moon_trekker_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.141
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/12_moon_trekker_horn.mp3",
+        "level": 0.85,
+        "duration": 0.802
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/12_moon_trekker_taunt.mp3",
+        "level": 0.9,
+        "duration": 1.112
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/12_moon_trekker_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.99,
+          "native_hz": 11025
+        }
+      },
+      "special_recipe": {
+        "dll": "LUNAR.DLL",
+        "veh_sfx": [
+          3
+        ],
+        "shared_sfx": [
+          "laser_zap"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 13,
+      "slug": "grubb_dual_loader",
+      "engine": {
+        "file": "assets/audio/vehicles/13_grubb_dual_loader_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 0.664
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/13_grubb_dual_loader_horn.mp3",
+        "level": 0.85,
+        "duration": 1.25
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/13_grubb_dual_loader_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.889
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/13_grubb_dual_loader_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.516,
+          "native_hz": 11025
+        },
+        "4": {
+          "file": "assets/audio/vehicles/13_grubb_dual_loader_snd4.mp3",
+          "level": 1.08,
+          "duration": 0.49,
+          "native_hz": 8000
+        },
+        "5": {
+          "file": "assets/audio/vehicles/13_grubb_dual_loader_snd5.mp3",
+          "level": 1.08,
+          "duration": 0.67,
+          "native_hz": 11025
+        },
+        "6": {
+          "file": "assets/audio/vehicles/13_grubb_dual_loader_snd6.mp3",
+          "level": 1.08,
+          "duration": 0.582,
+          "native_hz": 8990
+        }
+      },
+      "special_recipe": {
+        "dll": "GRBLDER.DLL",
+        "veh_sfx": [
+          3,
+          4,
+          6
+        ],
+        "shared_sfx": [],
+        "loud": false
+      }
+    },
+    {
+      "index": 14,
+      "slug": "chrono_stinger",
+      "engine": {
+        "file": "assets/audio/vehicles/14_chrono_stinger_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.928
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/14_chrono_stinger_horn.mp3",
+        "level": 0.85,
+        "duration": 0.683
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/14_chrono_stinger_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.604
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/14_chrono_stinger_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.354,
+          "native_hz": 8000
+        },
+        "4": {
+          "file": "assets/audio/vehicles/14_chrono_stinger_snd4.mp3",
+          "level": 1.08,
+          "duration": 1.304,
+          "native_hz": 6998
+        },
+        "5": {
+          "file": "assets/audio/vehicles/14_chrono_stinger_snd5.mp3",
+          "level": 1.08,
+          "duration": 1.043,
+          "native_hz": 8000
+        }
+      },
+      "special_recipe": {
+        "dll": "STINGER.DLL",
+        "veh_sfx": [
+          5,
+          4
+        ],
+        "shared_sfx": [],
+        "loud": false
+      }
+    },
+    {
+      "index": 15,
+      "slug": "vertigo",
+      "engine": {
+        "file": "assets/audio/vehicles/15_vertigo_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.24
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/15_vertigo_horn.mp3",
+        "level": 0.85,
+        "duration": 0.302
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/15_vertigo_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.809
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/15_vertigo_snd3.mp3",
+          "level": 1.08,
+          "duration": 0.665,
+          "native_hz": 8000
+        },
+        "4": {
+          "file": "assets/audio/vehicles/15_vertigo_snd4.mp3",
+          "level": 1.08,
+          "duration": 2.039,
+          "native_hz": 11025
+        }
+      },
+      "special_recipe": {
+        "dll": "VERTIGO.DLL",
+        "veh_sfx": [
+          4,
+          3
+        ],
+        "shared_sfx": [
+          "special_pickup"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 16,
+      "slug": "goliath_halftrack",
+      "engine": {
+        "file": "assets/audio/vehicles/16_goliath_halftrack_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 0.664
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/16_goliath_halftrack_horn.mp3",
+        "level": 0.85,
+        "duration": 0.942
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/16_goliath_halftrack_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.728
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/16_goliath_halftrack_snd3.mp3",
+          "level": 1.08,
+          "duration": 1.008,
+          "native_hz": 6998
+        },
+        "4": {
+          "file": "assets/audio/vehicles/16_goliath_halftrack_snd4.mp3",
+          "level": 1.08,
+          "duration": 3.553,
+          "native_hz": 6998
+        }
+      },
+      "special_recipe": {
+        "dll": "HALFTRAK.DLL",
+        "veh_sfx": [
+          3,
+          4
+        ],
+        "shared_sfx": [
+          "artillery_blast"
+        ],
+        "loud": false
+      }
+    },
+    {
+      "index": 17,
+      "slug": "wapiti_4wd",
+      "engine": {
+        "file": "assets/audio/vehicles/17_wapiti_4wd_engine.wav",
+        "level": 0.72,
+        "loop": true,
+        "native_hz": 11025,
+        "duration": 1.481
+      },
+      "horn": {
+        "file": "assets/audio/vehicles/17_wapiti_4wd_horn.mp3",
+        "level": 0.85,
+        "duration": 0.753
+      },
+      "taunt": {
+        "file": "assets/audio/vehicles/17_wapiti_4wd_taunt.mp3",
+        "level": 0.9,
+        "duration": 0.576
+      },
+      "samples": {
+        "3": {
+          "file": "assets/audio/vehicles/17_wapiti_4wd_snd3.mp3",
+          "level": 1.08,
+          "duration": 3.53,
+          "native_hz": 5997
+        },
+        "4": {
+          "file": "assets/audio/vehicles/17_wapiti_4wd_snd4.mp3",
+          "level": 1.08,
+          "duration": 0.812,
+          "native_hz": 6998
+        }
+      },
+      "special_recipe": {
+        "dll": "FRONTIER.DLL",
+        "veh_sfx": [
+          3,
+          4
+        ],
+        "shared_sfx": [],
+        "loud": false
+      }
+    }
+  ],
+  "ui": {
+    "ui_click": {
+      "id": 0,
+      "file": "assets/audio/ui/ui_00_ui_click.mp3",
+      "level": 0.55,
+      "duration": 0.246
+    },
+    "ui_select_car": {
+      "id": 6,
+      "file": "assets/audio/ui/ui_06_ui_select_car.mp3",
+      "level": 0.6,
+      "duration": 0.556
+    },
+    "ui_toggle_mode": {
+      "id": 7,
+      "file": "assets/audio/ui/ui_07_ui_toggle_mode.mp3",
+      "level": 0.58,
+      "duration": 0.479
+    },
+    "ui_enter_arena": {
+      "id": 9,
+      "file": "assets/audio/ui/ui_09_ui_enter_arena.mp3",
+      "level": 0.72,
+      "duration": 0.64
+    },
+    "ui_hover": {
+      "id": 10,
+      "file": "assets/audio/ui/ui_10_ui_hover.mp3",
+      "level": 0.42,
+      "duration": 0.124
+    },
+    "ui_upgrade_car": {
+      "id": 13,
+      "file": "assets/audio/ui/ui_13_ui_upgrade_car.mp3",
+      "level": 0.68,
+      "duration": 1.272
+    }
+  },
+  "music": [
+    {
+      "track": 2,
+      "id": "route66_main",
+      "title": "Boogie Fever (Meteor Crater)",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_02_route66_main.mp3",
+      "duration": 184.08
+    },
+    {
+      "track": 3,
+      "id": "route66_alt",
+      "title": "Return to Houston",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_03_route66_alt.mp3",
+      "duration": 136.35
+    },
+    {
+      "track": 17,
+      "id": "garage_theme",
+      "title": "V8: 2nd Offense Garage Groove",
+      "role": "garage",
+      "level": 0.38,
+      "file": "assets/audio/music/track_17_garage_theme.mp3",
+      "duration": 86.29
+    }
+  ]
+}

@@ -30,13 +30,27 @@
         </button>
       </div>
 
-      <div class="mode-switch" role="group" aria-label="Render mode">
-        <button id="btn-mode-remaster" class="seg active" title="Iluminação PBR, sombras, reflexos e alta resolução">
-          REMASTER HD
-        </button>
-        <button id="btn-mode-ps1" class="seg" title="Resolução 320x240, filtro nearest e iluminação retrô">
-          PS1 (1999)
-        </button>
+      <div class="top-right-group">
+        <div class="mode-switch audio-switch" role="group" aria-label="Audio controls">
+          <button id="btn-audio-sfx" class="seg active" title="Ligar/mutar áudio do jogo (N)">
+            🔊 SOM
+          </button>
+          <button id="btn-audio-music" class="seg active" title="Ligar/desligar trilha CD-DA PS1">
+            ♫ OST
+          </button>
+          <button id="btn-audio-track" class="seg arena-only" title="Trocar faixa de música PS1">
+            ⏭
+          </button>
+        </div>
+
+        <div class="mode-switch" role="group" aria-label="Render mode">
+          <button id="btn-mode-remaster" class="seg active" title="Iluminação PBR, sombras, reflexos e alta resolução">
+            REMASTER HD
+          </button>
+          <button id="btn-mode-ps1" class="seg" title="Resolução 320x240, filtro nearest e iluminação retrô">
+            PS1 (1999)
+          </button>
+        </div>
       </div>
     </header>
 
@@ -149,6 +163,20 @@
           <button class="chip" data-tp="special">Caixa Verde</button>
           <button class="chip" data-tp="observatory">Observatório</button>
           <button class="chip" data-tp="station">Posto 66</button>
+        </div>
+
+        <div class="section-title" style="margin-top: 12px">ILUMINAÇÃO &amp; CLIMA (REMAKE)</div>
+        <div class="landmark-grid">
+          <button class="chip active" data-tod="golden">Tarde</button>
+          <button class="chip" data-tod="sunset">Pôr do Sol</button>
+          <button class="chip" data-tod="night">Noite</button>
+          <button class="chip" data-tod="cycle">Ciclo (L)</button>
+        </div>
+        <div class="toggles" style="margin-top: 10px">
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-gtao" checked />
+            <span>GTAO (Oclusão Ambiental)</span>
+          </label>
         </div>
       </div>
 

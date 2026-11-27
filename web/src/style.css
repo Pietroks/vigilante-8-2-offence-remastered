@@ -65,8 +65,26 @@ body {
 }
 
 .brand,
-.mode-switch {
+.mode-switch,
+.top-right-group {
   pointer-events: auto;
+}
+
+.top-right-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.audio-switch .seg {
+  padding: 7px 10px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.audio-switch .seg.muted {
+  opacity: 0.52;
+  color: var(--muted);
 }
 
 .seg.menu-btn {

@@ -3,20 +3,28 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ArenaCombatSystem, WEAPONS_DB, MAX_WEAPON_SLOTS } from "./arenaCombat.js";
+import { ArenaAudioEngine } from "./arenaAudio.js";
+import { ArenaDecalSystem } from "./arenaDecals.js";
+import { NextGenVfxSystem } from "./arenaVfxNextGen.js";
+import { ArenaLivingWorldSystem } from "./arenaLivingWorld.js";
 import { resolveCarAgainstArenaColliders } from "./arenaCollision.js";
 import {
   ARIZONA_SUN_DIR,
   PS3ColorGradeShader,
+  evaluateTimeOfDay,
   loadArenaDetailTextures,
   patchTerrainMaterialPS3,
   patchRoadMaterialPS3,
   buildPS3ArizonaSkyDome,
   createDesertDustVolume,
   createSunLensFlareSprite,
+  createVehicleLightingRig,
+  createArenaAtmosphereRig,
 } from "./arenaGraphics.js";
 
 // ---------------------------------------------------------------------------
@@ -40,15 +48,61 @@ renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
-// Post-Processing Composer for Remaster HD (UnrealBloom + ACES Output)
+// Post-Processing Composer for Next-Gen Remake HD (GTAO + UnrealBloom + Volumetric God Rays/Grade + ACES Output)
 const composer = new EffectComposer(renderer);
 const renderPass = new RenderPass(scene, camera);
 composer.addPass(renderPass);
+
+const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+gtaoPass.blendIntensity = 0.56;
+gtaoPass.updateGtaoMaterial({
+  radius: 1.15,
+  distanceExponent: 1.8,
+  thickness: 1.35,
+  scale: 1.12,
+  samples: 10,
+});
+gtaoPass.updatePdMaterial({
+  lumaPhi: 10,
+  depthPhi: 2,
+  normalPhi: 3,
+  radius: 6,
+  rings: 2,
+  samples: 8,
+});
+// Exclude sky dome, sprites, decals, volumetric cones & additive VFX from GTAO G-Buffer!
+gtaoPass.overrideVisibility = function () {
+  const cache = this._visibilityCache;
+  this.scene.traverse((object) => {
+    cache.set(object, object.visible);
+    if (!object.visible) return;
+    if (object.isPoints || object.isLine || object.isSprite || object.userData?.noGTAO) {
+      object.visible = false;
+      return;
+    }
+    if (object.isMesh && object.material) {
+      const m = Array.isArray(object.material) ? object.material[0] : object.material;
+      if (m && (m.transparent || m.depthWrite === false || m.blending === THREE.AdditiveBlending)) {
+        object.visible = false;
+      }
+    }
+  });
+};
+// Guard scene.background during normal G-buffer render so sky pixels keep neutral 0x7777ff normals!
+const _origGtaoRenderOverride = gtaoPass.renderOverride.bind(gtaoPass);
+gtaoPass.renderOverride = function (rend, overrideMaterial, renderTarget, clearColor, clearAlpha) {
+  const savedBg = this.scene.background;
+  this.scene.background = null;
+  _origGtaoRenderOverride(rend, overrideMaterial, renderTarget, clearColor, clearAlpha);
+  this.scene.background = savedBg;
+};
+composer.addPass(gtaoPass);
+
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.24, // strength: subtle cinematic glow on HDR plasma thrusters & peak chrome glints
+  0.24, // strength: subtle cinematic glow on HDR plasma thrusters, sparks & peak chrome glints
   0.42, // radius
-  1.06  // threshold: keep clearcoat paint crisp; bloom only true HDR plasma, sirens & sun glints
+  1.06  // threshold: keep clearcoat paint crisp; bloom only true HDR plasma, sirens, sparks & sun glints
 );
 composer.addPass(bloomPass);
 const ps3GradePass = new ShaderPass(PS3ColorGradeShader);
@@ -289,23 +343,45 @@ const arenaContactShadow = createContactShadow();
 arenaContactShadow.position.y = 0.08;
 arenaCarRoot.add(arenaContactShadow);
 
-const arenaSunLight = new THREE.DirectionalLight(0xffe7bd, 3.25);
+const vehicleLightRig = createVehicleLightingRig();
+arenaCarRoot.add(vehicleLightRig.group);
+
+// Dual-Cascade Sun Shadows (Pseudo-CSM):
+//   1) Near Cascade (±36m @ 2048x2048 = 3.5cm/texel) for razor-sharp car, weapon & local shadows!
+const arenaSunLight = new THREE.DirectionalLight(0xffe7bd, 2.28);
 arenaSunLight.castShadow = true;
 arenaSunLight.shadow.mapSize.set(2048, 2048);
 arenaSunLight.shadow.camera.near = 10;
-arenaSunLight.shadow.camera.far = 420;
-const sFrust = 88;
-arenaSunLight.shadow.camera.left = -sFrust;
-arenaSunLight.shadow.camera.right = sFrust;
-arenaSunLight.shadow.camera.top = sFrust;
-arenaSunLight.shadow.camera.bottom = -sFrust;
-arenaSunLight.shadow.bias = -0.0005;
-arenaSunLight.shadow.normalBias = 0.045;
+arenaSunLight.shadow.camera.far = 320;
+const sFrustNear = 36;
+arenaSunLight.shadow.camera.left = -sFrustNear;
+arenaSunLight.shadow.camera.right = sFrustNear;
+arenaSunLight.shadow.camera.top = sFrustNear;
+arenaSunLight.shadow.camera.bottom = -sFrustNear;
+arenaSunLight.shadow.bias = -0.00035;
+arenaSunLight.shadow.normalBias = 0.032;
 arenaSunLight.visible = false;
 scene.add(arenaSunLight);
 scene.add(arenaSunLight.target);
 
-// Cool Arizona sky-bounce counter-light for PS3 shadow depth (toggled off in PS1 mode!)
+//   2) Far Cascade (±195m @ 2048x2048) for sweeping canyon cliff, Drive-In, Observatory & Mesa shadows!
+const arenaSunFarLight = new THREE.DirectionalLight(0xffe7bd, 1.2);
+arenaSunFarLight.castShadow = true;
+arenaSunFarLight.shadow.mapSize.set(2048, 2048);
+arenaSunFarLight.shadow.camera.near = 10;
+arenaSunFarLight.shadow.camera.far = 620;
+const sFrustFar = 195;
+arenaSunFarLight.shadow.camera.left = -sFrustFar;
+arenaSunFarLight.shadow.camera.right = sFrustFar;
+arenaSunFarLight.shadow.camera.top = sFrustFar;
+arenaSunFarLight.shadow.camera.bottom = -sFrustFar;
+arenaSunFarLight.shadow.bias = -0.00075;
+arenaSunFarLight.shadow.normalBias = 0.12;
+arenaSunFarLight.visible = false;
+scene.add(arenaSunFarLight);
+scene.add(arenaSunFarLight.target);
+
+// Cool Arizona sky-bounce counter-light for shadow depth (toggled off in PS1 mode!)
 const arenaRimLight = new THREE.DirectionalLight(0x7eb8ff, 0.85);
 arenaRimLight.position.set(-90, 48, -110);
 arenaRimLight.visible = false;
@@ -371,7 +447,9 @@ function applyEnvironment(preset) {
   rimLight.visible = true;
   underFill.visible = true;
   arenaSunLight.visible = false;
+  arenaSunFarLight.visible = false;
   arenaRimLight.visible = false;
+  gtaoPass.enabled = state.renderMode === "remaster" && state.gtaoEnabled;
   ps3GradePass.uniforms.uEnabled.value = state.renderMode === "remaster" ? 1.0 : 0.0;
   ps3GradePass.uniforms.uArenaMode.value = 0.0;
   keyLight.color.setHex(cfg.keyColor);
@@ -399,6 +477,9 @@ const state = {
   vehicleIdx: 0,
   variant: "upgraded", // "stock" | "upgraded"
   renderMode: "remaster", // "remaster" | "ps1"
+  timeOfDay: "golden", // "golden" | "sunset" | "night" | "cycle"
+  todCyclePhase: 0.0,
+  gtaoEnabled: true,
   turntable: true,
   spinWheels: true,
   wireframe: false,
@@ -421,6 +502,10 @@ const arenaState = {
   detailTextures: null,
   desertDust: null,
   sunFlare: null,
+  atmosRig: null,
+  activeTod: null,
+  shockwave: { active: false, x: 0, y: 0, z: 0, age: 0, duration: 0.65, strength: 0 },
+  boostChroma: 0,
   pickups: [],
   cameraMode: "chase", // "chase" | "free"
   keys: Object.create(null),
@@ -810,18 +895,26 @@ function applyRenderMode(reloadModel = true) {
     renderer.setPixelRatio(Math.max(scale, 0.22));
     renderer.shadowMap.enabled = false;
     renderer.toneMappingExposure = 1.0;
+    gtaoPass.enabled = false;
     contactShadow.visible = false;
     arenaContactShadow.visible = false;
+    arenaDecals.setVisible(false);
+    nextGenVfx.setVisible(false);
+    livingWorld.setVisible(false);
   } else {
     const pr = Math.min(window.devicePixelRatio, 2);
     renderer.setPixelRatio(pr);
     renderer.shadowMap.enabled = true;
-    renderer.toneMappingExposure = state.sceneMode === "arena" ? 1.12 : 1.16;
+    renderer.toneMappingExposure = state.sceneMode === "arena" ? 1.13 : 1.16;
+    gtaoPass.enabled = state.gtaoEnabled;
     composer.setPixelRatio(pr);
     composer.setSize(window.innerWidth, window.innerHeight);
     bloomPass.resolution.set(window.innerWidth, window.innerHeight);
     contactShadow.visible = true;
     arenaContactShadow.visible = true;
+    arenaDecals.setVisible(true);
+    nextGenVfx.setVisible(true);
+    livingWorld.setVisible(true);
   }
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   applyEnvironment(currentEnv);
@@ -1002,31 +1095,187 @@ function buildArizonaSkyDome(skyTex, isPS1) {
   return new THREE.Mesh(geo, mat);
 }
 
+const _sunProjVec = new THREE.Vector3();
+const _camFwdVec = new THREE.Vector3();
+const _shockProjVec = new THREE.Vector3();
+
+function triggerScreenShockwave(wx, wy, wz, scale = 1.0, isBig = false) {
+  if (state.renderMode === "ps1" || state.sceneMode !== "arena") return;
+  const dist = camera.position.distanceTo(_shockProjVec.set(wx, wy, wz));
+  if (dist > 145) return;
+  const prox = Math.max(0.22, 1.0 - dist / 145);
+  const str = Math.min(1.4, (isBig ? 1.25 : 0.85) * Math.min(1.5, scale) * prox);
+  const sw = arenaState.shockwave;
+  if (!sw.active || str >= sw.strength * (1 - sw.age / Math.max(sw.duration, 0.01))) {
+    sw.active = true;
+    sw.x = wx;
+    sw.y = wy;
+    sw.z = wz;
+    sw.age = 0;
+    sw.duration = isBig ? 0.72 : 0.52;
+    sw.strength = str;
+  }
+}
+
+function setTimeOfDay(mode, announce = false) {
+  const valid = ["golden", "sunset", "night", "cycle"];
+  state.timeOfDay = valid.includes(mode) ? mode : "golden";
+  document.querySelectorAll(".chip[data-tod]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tod === state.timeOfDay);
+  });
+  if (state.sceneMode === "arena") {
+    applyArenaEnvironment();
+    applyTimeOfDay(0, clock.elapsedTime);
+    syncArenaCarTransform();
+  }
+  if (announce) {
+    const tod = evaluateTimeOfDay(state.timeOfDay, state.todCyclePhase);
+    showActionPopup(`CLIMA: ${tod.label.toUpperCase()}`, state.timeOfDay === "night" ? "#7ab8ff" : "#ffd166");
+  }
+}
+
+function applyTimeOfDay(dt = 0, elapsed = 0) {
+  const isPS1 = state.renderMode === "ps1";
+  if (isPS1) {
+    ARIZONA_SUN_DIR.set(0.56, 0.44, 0.70).normalize();
+    ps3GradePass.uniforms.uEnabled.value = 0.0;
+    ps3GradePass.uniforms.uArenaMode.value = 0.0;
+    arenaState.atmosRig?.update(elapsed, 0, false, true);
+    return;
+  }
+
+  if (state.timeOfDay === "cycle" && dt > 0) {
+    state.todCyclePhase = (state.todCyclePhase + dt / 95.0) % 1.0;
+  }
+  const tod = evaluateTimeOfDay(state.timeOfDay, state.todCyclePhase);
+  arenaState.activeTod = tod;
+  ARIZONA_SUN_DIR.copy(tod.sunDir);
+
+  // Dual-Cascade Sun Shadows (Near 68% + Far 36%)
+  arenaSunLight.color.setHex(tod.sunColor);
+  arenaSunLight.intensity = tod.sunIntensity * 0.68;
+  arenaSunFarLight.color.setHex(tod.sunColor);
+  arenaSunFarLight.intensity = tod.sunIntensity * 0.36;
+
+  arenaRimLight.color.setHex(tod.rimColor);
+  arenaRimLight.intensity = tod.rimIntensity;
+  arenaRimLight.position.set(-tod.sunDir.x * 130, 52, -tod.sunDir.z * 130);
+
+  hemiLight.color.setHex(tod.hemiSky);
+  hemiLight.groundColor.setHex(tod.hemiGnd);
+  hemiLight.intensity = tod.hemiInt;
+
+  if (scene.background?.isColor) scene.background.setHex(tod.fogColor);
+  else scene.background = new THREE.Color(tod.fogColor);
+  if (scene.fog?.isFogExp2) {
+    scene.fog.color.setHex(tod.fogColor);
+    scene.fog.density = tod.fogDensity;
+  } else {
+    scene.fog = new THREE.FogExp2(tod.fogColor, tod.fogDensity);
+  }
+  renderer.toneMappingExposure = tod.exposure;
+
+  // Sync Sky Dome, Sun/Moon Corona Flare, Desert Dust & Volumetric Smoke Lighting
+  if (arenaState.skyMesh?.material?.uniforms) {
+    const u = arenaState.skyMesh.material.uniforms;
+    u.uSunDir.value.copy(tod.sunDir);
+    u.uSunCol.value.setHex(tod.sunColor);
+    u.uZenith.value.setHex(tod.zenith);
+    u.uMidSky.value.setHex(tod.midSky);
+    u.uHorizon.value.setHex(tod.horizon);
+    u.uGround.value.setHex(tod.ground);
+    u.uNightFactor.value = tod.nightFactor;
+  }
+  if (arenaState.sunFlare) {
+    arenaState.sunFlare.material.color.setHex(tod.nightFactor > 0.65 ? 0xbad6ff : tod.sunColor);
+    arenaState.sunFlare.material.opacity = 0.72 * (1.0 - tod.nightFactor * 0.55);
+  }
+  if (arenaState.desertDust) {
+    arenaState.desertDust.mat.opacity = 0.50 * (1.0 - tod.nightFactor * 0.65);
+  }
+  nextGenVfx.syncLighting(tod.sunDir, tod.sunColor, tod.nightFactor);
+  arenaState.atmosRig?.update(elapsed, tod.nightFactor, combatSystem.events?.projectorAlive ?? true, false);
+
+  // Project live Sun/Moon position onto screen space for Volumetric Crepuscular God Rays!
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(_camFwdVec);
+  const sunDot = _camFwdVec.dot(tod.sunDir);
+  const sunFacing = THREE.MathUtils.smoothstep(sunDot, 0.12, 0.72);
+  _sunProjVec.copy(camera.position).addScaledVector(tod.sunDir, 800).project(camera);
+
+  const gu = ps3GradePass.uniforms;
+  gu.uEnabled.value = 1.0;
+  gu.uArenaMode.value = 1.0;
+  gu.uTime.value = elapsed;
+  gu.uSunScreenPos.value.set(_sunProjVec.x * 0.5 + 0.5, _sunProjVec.y * 0.5 + 0.5);
+  gu.uSunFacing.value = _sunProjVec.z < 1.0 ? sunFacing : 0.0;
+  gu.uGodRayStrength.value = tod.godRayStrength;
+  gu.uSunRayColor.value.setHex(tod.sunColor);
+  gu.uHeatHaze.value = tod.heatHaze;
+  gu.uShadowTint.value.set(tod.gradeShadow[0], tod.gradeShadow[1], tod.gradeShadow[2]);
+  gu.uHighTint.value.set(tod.gradeHigh[0], tod.gradeHigh[1], tod.gradeHigh[2]);
+  gu.uChroma.value = Math.min(1.0, arenaState.boostChroma + combatSystem.player.shake * 0.45);
+
+  // Update Screen-Space Refractive Explosion Shockwave Ring
+  const sw = arenaState.shockwave;
+  if (sw.active) {
+    sw.age += dt;
+    if (sw.age >= sw.duration) {
+      sw.active = false;
+      gu.uShockStrength.value = 0.0;
+    } else {
+      const t = sw.age / sw.duration;
+      _shockProjVec.set(sw.x, sw.y, sw.z).project(camera);
+      if (_shockProjVec.z < 1.0) {
+        gu.uShockCenter.value.set(_shockProjVec.x * 0.5 + 0.5, _shockProjVec.y * 0.5 + 0.5);
+        gu.uShockRadius.value = 0.04 + t * 0.58;
+        gu.uShockStrength.value = sw.strength * (1.0 - t) * (1.0 - t);
+      } else {
+        gu.uShockStrength.value = 0.0;
+      }
+    }
+  } else {
+    gu.uShockStrength.value = 0.0;
+  }
+}
+
 function applyArenaEnvironment() {
   const isPS1 = state.renderMode === "ps1";
   if (!envCache["sunset"]) {
     envCache["sunset"] = buildProceduralEnv("sunset");
   }
-  scene.background = new THREE.Color(isPS1 ? 0xd9c298 : 0xe4c694);
-  scene.fog = new THREE.FogExp2(isPS1 ? 0xd9c298 : 0xe4c694, isPS1 ? 0.0024 : 0.00106);
   scene.environment = isPS1 ? null : envCache["sunset"];
 
   keyLight.visible = false;
   rimLight.visible = false;
   underFill.visible = false;
   arenaSunLight.visible = true;
-  arenaSunLight.intensity = isPS1 ? 1.85 : 3.25;
   arenaSunLight.castShadow = !isPS1;
+  arenaSunFarLight.visible = !isPS1;
+  arenaSunFarLight.castShadow = !isPS1;
   arenaRimLight.visible = !isPS1;
+  gtaoPass.enabled = !isPS1 && state.gtaoEnabled;
 
-  hemiLight.color.setHex(isPS1 ? 0xffe9c7 : 0xffe8c6);
-  hemiLight.groundColor.setHex(isPS1 ? 0x5a4332 : 0x6b4c35);
-  hemiLight.intensity = isPS1 ? 1.05 : 0.84;
+  if (isPS1) {
+    scene.background = new THREE.Color(0xd9c298);
+    scene.fog = new THREE.FogExp2(0xd9c298, 0.0024);
+    arenaSunLight.color.setHex(0xffe7bd);
+    arenaSunLight.intensity = 1.85;
+    hemiLight.color.setHex(0xffe9c7);
+    hemiLight.groundColor.setHex(0x5a4332);
+    hemiLight.intensity = 1.05;
+    ps3GradePass.uniforms.uEnabled.value = 0.0;
+    ps3GradePass.uniforms.uArenaMode.value = 0.0;
+    vehicleLightRig.update(0, false, true);
+  } else {
+    applyTimeOfDay(0, clock.elapsedTime);
+  }
 
-  ps3GradePass.uniforms.uEnabled.value = isPS1 ? 0.0 : 1.0;
-  ps3GradePass.uniforms.uArenaMode.value = isPS1 ? 0.0 : 1.0;
   if (arenaState.desertDust) arenaState.desertDust.points.visible = !isPS1;
   if (arenaState.sunFlare) arenaState.sunFlare.visible = !isPS1;
+  arenaDecals.setVisible(!isPS1);
+  nextGenVfx.setVisible(!isPS1);
+  livingWorld.setVisible(!isPS1);
 }
 
 let arenaLoadSeq = 0;
@@ -1123,6 +1372,10 @@ async function loadArenaAssets() {
   arenaWorldGroup.add(roadsScn);
   arenaWorldGroup.add(propsScn);
 
+  // Build 66 Drive-In Projector Volumetric Cone & Route 66 Landmark Night Accent Lights!
+  arenaState.atmosRig = createArenaAtmosphereRig(arenaState.meta);
+  arenaWorldGroup.add(arenaState.atmosRig.group);
+
   if (arenaState.skyMesh) {
     arenaGroup.remove(arenaState.skyMesh);
     arenaState.skyMesh.geometry.dispose();
@@ -1147,6 +1400,9 @@ async function loadArenaAssets() {
   // Load real 3D PS1 weapons, Brown '?' & Green 'U.S. ARMY' crates, portals, flipbook VFX & 4 FFA AI rivals!
   await combatSystem.ensureEnemiesSpawned(state.renderMode, propsScn);
   if (mySeq !== arenaLoadSeq) return;
+  // Build Pillar 4 High-Poly Living Landmarks (Opening Observatory Dome, Chain-Exploding Gas Pumps,
+  // Reflective Diner/Station Interiors, 66 Drive-In Projector Beam & GPU-Instanced Desert Flora/Rocks)!
+  livingWorld.buildForArena(arenaState.meta, propsScn, state.renderMode === "ps1");
   if (state.currentRoot) {
     combatSystem.attachPlayerVehicle(state.currentRoot, state.vehicleIdx, state.variant, state.renderMode);
   }
@@ -1226,6 +1482,9 @@ function teleportArenaLandmark(key) {
   c.grounded = true;
   arenaState.chaseInit = false;
   syncArenaCarTransform();
+  if (key === "observatory") {
+    livingWorld.triggerObservatoryDomeOpen(7.5);
+  }
   if (arenaState.cameraMode === "free") {
     controls.target.set(c.x, c.y + 3.0, c.z);
     camera.position.set(c.x - Math.sin(c.yaw) * 18, c.y + 8.5, c.z - Math.cos(c.yaw) * 18);
@@ -1277,8 +1536,11 @@ async function setSceneMode(mode) {
     ? "Free-For-All Meteor Crater • Caixas Marrons (?) & Caixas Verdes (Especial) • 3 Túneis Portal"
     : "Arraste para orbitar • Scroll para zoom • Botão direito para mover";
   document.getElementById("hint-right").innerHTML = isArena
-    ? "<kbd>WASD</kbd> Dirigir • <kbd>F</kbd>/Clique Atirar • <kbd>V</kbd> Combo • <kbd>G</kbd> Especial • <kbd>TAB</kbd> Mira • <kbd>1-5</kbd> Armas • <kbd>X</kbd> Soltar • <kbd>M</kbd> Menu"
-    : "<kbd>←</kbd> <kbd>→</kbd> Veículo • <kbd>U</kbd> Stock/Hotrod • <kbd>R</kbd> Remaster/PS1 • <kbd>H</kbd> HUD";
+    ? "<kbd>WASD</kbd> Dirigir • <kbd>F</kbd>/Clique Atirar • <kbd>V</kbd> Combo • <kbd>G</kbd> Especial • <kbd>TAB</kbd> Mira • <kbd>L</kbd> Clima • <kbd>K</kbd> Buzina • <kbd>M</kbd> Menu"
+    : "<kbd>←</kbd> <kbd>→</kbd> Veículo • <kbd>U</kbd> Stock/Hotrod • <kbd>R</kbd> Remaster/PS1 • <kbd>N</kbd> Som • <kbd>H</kbd> HUD";
+
+  audioEngine.syncMusicForMode(mode);
+  audioEngine.playUI(isArena ? "ui_enter_arena" : "ui_toggle_mode");
 
   if (isArena) {
     setArenaCameraMode(arenaState.cameraMode);
@@ -1286,6 +1548,7 @@ async function setSceneMode(mode) {
     syncArenaCarTransform();
     applyRenderMode(false);
   } else {
+    audioEngine.stopAllArenaLoops();
     combatSystem.attachPlayerVehicle(null, state.vehicleIdx, state.variant, state.renderMode);
     controls.enabled = true;
     camera.fov = 42;
@@ -1304,16 +1567,28 @@ function syncArenaCarTransform() {
   arenaCarRoot.rotation.order = "YXZ";
   arenaCarRoot.rotation.set(c.pitch, c.yaw, c.roll);
 
-  // Move dynamic shadow sun with car along ARIZONA_SUN_DIR (snapped to 0.5m texel grid for rock-solid PS3 shadows!)
-  const sx = Math.round(c.x * 2) * 0.5;
-  const sz = Math.round(c.z * 2) * 0.5;
+  // Dual-Cascade Sun Shadows along live ARIZONA_SUN_DIR:
+  //   1) Near Cascade (±36m) snapped to 0.25m texel grid for rock-solid razor-sharp car & prop shadows!
+  const sxNear = Math.round(c.x * 4) * 0.25;
+  const szNear = Math.round(c.z * 4) * 0.25;
   arenaSunLight.position.set(
-    sx + ARIZONA_SUN_DIR.x * 160,
-    c.y + ARIZONA_SUN_DIR.y * 160,
-    sz + ARIZONA_SUN_DIR.z * 160
+    sxNear + ARIZONA_SUN_DIR.x * 130,
+    c.y + ARIZONA_SUN_DIR.y * 130,
+    szNear + ARIZONA_SUN_DIR.z * 130
   );
-  arenaSunLight.target.position.set(sx, c.y, sz);
+  arenaSunLight.target.position.set(sxNear, c.y, szNear);
   arenaSunLight.target.updateMatrixWorld();
+
+  //   2) Far Cascade (±195m) snapped to 2.0m texel grid for sweeping canyon, Drive-In & Observatory shadows!
+  const sxFar = Math.round(c.x * 0.5) * 2.0;
+  const szFar = Math.round(c.z * 0.5) * 2.0;
+  arenaSunFarLight.position.set(
+    sxFar + ARIZONA_SUN_DIR.x * 240,
+    c.y + ARIZONA_SUN_DIR.y * 240,
+    szFar + ARIZONA_SUN_DIR.z * 240
+  );
+  arenaSunFarLight.target.position.set(sxFar, c.y, szFar);
+  arenaSunFarLight.target.updateMatrixWorld();
 
   if (arenaState.skyMesh) {
     arenaState.skyMesh.position.set(c.x, c.y, c.z);
@@ -1430,6 +1705,10 @@ function triggerPortalWarpFlash() {
   });
 }
 
+const audioEngine = new ArenaAudioEngine();
+const arenaDecals = new ArenaDecalSystem(arenaGroup, sampleArenaHeight);
+const nextGenVfx = new NextGenVfxSystem(arenaGroup, sampleArenaHeight, ARIZONA_SUN_DIR);
+
 const combatSystem = new ArenaCombatSystem({
   arenaGroup,
   sampleHeight: sampleArenaHeight,
@@ -1451,7 +1730,13 @@ const combatSystem = new ArenaCombatSystem({
   onPopup: showActionPopup,
   onKillFeed: pushKillFeed,
   onPortalWarp: triggerPortalWarpFlash,
+  audio: audioEngine,
+  decals: arenaDecals,
+  nextGenVfx,
+  onExplosionShock: triggerScreenShockwave,
 });
+const livingWorld = new ArenaLivingWorldSystem(arenaGroup, sampleArenaHeight, combatSystem);
+combatSystem.livingWorld = livingWorld;
 
 function renderWeaponStripUI() {
   const strip = document.getElementById("weapon-strip");
@@ -1757,6 +2042,7 @@ function updateArenaDriving(dt, elapsed) {
   if (c.z > w.max_z - pad) { c.z = w.max_z - pad; c.vz = -Math.abs(c.vz) * 0.35; }
 
   // Exact native PS1 3D OBB & Convex Half-Space collision (height-aware: passes cleanly under Billboards & through alleys!)
+  const preColSpd = Math.hypot(c.vx, c.vz);
   const hitDoors = resolveCarAgainstArenaColliders(
     c,
     arenaState.carRadius,
@@ -1764,11 +2050,17 @@ function updateArenaDriving(dt, elapsed) {
     arenaState.meta,
     combatSystem.disabledColliderNodes
   );
+  const wallImpact = preColSpd - Math.hypot(c.vx, c.vz);
+  if (wallImpact > 6.5) {
+    audioEngine.playCarImpact(c.x, c.y + 1.0, c.z, wallImpact);
+  }
   for (const dn of hitDoors) {
     combatSystem.breakDoor(dn, true, false);
   }
 
   // Gravity + terrain landing & launch off Crater crests!
+  const wasGrounded = c.grounded;
+  const prevVy = c.vy;
   const groundY = sampleArenaHeight(c.x, c.z);
   c.vy -= 26.0 * dt;
   c.y += c.vy * dt;
@@ -1777,6 +2069,9 @@ function updateArenaDriving(dt, elapsed) {
       c.grounded = false;
     } else {
       c.y = groundY;
+      if (!wasGrounded && prevVy < -5.5) {
+        audioEngine.playLanding(c.x, c.y, c.z, -prevVy);
+      }
       c.vy = Math.max(0, slopeSin * Math.max(fwdSpeed, 0) * 0.38);
       c.grounded = true;
     }
@@ -1802,7 +2097,7 @@ function updateArenaDriving(dt, elapsed) {
     fw.rotation.y = c.steer * 0.42;
   }
 
-  // Desert tire dust & drift smoke trails (adds huge visceral speed sensation!)
+  // Desert tire dust & drift smoke trails + Persistent Tire Skidmark Decals!
   c.dustCd -= dt;
   const absSpd = Math.hypot(c.vx, c.vz);
   const driftFactor = Math.abs(latSpeed) > 4.5 ? 1.8 : 1.0;
@@ -1810,6 +2105,23 @@ function updateArenaDriving(dt, elapsed) {
     c.dustCd = Math.max(0.035, 0.12 - absSpd * 0.0014);
     combatSystem.spawnTireDust(c.x, c.y, c.z, c.yaw, absSpd, Math.min(2.0, (absSpd / 28) * driftFactor));
   }
+  const isSkidding =
+    alive &&
+    c.grounded &&
+    ((Math.abs(latSpeed) > 3.8 && absSpd > 8) ||
+      (handbrake && absSpd > 5) ||
+      (boost && throttle > 0.2 && absSpd < 22));
+  const skidIntensity = Math.min(0.84, 0.36 + Math.abs(latSpeed) * 0.06 + (handbrake ? 0.35 : 0));
+  arenaDecals.updateCarSkids("player", c, isSkidding, skidIntensity);
+
+  // Dynamic Boost Chromatic Aberration Edge Punch
+  const targetChroma = boost && throttle > 0.1 && absSpd > 14 ? 0.42 : 0.0;
+  arenaState.boostChroma += (targetChroma - arenaState.boostChroma) * Math.min(1, dt * 8.0);
+
+  // Real-Time Player Headlights (Sunset/Night) & Red Taillight / Brake Flare
+  const isBraking = alive && ((throttle < -0.1 && fwdSpeed > 1.0) || handbrake);
+  const headlightAmt = arenaState.activeTod ? arenaState.activeTod.headlights : 0.0;
+  vehicleLightRig.update(headlightAmt, isBraking, state.renderMode === "ps1" || !alive);
 
   // Ground contact shadow fades gracefully during desert jumps
   const heightAbove = Math.max(0, c.y - groundY);
@@ -1836,9 +2148,39 @@ function updateArenaDriving(dt, elapsed) {
   }
   ps3GradePass.uniforms.uTime.value = elapsed;
 
-  // Update AI Combatants, Weapons, Pickups, Collisions, Stage Events & VFX
-  combatSystem.update(dt, elapsed, isFiring, state.renderMode);
+  // Update AI Combatants, Weapons, Pickups, Collisions, Stage Events, Living World & VFX
+  const curNightFactor = arenaState.activeTod ? arenaState.activeTod.nightFactor : 0.0;
+  combatSystem.update(dt, elapsed, isFiring, state.renderMode, curNightFactor);
+  livingWorld.update(
+    dt,
+    elapsed,
+    curNightFactor,
+    combatSystem.events?.projectorAlive ?? true,
+    state.renderMode === "ps1",
+    arenaState.meta
+  );
   updateBattleHUD(dt);
+
+  // Authentic PS1 4-Gear Engine RPM, Tire Skid, Nitro, Shield, Fire & Spatial Stage Loops!
+  if (boost && throttle > 0.1 && !arenaState.prevBoost) {
+    audioEngine.playNitroIgnition();
+  }
+  arenaState.prevBoost = boost && throttle > 0.1;
+  audioEngine.updatePlayerDriving(dt, {
+    active: state.sceneMode === "arena",
+    vehIdx: state.vehicleIdx,
+    car: c,
+    throttle,
+    boost,
+    handbrake,
+    latSpeed,
+    alive,
+    hasThrusters: state.hasThrusters,
+    burning: combatSystem.player.burnTimer > 0 || combatSystem.player.hp < 30,
+    shieldActive: combatSystem.player.shield > 0.5,
+    repairing: combatSystem.player.repairing,
+  });
+  audioEngine.updateArenaSpatialLoops(combatSystem);
 
   // Smooth spring-damped Chase Camera with racing-style dynamic FOV punch + speed rumble + blast shake!
   if (arenaState.cameraMode === "chase") {
@@ -1878,6 +2220,9 @@ function updateArenaDriving(dt, elapsed) {
     camera.position.set(arenaState.chasePos.x + shX, arenaState.chasePos.y + shY, arenaState.chasePos.z);
     camera.lookAt(arenaState.chaseLook);
   }
+
+  // Update Dynamic Time-of-Day, God Ray Sun Screen-Space Projection & Shockwave Ring AFTER camera update!
+  applyTimeOfDay(dt, elapsed);
 }
 
 let loadSeq = 0;
@@ -1897,6 +2242,7 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
   const qualityKey = state.renderMode === "ps1" ? "ps1" : "hd";
   const varMeta = varBundle[qualityKey];
   updateVehicleUI(veh, varBundle);
+  audioEngine.preloadVehicleAudio(state.vehicleIdx);
 
   loadingEl.classList.add("visible");
   const url = `/${varMeta.file}`;
@@ -1954,7 +2300,7 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
     state.thrusterLight = glowLight;
   }
 
-  // Fit contact shadow cleanly in both Garage & Arena
+  // Fit contact shadow & vehicle headlights/taillights cleanly in both Garage & Arena
   const box = new THREE.Box3().setFromObject(gltfScene);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
@@ -1962,6 +2308,7 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
   contactShadow.material.opacity = state.hasThrusters ? 0.52 : 0.88;
   arenaContactShadow.scale.set(size.x * 1.18, size.z * 1.12, 1);
   arenaState.carRadius = Math.max(size.x, size.z) * 0.42;
+  vehicleLightRig.fitToBounds(box);
 
   if (reframeCamera && state.sceneMode === "garage") {
     const radius = Math.max(size.length() * 0.5, 1.8);
@@ -1999,20 +2346,72 @@ function wireUI() {
   document.getElementById("btn-mode-remaster").addEventListener("click", () => {
     state.renderMode = "remaster";
     applyRenderMode();
+    audioEngine.playUI("ui_toggle_mode");
   });
   document.getElementById("btn-mode-ps1").addEventListener("click", () => {
     state.renderMode = "ps1";
     applyRenderMode();
+    audioEngine.playUI("ui_toggle_mode");
   });
 
-  document.getElementById("btn-var-stock").addEventListener("click", () => loadVehicle(state.vehicleIdx, "stock", state.sceneMode === "garage"));
-  document.getElementById("btn-var-upgraded").addEventListener("click", () => loadVehicle(state.vehicleIdx, "upgraded", state.sceneMode === "garage"));
+  // Authentic PS1 Audio Controls (SFX / Music OST / Track Skip)
+  const syncAudioButtons = () => {
+    const bSfx = document.getElementById("btn-audio-sfx");
+    const bMus = document.getElementById("btn-audio-music");
+    if (bSfx) {
+      bSfx.classList.toggle("active", !audioEngine.muted);
+      bSfx.classList.toggle("muted", audioEngine.muted);
+      bSfx.textContent = audioEngine.muted ? "🔇 MUDO" : "🔊 SOM";
+    }
+    if (bMus) {
+      const musOn = !audioEngine.muted && audioEngine.musicEnabled;
+      bMus.classList.toggle("active", musOn);
+      bMus.classList.toggle("muted", !musOn);
+      bMus.textContent = musOn ? "♫ OST" : "♫ OFF";
+    }
+  };
+  document.getElementById("btn-audio-sfx")?.addEventListener("click", () => {
+    audioEngine.toggleMute();
+    syncAudioButtons();
+    if (!audioEngine.muted) audioEngine.playUI("ui_click");
+  });
+  document.getElementById("btn-audio-music")?.addEventListener("click", () => {
+    audioEngine.setMusicEnabled(!audioEngine.musicEnabled);
+    syncAudioButtons();
+    audioEngine.playUI("ui_click");
+  });
+  document.getElementById("btn-audio-track")?.addEventListener("click", () => {
+    const tr = audioEngine.cycleArenaTrack();
+    syncAudioButtons();
+    if (tr) showActionPopup(`♫ ${tr.title.toUpperCase()}`, "#27d3c6");
+  });
+
+  document.getElementById("btn-var-stock").addEventListener("click", () => {
+    audioEngine.playUI("ui_upgrade_car");
+    loadVehicle(state.vehicleIdx, "stock", state.sceneMode === "garage");
+  });
+  document.getElementById("btn-var-upgraded").addEventListener("click", () => {
+    audioEngine.playUI("ui_upgrade_car");
+    loadVehicle(state.vehicleIdx, "upgraded", state.sceneMode === "garage");
+  });
 
   document.getElementById("btn-cam-chase").addEventListener("click", () => setArenaCameraMode("chase"));
   document.getElementById("btn-cam-free").addEventListener("click", () => setArenaCameraMode("free"));
 
   document.querySelectorAll(".chip[data-tp]").forEach((btn) => {
     btn.addEventListener("click", () => teleportArenaLandmark(btn.dataset.tp));
+  });
+
+  document.querySelectorAll(".chip[data-tod]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTimeOfDay(btn.dataset.tod, true);
+      audioEngine.playUI("ui_click");
+    });
+  });
+
+  document.getElementById("chk-gtao")?.addEventListener("change", (e) => {
+    state.gtaoEnabled = e.target.checked;
+    gtaoPass.enabled = state.renderMode === "remaster" && state.gtaoEnabled;
   });
 
   document.querySelectorAll(".chip[data-env]").forEach((btn) => {
@@ -2072,19 +2471,36 @@ function wireUI() {
         combatSystem.selectSlot(Number(e.key) - 2);
       } else if (e.key === "5") {
         combatSystem.selectSlot(3);
+      } else if (kl === "k") {
+        audioEngine.playVehicleHorn(state.vehicleIdx);
+      } else if (kl === "l") {
+        const order = ["golden", "sunset", "night", "cycle"];
+        const next = order[(order.indexOf(state.timeOfDay) + 1) % order.length];
+        setTimeOfDay(next, true);
+        audioEngine.playUI("ui_click");
       } else if (e.key === "Backspace") {
         resetCarToSpawn(0);
       }
     } else {
-      if (e.key === "ArrowRight") loadVehicle(state.vehicleIdx + 1);
-      else if (e.key === "ArrowLeft") loadVehicle(state.vehicleIdx - 1);
+      if (e.key === "ArrowRight") { audioEngine.playUI("ui_select_car"); loadVehicle(state.vehicleIdx + 1); }
+      else if (e.key === "ArrowLeft") { audioEngine.playUI("ui_select_car"); loadVehicle(state.vehicleIdx - 1); }
     }
 
     if (e.key.toLowerCase() === "u") {
+      audioEngine.playUI("ui_upgrade_car");
       loadVehicle(state.vehicleIdx, state.variant === "stock" ? "upgraded" : "stock", state.sceneMode === "garage");
     } else if (e.key.toLowerCase() === "r") {
       state.renderMode = state.renderMode === "remaster" ? "ps1" : "remaster";
       applyRenderMode();
+      audioEngine.playUI("ui_toggle_mode");
+    } else if (e.key.toLowerCase() === "n") {
+      audioEngine.toggleMute();
+      const bSfx = document.getElementById("btn-audio-sfx");
+      if (bSfx) {
+        bSfx.classList.toggle("active", !audioEngine.muted);
+        bSfx.classList.toggle("muted", audioEngine.muted);
+        bSfx.textContent = audioEngine.muted ? "🔇 MUDO" : "🔊 SOM";
+      }
     } else if (e.key.toLowerCase() === "h") {
       document.body.classList.toggle("hud-hidden");
     }
@@ -2143,19 +2559,48 @@ async function boot() {
         <span class="veh-item-driver">${v.driver}</span>
       </span>
     `;
-    btn.addEventListener("click", () => loadVehicle(idx, state.variant, state.sceneMode === "garage"));
+    btn.addEventListener("click", () => {
+      audioEngine.playUI("ui_select_car");
+      loadVehicle(idx, state.variant, state.sceneMode === "garage");
+    });
     listEl.appendChild(btn);
   });
 
-  await loadVehicle(0, "upgraded");
-
-  // Support direct link to Arena mode (?mode=arena&tp=portal|observatory|billboard|...)
+  // Support direct link to Vehicle & Arena mode (?veh=12&mode=arena&tp=portal|observatory|billboard|...)
   const params = new URLSearchParams(window.location.search);
+  const startVeh = params.has("veh") ? Number(params.get("veh")) || 0 : 0;
+  const startVar = params.get("var") === "stock" ? "stock" : "upgraded";
+  await loadVehicle(startVeh, startVar);
+
+  if (params.has("gtao")) {
+    state.gtaoEnabled = params.get("gtao") !== "0";
+    const chk = document.getElementById("chk-gtao");
+    if (chk) chk.checked = state.gtaoEnabled;
+    gtaoPass.enabled = state.renderMode === "remaster" && state.gtaoEnabled;
+  }
+  if (params.has("tod")) {
+    setTimeOfDay(params.get("tod"), false);
+  }
+
   if (params.get("mode") === "arena") {
     await setSceneMode("arena");
     const tp = params.get("tp");
     if (tp) teleportArenaLandmark(tp);
   }
+
+  window.__V8_DEBUG = {
+    state,
+    arenaState,
+    combatSystem,
+    audioEngine,
+    arenaDecals,
+    nextGenVfx,
+    livingWorld,
+    gtaoPass,
+    setTimeOfDay,
+    loadVehicle,
+    setSceneMode,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -2239,6 +2684,7 @@ function animate() {
   if (controls.enabled) {
     controls.update();
   }
+  audioEngine.updateListener(camera);
   if (state.renderMode === "remaster") {
     composer.render();
   } else {

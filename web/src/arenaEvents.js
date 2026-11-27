@@ -314,6 +314,7 @@ export class Route66EventsSystem {
     };
 
     this.combat.spawnShockRing(x, gy + 0.5, z, 2.8, 0x39ff66);
+    this.combat.audio?.playGiantAntEmerge(x, gy, z);
     this.combat.onPopup("FORMIGA ALIENÍGENA GIGANTE LIBERADA NA CRATERA!", "#39ff88");
     this.combat.onKillFeed("ALERTA: FORMIGA ALIENÍGENA GIGANTE EMERGIU DO METEORITO!", "#39ff88");
   }
@@ -442,11 +443,13 @@ export class Route66EventsSystem {
         pc.vy = Math.max(pc.vy || 0, 9.0);
         pc.grounded = false;
         this.combat.spawnShockRing(ant.x, ant.y + 0.4, ant.z, 1.4, 0x39ff66);
+        this.combat.audio?.playGiantAntAttack(ant.x, ant.y + 3.0, ant.z);
         this.combat.onPopup("ATAQUE DA FORMIGA GIGANTE!", "#39ff88");
       }
       for (const e of this.combat.enemies) {
         if (e.alive && Math.hypot(e.x - ant.x, e.z - ant.z) < 7.5) {
           ant.stompCd = 1.1;
+          this.combat.audio?.playGiantAntAttack(ant.x, ant.y + 3.0, ant.z);
           this.combat._applyDamageToEnemy(e, 24, ant.x, ant.z, null, "ant", false, { extraKnockback: 1.8 });
         }
       }
@@ -462,6 +465,8 @@ export class Route66EventsSystem {
       const tx = bestT.x + (Math.random() - 0.5) * 3.0;
       const ty = bestT.y + 1.1;
       const tz = bestT.z + (Math.random() - 0.5) * 3.0;
+      this.combat.audio?.playGiantAntAttack(sx, sy, sz);
+      this.combat.audio?.playShared("laser_zap", { mode: "3d", x: sx, y: sy, z: sz, throttleKey: "ant_zap", minGapMs: 250 });
       this.combat.spawnBeamFX(sx, sy, sz, tx, ty, tz, 0x39ff66, 0.36, 0.42);
       this.combat.spawnExplosion(tx, ty, tz, 1.15, false, 0x39ff66);
       this.combat.applySplashDamage(tx, ty, tz, 8.5, 22, null, null, "ant_laser", false, { extraKnockback: 1.3 });
@@ -512,6 +517,7 @@ export class Route66EventsSystem {
       hitCd: 0,
     });
 
+    this.combat.audio?.playDonutLaunch(x0, y0, z0);
     this.combat.onKillFeed("DONUT GIGANTE SE SOLTOU E ESTÁ ROLANDO PELA ROUTE 66!", "#ffbe55");
     if (owner === "player") {
       this.combat.onPopup("SUPER DONUT SOLTO! CUIDADO!", "#ffbe55");
@@ -559,6 +565,7 @@ export class Route66EventsSystem {
       if (d.y <= gy) {
         if (d.vy < -7.0) {
           this.combat.spawnFlipbook("smoke_puff", d.x, gy - d.radius * 0.6, d.z, 1.3, { color: 0xc29e74, opacity: 0.65 });
+          this.combat.audio?.playLanding(d.x, d.y, d.z, Math.abs(d.vy) * 1.4);
           this.combat.player.shake = Math.min(1.0, this.combat.player.shake + 0.25);
         }
         d.y = gy;
@@ -601,11 +608,13 @@ export class Route66EventsSystem {
           pc.vy = Math.max(pc.vy || 0, 12.0);
           pc.grounded = false;
           this.combat.spawnFlipbook("sparks", pc.x, pc.y + 1.4, pc.z, 1.0);
+          this.combat.audio?.playCarImpact(d.x, d.y, d.z, 26);
           this.combat.onPopup("ESMAGADO PELO DONUT GIGANTE!", "#ffbe55");
         }
         for (const e of this.combat.enemies) {
           if (e.alive && Math.hypot(e.x - d.x, e.z - d.z) < d.radius + e.radius) {
             d.hitCd = 0.55;
+            this.combat.audio?.playCarImpact(d.x, d.y, d.z, 24);
             this.combat._applyDamageToEnemy(e, 44, d.x, d.z, d.owner, "donut", true, { extraKnockback: 2.3, flipTarget: true });
           }
         }
@@ -655,10 +664,33 @@ export class Route66EventsSystem {
     root.add(intactScn);
     if (dmgScn) root.add(dmgScn);
 
-    // PS3-era dynamic alternating Red/Blue police strobe PointLight (casts real colored glow onto Route 40!)
-    const sirenLight = new THREE.PointLight(0x2266ff, 0, 26);
-    sirenLight.position.set(0, 2.35, 0);
+    // Next-Gen Sweeping Red/Blue Police Siren Lights + Real Pursuit Headlights illuminating Route 40!
+    const sirenLight = new THREE.PointLight(0x1e78ff, 0, 54, 1.25);
+    sirenLight.position.set(0, 2.55, 0);
     root.add(sirenLight);
+
+    const sirenSpot = new THREE.SpotLight(0xff1e38, 0, 58, Math.PI * 0.34, 0.72, 1.2);
+    sirenSpot.position.set(0, 2.55, 0);
+    sirenSpot.target.position.set(0, 0.2, 16);
+    root.add(sirenSpot);
+    root.add(sirenSpot.target);
+
+    const headSpot = new THREE.SpotLight(0xfff0d2, 0, 68, Math.PI * 0.26, 0.62, 1.25);
+    headSpot.position.set(0, 0.95, 2.15);
+    headSpot.target.position.set(0, -0.2, 24);
+    root.add(headSpot);
+    root.add(headSpot.target);
+
+    // Roof lightbar glowing red & blue HDR domes
+    const barRedMat = new THREE.MeshBasicMaterial({ color: 0xff2238 });
+    const barBlueMat = new THREE.MeshBasicMaterial({ color: 0x2288ff });
+    const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.28), barRedMat);
+    barRed.position.set(0.32, 1.88, -0.1);
+    barRed.visible = false;
+    const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.28), barBlueMat);
+    barBlue.position.set(-0.32, 1.88, -0.1);
+    barBlue.visible = false;
+    root.add(barRed, barBlue);
 
     const shadow = this.combat.createContactShadow();
     shadow.scale.set(3.6, 5.4, 1);
@@ -683,6 +715,10 @@ export class Route66EventsSystem {
       sirenBlue,
       sirenRed,
       sirenLight,
+      sirenSpot,
+      headSpot,
+      barRed,
+      barBlue,
       shadow,
       spawnX: sp.x,
       spawnZ: sp.z,
@@ -721,6 +757,9 @@ export class Route66EventsSystem {
         woken = pol;
       }
     }
+    if (woken) {
+      this.combat.audio?.playPoliceAlert(woken.x, woken.y, woken.z);
+    }
     if (woken && targetRef === "player") {
       this.combat.onPopup(`${reason}! POLÍCIA EM PERSEGUIÇÃO!`, "#38a3ff");
       this.combat.onKillFeed(`HIGHWAY PATROL ATIVADA (${reason}) — PERSEGUINDO VOCÊ!`, "#38a3ff");
@@ -745,6 +784,8 @@ export class Route66EventsSystem {
       pol.respawnTimer = 32.0;
       pol.root.visible = false;
       pol.sirenLight.intensity = 0;
+      if (pol.sirenSpot) pol.sirenSpot.intensity = 0;
+      if (pol.headSpot) pol.headSpot.intensity = 0;
       this.combat.spawnExplosion(pol.x, pol.y + 1.2, pol.z, 1.85, true, 0x38a3ff);
       this.combat.spawnSalvageBurst(pol.x, pol.y + 1.4, pol.z, 2);
       if (attacker === "player") {
@@ -759,7 +800,7 @@ export class Route66EventsSystem {
     }
   }
 
-  _updatePoliceAndSpeedTraps(dt, elapsed, meta, renderMode) {
+  _updatePoliceAndSpeedTraps(dt, elapsed, meta, renderMode, nightFactor = 0) {
     const pc = this.combat.getPlayerCar();
 
     // 1) Monitor all 6 Sign_SpeedLimit (55 MPH) radar traps!
@@ -811,17 +852,37 @@ export class Route66EventsSystem {
       }
 
       const chasing = pol.state === "chasing";
-      // Alternating RED & BLUE flashing roof sirens!
+      const isHD = renderMode !== "ps1";
+      // Alternating RED & BLUE sweeping roof siren beams + pursuit headlights lighting Route 40!
       if (chasing) {
-        const strobe = Math.floor(elapsed * 9.0) % 2 === 0;
+        const strobe = Math.floor(elapsed * 9.5) % 2 === 0;
+        const sweepAng = elapsed * 11.5;
         if (pol.sirenBlue) pol.sirenBlue.visible = strobe;
         if (pol.sirenRed) pol.sirenRed.visible = !strobe;
-        pol.sirenLight.color.setHex(strobe ? 0x1e78ff : 0xff2233);
-        pol.sirenLight.intensity = renderMode === "ps1" ? 0 : 7.5;
+        if (pol.barBlue) pol.barBlue.visible = isHD && strobe;
+        if (pol.barRed) pol.barRed.visible = isHD && !strobe;
+        pol.sirenLight.color.setHex(strobe ? 0x1878ff : 0xff1c32);
+        pol.sirenLight.intensity = isHD ? (32 + nightFactor * 28) : 0;
+        if (pol.sirenSpot) {
+          pol.sirenSpot.color.setHex(strobe ? 0x1878ff : 0xff1c32);
+          pol.sirenSpot.intensity = isHD ? (45 + nightFactor * 45) : 0;
+          pol.sirenSpot.target.position.set(Math.sin(sweepAng) * 16, -0.4, Math.cos(sweepAng) * 16);
+        }
+        if (pol.headSpot) {
+          pol.headSpot.intensity = isHD && nightFactor > 0.2 ? nightFactor * 68 : 0;
+        }
       } else {
         if (pol.sirenBlue) pol.sirenBlue.visible = false;
         if (pol.sirenRed) pol.sirenRed.visible = false;
-        pol.sirenLight.intensity = 0;
+        // Subtle parked Highway Patrol night strobe along Route 40 speed-trap!
+        const nightIdle = isHD && nightFactor > 0.35;
+        const slowStrobe = Math.floor(elapsed * 2.6 + pol.idx) % 2 === 0;
+        if (pol.barBlue) pol.barBlue.visible = nightIdle && slowStrobe;
+        if (pol.barRed) pol.barRed.visible = nightIdle && !slowStrobe;
+        pol.sirenLight.color.setHex(slowStrobe ? 0x1878ff : 0xff1c32);
+        pol.sirenLight.intensity = nightIdle ? nightFactor * 14 : 0;
+        if (pol.sirenSpot) pol.sirenSpot.intensity = 0;
+        if (pol.headSpot) pol.headSpot.intensity = nightIdle ? nightFactor * 24 : 0;
       }
 
       if (!chasing) {
@@ -894,6 +955,7 @@ export class Route66EventsSystem {
       // Police Cruiser ramming & light pursuit fire!
       if (dist < 4.5) {
         const nx = dx / dist, nz = dz / dist;
+        this.combat.audio?.playCarImpact(pol.x, pol.y, pol.z, 18);
         if (pol.target === "player" && this.combat.player.deadTimer <= 0) {
           this.combat.damagePlayer(9, pol.x, pol.z);
           pc.vx = (pc.vx || 0) + nx * 12;
@@ -910,6 +972,7 @@ export class Route66EventsSystem {
         const mgDef = { id: "mg", speed: 165, damage: 4.0, blast: 0, homing: false, gravity: 0 };
         this.combat.spawnProjectile(pol, mgDef, pol.x + nfx * 2.5, pol.y + 1.35, pol.z + nfz * 2.5, pol.yaw, pol.pitch, null, 1.0);
         this.combat.spawnFlipbook("muzzle_mg", pol.x + nfx * 2.5, pol.y + 1.35, pol.z + nfz * 2.5, 0.65, { fps: 30 });
+        this.combat.audio?.playWeaponFire("mg", pol.x, pol.y + 1.35, pol.z, false, false);
       }
     }
   }
@@ -978,6 +1041,11 @@ export class Route66EventsSystem {
     if (dp.clear_col) this.combat.disabledColliderNodes.add(dp.node_name);
 
     const isBig = !dp.ram_smash && dp.radius >= 5.5;
+    this.combat.audio?.playBuildingCollapse(dp.x, dp.y + 1.5, dp.z, isBig);
+    if (dp.kind === "ServiceStation") {
+      // Exact ROUTE66.DLL ServiceStation@0x4C80 -> play_3d_2x(SHARED[24])!
+      this.combat.audio?.playShared("gas_pump_blast", { mode: "3d_2x", x: dp.x, y: dp.y + 2.0, z: dp.z });
+    }
     if (isBig) {
       this.combat.spawnExplosion(dp.x, dp.y + 3.0, dp.z, Math.min(2.4, dp.radius * 0.2), true);
       this.combat.spawnWoodSplinters(dp.x, dp.y + 2.2, dp.z, 12, true);
@@ -1021,7 +1089,7 @@ export class Route66EventsSystem {
   // -------------------------------------------------------------------------
   // E. Per-Frame Master Update
   // -------------------------------------------------------------------------
-  update(dt, elapsed, meta, renderMode) {
+  update(dt, elapsed, meta, renderMode, nightFactor = 0) {
     // 1) Cycle 3-Frame Animated Route 66 Billboards!
     if (this.adTextures.length >= 2) {
       for (const bb of this.billboards) {
@@ -1093,6 +1161,6 @@ export class Route66EventsSystem {
     // 4) Update Giant Alien Ant, Giant Rolling Donuts & Highway Patrol Police Pursuit!
     this._updateGiantAnt(dt, elapsed, renderMode);
     this._updateRollingDonuts(dt);
-    this._updatePoliceAndSpeedTraps(dt, elapsed, meta, renderMode);
+    this._updatePoliceAndSpeedTraps(dt, elapsed, meta, renderMode, nightFactor);
   }
 }
