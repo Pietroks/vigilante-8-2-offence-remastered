@@ -1592,39 +1592,42 @@ export class ArenaCombatSystem {
     const cy = Math.max(y, gy + 0.6);
     this.audio?.playExplosion(x, cy, z, scale, isBigKill);
 
-    if (this.nextGenVfx && this.nextGenVfx.group.visible) {
+    const isHD = Boolean(this.nextGenVfx && this.nextGenVfx.group.visible);
+    if (isHD) {
+      // Pure Next-Gen 3D Volumetric Pyroclastic Explosion (Fireball + Shock Dome + Mushroom Smoke + Sparks + Embers + Shrapnel + Flickering Light!)
       this.nextGenVfx.spawnVolumetricExplosion(x, cy, z, scale, isBigKill, ringColor);
     } else {
+      // Authentic PS1 (1999) 2D Flipbook Explosion Sprites
       this.blastLight.position.set(x, cy + 3.2, z);
       this.blastLight.intensity = Math.max(this.blastLight.intensity, 22 * scale);
       this.blastLightDecay = Math.max(this.blastLightDecay, 0.48);
+
+      this.spawnFlipbook("explosion_big", x, cy + 2.8 * scale, z, scale * 0.88, {
+        vy: 1.8 * scale, grow: 0.35, fps: isBigKill ? 10 : 13, fadeOut: false,
+      });
+      this.spawnFlipbook(isBigKill ? "explosion_burst" : "fireball", x + (Math.random() - 0.5) * 1.2, cy + 1.4 * scale, z + (Math.random() - 0.5) * 1.2, scale * 0.92, {
+        vy: 1.2 * scale, fps: 17,
+      });
+      this.spawnFlipbook("sparks", x, cy + 1.5 * scale, z, scale * 1.15, { vy: 2.2, fps: 18 });
+
+      for (let i = 0; i < (isBigKill ? 3 : 2); i++) {
+        const ang = (Math.PI * 2 * i) / 3 + Math.random();
+        this.spawnFlipbook("smoke_cloud", x + Math.cos(ang) * 1.4 * scale, cy + 2.2 * scale, z + Math.sin(ang) * 1.4 * scale, scale * 0.85, {
+          vx: Math.cos(ang) * 2.2 * scale,
+          vy: (3.2 + Math.random() * 2.0) * scale,
+          vz: Math.sin(ang) * 2.2 * scale,
+          color: 0x5c4f45,
+          opacity: 0.78,
+          grow: 0.45,
+          fps: 9,
+        });
+      }
+      if (isBigKill) this.spawnWoodSplinters(x, cy + 1.0, z, 10, true);
     }
+
     this.decals?.spawnBlastCrater(x, z, Math.max(2.6, scale * 3.8), ringColor);
     this.onExplosionShock?.(x, cy, z, scale, isBigKill);
-
-    this.spawnFlipbook("explosion_big", x, cy + 2.8 * scale, z, scale * 0.88, {
-      vy: 1.8 * scale, grow: 0.35, fps: isBigKill ? 10 : 13, fadeOut: false,
-    });
-    this.spawnFlipbook(isBigKill ? "explosion_burst" : "fireball", x + (Math.random() - 0.5) * 1.2, cy + 1.4 * scale, z + (Math.random() - 0.5) * 1.2, scale * 0.92, {
-      vy: 1.2 * scale, fps: 17,
-    });
-    this.spawnFlipbook("sparks", x, cy + 1.5 * scale, z, scale * 1.15, { vy: 2.2, fps: 18 });
-
-    for (let i = 0; i < (isBigKill ? 3 : 2); i++) {
-      const ang = (Math.PI * 2 * i) / 3 + Math.random();
-      this.spawnFlipbook("smoke_cloud", x + Math.cos(ang) * 1.4 * scale, cy + 2.2 * scale, z + Math.sin(ang) * 1.4 * scale, scale * 0.85, {
-        vx: Math.cos(ang) * 2.2 * scale,
-        vy: (3.2 + Math.random() * 2.0) * scale,
-        vz: Math.sin(ang) * 2.2 * scale,
-        color: 0x5c4f45,
-        opacity: 0.78,
-        grow: 0.45,
-        fps: 9,
-      });
-    }
-
     this.spawnShockRing(x, gy + 0.35, z, scale, ringColor);
-    if (isBigKill) this.spawnWoodSplinters(x, cy + 1.0, z, 10, true);
 
     const pc = this.getPlayerCar();
     const dist = Math.hypot(pc.x - x, pc.z - z);
@@ -1752,11 +1755,17 @@ export class ArenaCombatSystem {
       return;
     }
 
+    const isHD = Boolean(this.nextGenVfx && this.nextGenVfx.group.visible);
+
     if (wep.id === "mg") {
       const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, pc.yaw, pc.pitch, this.lockedEnemy, wep);
       this.spawnProjectile("player", wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + (Math.random() - 0.5) * 0.02, aim.pitch, null, dmgMult);
-      this.spawnFlipbook("muzzle_mg", muzzle.x, muzzle.y, muzzle.z, 0.72, { fps: 34 });
-      this.nextGenVfx?.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xffd27a, 14, 20, 26);
+      if (isHD) {
+        this.nextGenVfx.spawnMuzzleFlash(muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, 0.88, 0xffe08a);
+        this.nextGenVfx.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xffd27a, 18, 22, 26, false);
+      } else {
+        this.spawnFlipbook("muzzle_mg", muzzle.x, muzzle.y, muzzle.z, 0.72, { fps: 34 });
+      }
       this.audio?.playWeaponFire("mg", muzzle.x, muzzle.y, muzzle.z, true, false);
       return;
     }
@@ -1764,8 +1773,12 @@ export class ArenaCombatSystem {
     if (wep.id === "flamer") {
       const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, pc.yaw, pc.pitch, this.lockedEnemy, wep);
       this.spawnProjectile("player", wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + (Math.random() - 0.5) * 0.09, aim.pitch, null, dmgMult);
-      this.spawnFlipbook("fireball", muzzle.x, muzzle.y, muzzle.z, 0.34, { fps: 26 });
-      this.nextGenVfx?.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xff6b1a, 24, 28, 18);
+      if (isHD) {
+        this.nextGenVfx.spawnMuzzleFlash(muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, 1.05, 0xff7b22);
+        this.nextGenVfx.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xff6b1a, 28, 30, 16, true);
+      } else {
+        this.spawnFlipbook("fireball", muzzle.x, muzzle.y, muzzle.z, 0.34, { fps: 26 });
+      }
       this.audio?.playWeaponFire("flamer", muzzle.x, muzzle.y, muzzle.z, true, false);
       this._consumePlayerSlotAmmo(slotIdx, 1);
       return;
@@ -1774,8 +1787,16 @@ export class ArenaCombatSystem {
     const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, pc.yaw, pc.pitch, this.lockedEnemy, wep);
     const homingTarget = (wep.homing && this._isTargetLockable(this.lockedEnemy)) ? this.lockedEnemy : null;
     this.spawnProjectile("player", wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, homingTarget, dmgMult, aim.vx, aim.vy, aim.vz);
-    this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, wep.id === "cannon" ? 1.15 : 0.85, { fps: 24 });
-    this.nextGenVfx?.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xff9b35, wep.id === "cannon" ? 42 : 28, 36, 16);
+    if (isHD) {
+      this.nextGenVfx.spawnMuzzleFlash(muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, wep.id === "cannon" ? 1.55 : 1.18, 0xffb347);
+      this.nextGenVfx.spawnSmokePlume(muzzle.x, muzzle.y + 0.15, muzzle.z, {
+        vx: Math.sin(aim.yaw) * 4.5, vy: 1.5, vz: Math.cos(aim.yaw) * 4.5,
+        size: 0.9, grow: 2.2, life: 0.85, opacity: 0.45, fire: 0.45, color: 0xc8b8a4,
+      });
+      this.nextGenVfx.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xff9b35, wep.id === "cannon" ? 56 : 36, 40, 14, true);
+    } else {
+      this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, wep.id === "cannon" ? 1.15 : 0.85, { fps: 24 });
+    }
     this.audio?.playWeaponFire(wep.id, muzzle.x, muzzle.y, muzzle.z, true, false);
     this.player.shake = Math.min(1.0, this.player.shake + (wep.id === "cannon" ? 0.24 : 0.15));
     this._consumePlayerSlotAmmo(slotIdx, 1);
@@ -2382,18 +2403,31 @@ export class ArenaCombatSystem {
       this.player.repairing = inStation;
     }
 
-    // Player burning smoke/fire when damaged
+    // Player burning smoke/fire when damaged (Volumetric smoke + rising embers in HD, flipbooks in PS1!)
     if (this.player.deadTimer <= 0 && (this.player.hp < 50 || this.player.burnTimer > 0)) {
+      const isHDVfx = Boolean(this.nextGenVfx && this.nextGenVfx.group.visible);
       this.player.smokeCd -= dt;
       if (this.player.smokeCd <= 0) {
-        this.player.smokeCd = 0.18;
-        this.spawnFlipbook("smoke_puff", pc.x, pc.y + 1.6, pc.z, 0.72, { vy: 2.6, color: 0x3a322c, opacity: 0.65 });
+        this.player.smokeCd = 0.16;
+        if (isHDVfx) {
+          this.nextGenVfx.spawnSmokePlume(pc.x + Math.sin(pc.yaw) * 0.9, pc.y + 1.55, pc.z + Math.cos(pc.yaw) * 0.9, {
+            vy: 3.1, size: 1.0, grow: 2.4, life: 1.15, opacity: 0.62,
+            fire: (this.player.hp < 30 || this.player.burnTimer > 0) ? 0.85 : 0.0,
+            color: 0x38322e,
+          });
+        } else {
+          this.spawnFlipbook("smoke_puff", pc.x, pc.y + 1.6, pc.z, 0.72, { vy: 2.6, color: 0x3a322c, opacity: 0.65 });
+        }
       }
       if (this.player.hp < 30 || this.player.burnTimer > 0) {
         this.player.flameCd -= dt;
         if (this.player.flameCd <= 0) {
           this.player.flameCd = 0.14;
-          this.spawnFlipbook("flame_loop", pc.x + Math.sin(pc.yaw) * 1.0, pc.y + 1.55, pc.z + Math.cos(pc.yaw) * 1.0, 0.65, { vy: 1.5, color: 0xff7b1a, fps: 18 });
+          if (isHDVfx) {
+            this.nextGenVfx.spawnEmberBurst(pc.x + Math.sin(pc.yaw) * 1.0, pc.y + 1.5, pc.z + Math.cos(pc.yaw) * 1.0, 2, 0.45);
+          } else {
+            this.spawnFlipbook("flame_loop", pc.x + Math.sin(pc.yaw) * 1.0, pc.y + 1.55, pc.z + Math.cos(pc.yaw) * 1.0, 0.65, { vy: 1.5, color: 0xff7b1a, fps: 18 });
+          }
         }
       }
     }
@@ -2872,16 +2906,29 @@ export class ArenaCombatSystem {
         Math.min(0.65, 0.25 + Math.abs(latSpeed) * 0.06)
       );
 
-      // Damaged smoke & 14-frame roaring PS1 flame column
+      // Damaged smoke & roaring fire (Volumetric smoke + rising embers in HD, PS1 flipbooks in PS1!)
+      const isHDVfx = Boolean(this.nextGenVfx && this.nextGenVfx.group.visible);
       e.smokeCd -= dt;
       if ((e.hp < 58 || e.wreckedTimer > 0) && e.smokeCd <= 0) {
         e.smokeCd = (e.hp < 28 || e.wreckedTimer > 0) ? 0.11 : 0.22;
-        this.spawnFlipbook("smoke_puff", e.x + nfx * 0.7, e.y + 1.55, e.z + nfz * 0.7, 0.78, { vy: 2.8, color: 0x38302a, opacity: 0.72 });
+        if (isHDVfx) {
+          this.nextGenVfx.spawnSmokePlume(e.x + nfx * 0.7, e.y + 1.55, e.z + nfz * 0.7, {
+            vy: 3.3, size: 1.15, grow: 2.8, life: 1.25, opacity: 0.68,
+            fire: (e.hp < 32 || e.burnTimer > 0 || e.wreckedTimer > 0) ? 0.92 : 0.0,
+            color: 0x352e29,
+          });
+        } else {
+          this.spawnFlipbook("smoke_puff", e.x + nfx * 0.7, e.y + 1.55, e.z + nfz * 0.7, 0.78, { vy: 2.8, color: 0x38302a, opacity: 0.72 });
+        }
       }
       e.flameCd -= dt;
       if ((e.hp < 32 || e.burnTimer > 0 || e.wreckedTimer > 0) && e.flameCd <= 0) {
-        e.flameCd = 0.13;
-        this.spawnFlipbook("flame_loop", e.x + nfx * 0.85, e.y + 1.65, e.z + nfz * 0.85, 0.74, { vy: 1.6, color: 0xff7b1a, fps: 18 });
+        e.flameCd = 0.14;
+        if (isHDVfx) {
+          this.nextGenVfx.spawnEmberBurst(e.x + nfx * 0.85, e.y + 1.6, e.z + nfz * 0.85, 2, 0.5);
+        } else {
+          this.spawnFlipbook("flame_loop", e.x + nfx * 0.85, e.y + 1.65, e.z + nfz * 0.85, 0.74, { vy: 1.6, color: 0xff7b1a, fps: 18 });
+        }
       }
 
       // Free-For-All Combat Firing (at its chosen target — OTHER AI OR PLAYER!)
@@ -2912,7 +2959,12 @@ export class ArenaCombatSystem {
               const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, toTgtYaw + jitter, e.pitch, jammed ? null : e.target, wep);
               const homingT = (wep.homing && !jammed) ? e.target : null;
               this.spawnProjectile(e, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + jitter, aim.pitch, homingT, dmgMult, aim.vx, aim.vy, aim.vz);
-              this.spawnFlipbook(wep.id === "mg" ? "muzzle_mg" : "muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, wep.id === "mg" ? 0.65 : 0.8);
+              if (isHDVfx) {
+                this.nextGenVfx.spawnMuzzleFlash(muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, wep.id === "mg" ? 0.75 : 1.15, wep.id === "mg" ? 0xffe08a : 0xffaa44);
+                if (wep.id !== "mg") this.nextGenVfx.flashLight(muzzle.x, muzzle.y, muzzle.z, 0xff9b35, 24, 30, 18, true);
+              } else {
+                this.spawnFlipbook(wep.id === "mg" ? "muzzle_mg" : "muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, wep.id === "mg" ? 0.65 : 0.8);
+              }
               this.audio?.playWeaponFire(wep.id, muzzle.x, muzzle.y, muzzle.z, false, false);
 
               if (pickSlot) {
@@ -3038,19 +3090,39 @@ export class ArenaCombatSystem {
       p.mesh.position.set(p.x, p.y, p.z);
       p.mesh.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
 
-      // Trail FX
+      // Trail FX (Volumetric sun-lit smoke & fiery exhaust trails in HD, PS1 flipbooks in PS1!)
+      const isHDVfx = Boolean(this.nextGenVfx && this.nextGenVfx.group.visible);
       p.trailCd -= dt;
       if (p.weapon.isFlame && p.trailCd <= 0) {
         p.trailCd = 0.045;
-        this.spawnFlipbook("fireball", p.x, p.y, p.z, 0.36, { vy: 1.5, fps: 24 });
+        if (isHDVfx) {
+          this.nextGenVfx.spawnSmokePlume(p.x, p.y, p.z, {
+            vy: 1.8, size: 0.9, grow: 1.8, life: 0.45, opacity: 0.78, fire: 1.0, color: 0xff9438,
+          });
+          this.nextGenVfx.spawnEmberBurst(p.x, p.y, p.z, 1, 0.3);
+        } else {
+          this.spawnFlipbook("fireball", p.x, p.y, p.z, 0.36, { vy: 1.5, fps: 24 });
+        }
       } else if (p.weapon.id !== "mg" && p.trailCd <= 0) {
-        p.trailCd = 0.04;
-        this.spawnFlipbook("smoke_puff", p.x, p.y, p.z, 0.42, {
-          vy: 0.6,
-          color: p.weapon.id === "homing" ? 0x8ef7f0 : 0xdccbb8,
-          opacity: 0.62,
-          fps: 20,
-        });
+        p.trailCd = 0.036;
+        if (isHDVfx) {
+          this.nextGenVfx.spawnSmokePlume(p.x, p.y, p.z, {
+            vy: 0.7,
+            size: p.weapon.id === "mortar" ? 0.95 : 0.72,
+            grow: 2.1,
+            life: 0.85,
+            opacity: 0.56,
+            fire: p.weapon.id === "cannon" ? 0.35 : 0.55,
+            color: p.weapon.id === "homing" ? 0x8ef7f0 : 0xdccbb8,
+          });
+        } else {
+          this.spawnFlipbook("smoke_puff", p.x, p.y, p.z, 0.42, {
+            vy: 0.6,
+            color: p.weapon.id === "homing" ? 0x8ef7f0 : 0xdccbb8,
+            opacity: 0.62,
+            fps: 20,
+          });
+        }
       }
 
       let hit = false;

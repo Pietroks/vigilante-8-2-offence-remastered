@@ -2053,6 +2053,7 @@ function updateArenaDriving(dt, elapsed) {
   const wallImpact = preColSpd - Math.hypot(c.vx, c.vz);
   if (wallImpact > 6.5) {
     audioEngine.playCarImpact(c.x, c.y + 1.0, c.z, wallImpact);
+    nextGenVfx.spawnSparkBurst(c.x, c.y + 0.95, c.z, Math.min(24, Math.round(wallImpact * 1.5)), 13);
   }
   for (const dn of hitDoors) {
     combatSystem.breakDoor(dn, true, false);
