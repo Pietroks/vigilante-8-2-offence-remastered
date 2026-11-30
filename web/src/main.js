@@ -38,37 +38,38 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.15, 1800);
 camera.position.set(5.4, 2.7, 6.2);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
-// Post-Processing Composer for Next-Gen Remake HD (GTAO + UnrealBloom + Volumetric God Rays/Grade + ACES Output)
+// Post-Processing Composer for Next-Gen Remake HD (Optional GTAO + UnrealBloom + Volumetric God Rays/Grade + ACES Output)
 const composer = new EffectComposer(renderer);
 const renderPass = new RenderPass(scene, camera);
 composer.addPass(renderPass);
 
 const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
-gtaoPass.blendIntensity = 0.56;
+gtaoPass.enabled = false; // Disabled by default for high FPS (enable in Ultra preset or GTAO checkbox!)
+gtaoPass.blendIntensity = 0.52;
 gtaoPass.updateGtaoMaterial({
-  radius: 1.15,
+  radius: 1.1,
   distanceExponent: 1.8,
-  thickness: 1.35,
-  scale: 1.12,
-  samples: 10,
+  thickness: 1.3,
+  scale: 1.1,
+  samples: 6,
 });
 gtaoPass.updatePdMaterial({
   lumaPhi: 10,
   depthPhi: 2,
   normalPhi: 3,
-  radius: 6,
-  rings: 2,
-  samples: 8,
+  radius: 5,
+  rings: 1,
+  samples: 4,
 });
 // Exclude sky dome, sprites, decals, volumetric cones & additive VFX from GTAO G-Buffer!
 gtaoPass.overrideVisibility = function () {
@@ -377,9 +378,6 @@ for (const [hx, hz] of [[-1.15, 1.35], [1.15, 1.35], [-1.15, -1.35], [1.15, -1.3
   hoverPodRig.add(g);
   hoverPodUniforms.push(cone);
 }
-const hoverPodLight = new THREE.PointLight(0x28e8ff, 5.2, 13);
-hoverPodLight.position.set(0, 0.2, 0);
-hoverPodRig.add(hoverPodLight);
 arenaCarRoot.add(hoverPodRig);
 
 const arenaContactShadow = createContactShadow();
@@ -389,28 +387,27 @@ arenaCarRoot.add(arenaContactShadow);
 const vehicleLightRig = createVehicleLightingRig();
 arenaCarRoot.add(vehicleLightRig.group);
 
-// Dual-Cascade Sun Shadows (Pseudo-CSM):
-//   1) Near Cascade (±36m @ 2048x2048 = 3.5cm/texel) for razor-sharp car, weapon & local shadows!
-const arenaSunLight = new THREE.DirectionalLight(0xffe7bd, 2.28);
+// Optimized Single-Cascade Sun Shadow (±88m @ 1024x1024) — 8x lighter than dual 2048x2048!
+const arenaSunLight = new THREE.DirectionalLight(0xffe7bd, 3.35);
 arenaSunLight.castShadow = true;
-arenaSunLight.shadow.mapSize.set(2048, 2048);
+arenaSunLight.shadow.mapSize.set(1024, 1024);
 arenaSunLight.shadow.camera.near = 10;
-arenaSunLight.shadow.camera.far = 320;
-const sFrustNear = 36;
+arenaSunLight.shadow.camera.far = 340;
+const sFrustNear = 88;
 arenaSunLight.shadow.camera.left = -sFrustNear;
 arenaSunLight.shadow.camera.right = sFrustNear;
 arenaSunLight.shadow.camera.top = sFrustNear;
 arenaSunLight.shadow.camera.bottom = -sFrustNear;
-arenaSunLight.shadow.bias = -0.00035;
-arenaSunLight.shadow.normalBias = 0.032;
+arenaSunLight.shadow.bias = -0.00055;
+arenaSunLight.shadow.normalBias = 0.055;
 arenaSunLight.visible = false;
 scene.add(arenaSunLight);
 scene.add(arenaSunLight.target);
 
-//   2) Far Cascade (±195m @ 2048x2048) for sweeping canyon cliff, Drive-In, Observatory & Mesa shadows!
-const arenaSunFarLight = new THREE.DirectionalLight(0xffe7bd, 1.2);
-arenaSunFarLight.castShadow = true;
-arenaSunFarLight.shadow.mapSize.set(2048, 2048);
+// Optional Far Cascade (enabled ONLY in Ultra preset!)
+const arenaSunFarLight = new THREE.DirectionalLight(0xffe7bd, 0.0);
+arenaSunFarLight.castShadow = false;
+arenaSunFarLight.shadow.mapSize.set(1024, 1024);
 arenaSunFarLight.shadow.camera.near = 10;
 arenaSunFarLight.shadow.camera.far = 620;
 const sFrustFar = 195;
@@ -418,7 +415,7 @@ arenaSunFarLight.shadow.camera.left = -sFrustFar;
 arenaSunFarLight.shadow.camera.right = sFrustFar;
 arenaSunFarLight.shadow.camera.top = sFrustFar;
 arenaSunFarLight.shadow.camera.bottom = -sFrustFar;
-arenaSunFarLight.shadow.bias = -0.00075;
+arenaSunFarLight.shadow.bias = -0.0008;
 arenaSunFarLight.shadow.normalBias = 0.12;
 arenaSunFarLight.visible = false;
 scene.add(arenaSunFarLight);
@@ -522,7 +519,8 @@ const state = {
   renderMode: "remaster", // "remaster" | "ps1"
   timeOfDay: "golden", // "golden" | "sunset" | "night" | "cycle"
   todCyclePhase: 0.0,
-  gtaoEnabled: true,
+  gtaoEnabled: false,
+  qualityPreset: "high", // "ultra" | "high" | "medium" | "low"
   turntable: true,
   spinWheels: true,
   wireframe: false,
@@ -946,16 +944,16 @@ function applyRenderMode(reloadModel = true) {
     livingWorld.setVisible(false);
   } else {
     const qp = state.qualityPreset || "high";
-    const maxPr = qp === "low" ? 1.0 : qp === "medium" ? 1.25 : 2.0;
+    const maxPr = qp === "low" ? 0.85 : qp === "medium" ? 1.0 : qp === "high" ? 1.25 : 1.75;
     const pr = Math.min(window.devicePixelRatio, maxPr);
     renderer.setPixelRatio(pr);
     renderer.shadowMap.enabled = qp !== "low";
     renderer.toneMappingExposure = state.sceneMode === "arena" ? 1.13 : 1.16;
-    gtaoPass.enabled = qp === "high" && state.gtaoEnabled;
+    gtaoPass.enabled = state.gtaoEnabled;
     bloomPass.enabled = qp !== "low";
     composer.setPixelRatio(pr);
     composer.setSize(window.innerWidth, window.innerHeight);
-    bloomPass.resolution.set(window.innerWidth, window.innerHeight);
+    bloomPass.resolution.set(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5));
     contactShadow.visible = true;
     arenaContactShadow.visible = true;
     arenaDecals.setVisible(true);
@@ -1140,11 +1138,18 @@ function applyTimeOfDay(dt = 0, elapsed = 0) {
   arenaState.activeTod = tod;
   ARIZONA_SUN_DIR.copy(tod.sunDir);
 
-  // Dual-Cascade Sun Shadows (Near 68% + Far 36%)
+  // Single-Cascade Sun Shadow by default (Ultra preset enables Far Cascade!)
+  const useFarCascade = state.qualityPreset === "ultra";
   arenaSunLight.color.setHex(tod.sunColor);
-  arenaSunLight.intensity = tod.sunIntensity * 0.68;
-  arenaSunFarLight.color.setHex(tod.sunColor);
-  arenaSunFarLight.intensity = tod.sunIntensity * 0.36;
+  arenaSunLight.intensity = tod.sunIntensity * (useFarCascade ? 0.68 : 1.02);
+  arenaSunFarLight.visible = useFarCascade;
+  arenaSunFarLight.castShadow = useFarCascade;
+  if (useFarCascade) {
+    arenaSunFarLight.color.setHex(tod.sunColor);
+    arenaSunFarLight.intensity = tod.sunIntensity * 0.36;
+  } else {
+    arenaSunFarLight.intensity = 0;
+  }
 
   arenaRimLight.color.setHex(tod.rimColor);
   arenaRimLight.intensity = tod.rimIntensity;
@@ -1239,9 +1244,10 @@ function applyArenaEnvironment() {
   rimLight.visible = false;
   underFill.visible = false;
   arenaSunLight.visible = true;
-  arenaSunLight.castShadow = !isPS1;
-  arenaSunFarLight.visible = !isPS1;
-  arenaSunFarLight.castShadow = !isPS1;
+  const qp = state.qualityPreset || "high";
+  arenaSunLight.castShadow = !isPS1 && qp !== "low";
+  arenaSunFarLight.visible = !isPS1 && qp === "ultra";
+  arenaSunFarLight.castShadow = !isPS1 && qp === "ultra";
   arenaRimLight.visible = !isPS1;
   gtaoPass.enabled = !isPS1 && state.gtaoEnabled;
 
@@ -1568,16 +1574,18 @@ function syncArenaCarTransform() {
   arenaSunLight.target.position.set(sxNear, c.y, szNear);
   arenaSunLight.target.updateMatrixWorld();
 
-  //   2) Far Cascade (±195m) snapped to 2.0m texel grid for sweeping canyon, Drive-In & Observatory shadows!
-  const sxFar = Math.round(c.x * 0.5) * 2.0;
-  const szFar = Math.round(c.z * 0.5) * 2.0;
-  arenaSunFarLight.position.set(
-    sxFar + ARIZONA_SUN_DIR.x * 240,
-    c.y + ARIZONA_SUN_DIR.y * 240,
-    szFar + ARIZONA_SUN_DIR.z * 240
-  );
-  arenaSunFarLight.target.position.set(sxFar, c.y, szFar);
-  arenaSunFarLight.target.updateMatrixWorld();
+  //   2) Optional Far Cascade (Ultra preset only — skipped in High/Medium/Low for huge GPU savings!)
+  if (arenaSunFarLight.visible) {
+    const sxFar = Math.round(c.x * 0.5) * 2.0;
+    const szFar = Math.round(c.z * 0.5) * 2.0;
+    arenaSunFarLight.position.set(
+      sxFar + ARIZONA_SUN_DIR.x * 240,
+      c.y + ARIZONA_SUN_DIR.y * 240,
+      szFar + ARIZONA_SUN_DIR.z * 240
+    );
+    arenaSunFarLight.target.position.set(sxFar, c.y, szFar);
+    arenaSunFarLight.target.updateMatrixWorld();
+  }
 
   if (arenaState.skyMesh) {
     arenaState.skyMesh.position.set(c.x, c.y, c.z);
@@ -1742,15 +1750,21 @@ function applyQualityPreset(preset, announce = false) {
   state.qualityPreset = preset;
   const chkGtao = document.getElementById("chk-gtao");
   if (chkGtao) {
-    state.gtaoEnabled = preset === "high";
+    state.gtaoEnabled = preset === "ultra";
     chkGtao.checked = state.gtaoEnabled;
   }
   document.querySelectorAll(".chip[data-qpreset]").forEach((b) => {
     b.classList.toggle("active", b.dataset.qpreset === preset);
   });
   applyRenderMode(false);
+  if (state.sceneMode === "arena") applyArenaEnvironment();
   if (announce) {
-    const names = { high: "ALTO (GTAO + SOMBRAS + BLOOM)", medium: "MÉDIO (EQUILIBRADO)", low: "DESEMPENHO (60 FPS)" };
+    const names = {
+      ultra: "ULTRA (GTAO + DUAL SHADOWS)",
+      high: "ALTO (OTIMIZADO • SOMBRAS + BLOOM)",
+      medium: "MÉDIO (1× DPR • LEVE)",
+      low: "LEVE (MÁXIMO FPS)",
+    };
     showActionPopup(`GRÁFICOS: ${names[preset] || preset.toUpperCase()}`, "#27d3c6");
   }
 }
@@ -1977,9 +1991,13 @@ function updateBattleHUD(dt) {
 
   if (p.hudDirty) renderWeaponStripUI();
 
-  // Draw real-time rotating PS1 Radar
-  const radarCanvas = document.getElementById("radar-canvas");
-  if (radarCanvas) combatSystem.drawRadar(radarCanvas);
+  // Draw rotating PS1 Radar at 20 Hz (cuts 2D Canvas CPU cost by 66% with identical smoothness!)
+  arenaState.radarAccum = (arenaState.radarAccum || 0) + dt;
+  if (arenaState.radarAccum >= 0.05) {
+    arenaState.radarAccum = 0;
+    const radarCanvas = document.getElementById("radar-canvas");
+    if (radarCanvas) combatSystem.drawRadar(radarCanvas);
+  }
 
   // Project Dynamic PS1 Target Lock-On Reticle over locked enemy!
   const retEl = document.getElementById("lock-reticle");
@@ -2280,7 +2298,6 @@ function updateArenaDriving(dt, elapsed) {
   if (hoverPodRig.visible) {
     const pulse = 0.85 + Math.sin(elapsed * 24) * 0.18 + (handbrake ? 0.45 : 0);
     for (const cone of hoverPodUniforms) cone.scale.set(1, pulse, 1);
-    hoverPodLight.intensity = 4.2 + (handbrake ? 2.5 : 0) + Math.sin(elapsed * 20) * 0.6;
   }
 
   // Desert tire dust & drift smoke trails + Persistent Tire Skidmark Decals!
@@ -2898,10 +2915,24 @@ async function boot() {
 const clock = new THREE.Clock();
 let treadPhase = 0;
 let fxPhase = 0;
+let _fpsFrames = 0;
+let _fpsAccum = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const rawDt = Math.min(clock.getDelta(), 0.05);
+  _fpsFrames++;
+  _fpsAccum += rawDt;
+  if (_fpsAccum >= 0.45) {
+    const fps = Math.round(_fpsFrames / _fpsAccum);
+    const fpsEl = document.getElementById("hud-fps");
+    if (fpsEl) {
+      fpsEl.textContent = String(fps);
+      fpsEl.style.color = fps >= 50 ? "#51ff9a" : fps >= 30 ? "#ffd166" : "#ff4757";
+    }
+    _fpsFrames = 0;
+    _fpsAccum = 0;
+  }
   let dt = rawDt;
   if (arenaState.killCamTimer > 0) {
     arenaState.killCamTimer = Math.max(0, arenaState.killCamTimer - rawDt);

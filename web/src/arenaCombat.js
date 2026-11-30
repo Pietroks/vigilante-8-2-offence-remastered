@@ -388,8 +388,9 @@ export class ArenaCombatSystem {
     this.mortarMarker.visible = false;
     this.combatGroup.add(this.mortarMarker);
 
-    // Pooled dynamic explosion point light
+    // Pooled dynamic explosion point light (only visible in PS1 mode; HD uses NextGenVfx 3-light pool!)
     this.blastLight = new THREE.PointLight(0xff8c2b, 0, 68);
+    this.blastLight.visible = false;
     this.combatGroup.add(this.blastLight);
     this.blastLightDecay = 0;
 
@@ -1319,10 +1320,6 @@ export class ArenaCombatSystem {
         crateMesh.rotation.y = item.yaw || 0;
         group.add(crateMesh);
       }
-      // Subtle emerald glow light so the rare Green 'U.S. ARMY' Special Crate stands out heroically!
-      const gl = new THREE.PointLight(0x26ff66, 2.5, 16);
-      gl.position.set(0, 1.8, 0);
-      group.add(gl);
     } else if (item.kind === "wep_pickup") {
       const def = WEAPONS_DB[item.wepId] || WEAPONS_DB.rockets;
       beaconColor = new THREE.Color(def.color).getHex();
@@ -1689,9 +1686,7 @@ export class ArenaCombatSystem {
         tlR.scale.set(0.45, 0.45, 1);
         tlL.position.set(0.72, 0.90, -2.25);
         tlR.position.set(-0.72, 0.90, -2.25);
-        const aiHeadLight = new THREE.PointLight(0xffe8be, 0, 28, 1.35);
-        aiHeadLight.position.set(0, 0.95, 5.2);
-        pivot.add(hlL, hlR, tlL, tlR, aiHeadLight);
+        pivot.add(hlL, hlR, tlL, tlR);
 
         const sp = spawns[(slot + 1) % Math.max(spawns.length, 1)] || { x: -150 + slot * 90, z: -40 + slot * 40, yaw: 0 };
         const gy = this.sampleHeight(sp.x, sp.z);
@@ -1711,7 +1706,6 @@ export class ArenaCombatSystem {
           shadow,
           aiHeadMat,
           aiTailMat,
-          aiHeadLight,
           hardpoints,
           mgMount,
           shieldNode: sh.node,
@@ -2066,6 +2060,7 @@ export class ArenaCombatSystem {
       this.nextGenVfx.spawnVolumetricExplosion(x, cy, z, scale, isBigKill, ringColor);
     } else {
       // Authentic PS1 (1999) 2D Flipbook Explosion Sprites
+      this.blastLight.visible = true;
       this.blastLight.position.set(x, cy + 3.2, z);
       this.blastLight.intensity = Math.max(this.blastLight.intensity, 22 * scale);
       this.blastLightDecay = Math.max(this.blastLightDecay, 0.48);
@@ -3648,12 +3643,10 @@ export class ArenaCombatSystem {
 
     for (const e of this.enemies) {
       e.shadow.visible = isHD;
-      if (e.aiHeadMat && e.aiTailMat && e.aiHeadLight) {
+      if (e.aiHeadMat && e.aiTailMat) {
         const hlOn = isHD && e.alive && nightFactor > 0.22;
         e.aiHeadMat.opacity = hlOn ? Math.min(0.92, nightFactor * 1.15) : 0;
         e.aiTailMat.opacity = isHD && e.alive ? (0.14 + nightFactor * 0.62) : 0;
-        const nearPlayer = hlOn && Math.hypot(e.x - pc.x, e.z - pc.z) < 95;
-        e.aiHeadLight.intensity = nearPlayer ? nightFactor * 26 : 0;
       }
       e.portalCd = Math.max(0, e.portalCd - dt);
       e.aggroTimer = Math.max(0, e.aggroTimer - dt);
@@ -4362,6 +4355,7 @@ export class ArenaCombatSystem {
     if (this.blastLightDecay > 0) {
       this.blastLightDecay = Math.max(0, this.blastLightDecay - dt);
       this.blastLight.intensity = Math.max(0, this.blastLight.intensity * Math.exp(-8.5 * dt));
+      if (this.blastLightDecay <= 0) this.blastLight.visible = false;
     }
 
     for (let i = this.beams.length - 1; i >= 0; i--) {

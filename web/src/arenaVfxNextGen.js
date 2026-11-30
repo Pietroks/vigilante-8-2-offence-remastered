@@ -12,14 +12,14 @@ import * as THREE from "three";
 //   7) Flaming Tumbling Metal Shrapnel + 3D HDR Star Muzzle Flashes
 // ---------------------------------------------------------------------------
 
-const MAX_LIGHTS = 6;
-const MAX_FIREBALLS = 24;
-const MAX_DOMES = 16;
-const MAX_SPARKS = 700;
-const MAX_EMBERS = 240;
-const MAX_SMOKE = 180;
-const MAX_SHRAPNEL = 48;
-const MAX_MUZZLES = 16;
+const MAX_LIGHTS = 3;
+const MAX_FIREBALLS = 16;
+const MAX_DOMES = 12;
+const MAX_SPARKS = 420;
+const MAX_EMBERS = 140;
+const MAX_SMOKE = 110;
+const MAX_SHRAPNEL = 32;
+const MAX_MUZZLES = 12;
 
 const _mat4 = new THREE.Matrix4();
 const _quat = new THREE.Quaternion();
@@ -538,7 +538,7 @@ export class NextGenVfxSystem {
     this.shrapMesh = new THREE.InstancedMesh(shrapGeo, shrapMat, MAX_SHRAPNEL);
     this.shrapMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.shrapMesh.frustumCulled = false;
-    this.shrapMesh.castShadow = true;
+    this.shrapMesh.castShadow = false;
     this.group.add(this.shrapMesh);
 
     this.shrapnels = Array.from({ length: MAX_SHRAPNEL }, () => ({

@@ -937,12 +937,7 @@ export function createVehicleLightingRig() {
   const spotL = makeHeadSpot(1);
   const spotR = makeHeadSpot(-1);
 
-  // Subtle close-range bumper bounce light so the road immediately in front of the hood catches warm sheen
-  const hoodFill = new THREE.PointLight(0xffe6b8, 0, 16, 1.5);
-  hoodFill.position.set(0, 0.72, 3.8);
-  group.add(hoodFill);
-
-  // Tight crisp headlamp bulb lens glows (NO floating solid cones!)
+  // Tight crisp headlamp bulb lens glows (NO floating solid cones, zero redundant PointLights!)
   const headMat = new THREE.SpriteMaterial({
     map: glowTex,
     color: 0xfff5dc,
@@ -959,7 +954,7 @@ export function createVehicleLightingRig() {
   headR.position.set(-0.76, 0.92, 2.12);
   group.add(headL, headR);
 
-  // Crisp red taillight lenses + subtle road-facing brake reflection behind the car (won't flood tires!)
+  // Crisp red taillight lenses (HDR brightness blooms on braking at 0 fragment light cost!)
   const tailMat = new THREE.SpriteMaterial({
     map: glowTex,
     color: 0xff2828,
@@ -976,10 +971,6 @@ export function createVehicleLightingRig() {
   tailR.position.set(-0.72, 0.90, -2.14);
   group.add(tailL, tailR);
 
-  const brakeLight = new THREE.PointLight(0xff2626, 0, 11, 1.75);
-  brakeLight.position.set(0, 0.52, -3.25);
-  group.add(brakeLight);
-
   const fitToBounds = (box) => {
     if (!box || box.isEmpty()) return;
     const sz = box.getSize(new THREE.Vector3());
@@ -992,79 +983,45 @@ export function createVehicleLightingRig() {
     spotL.target.position.set(xOff * 1.45, -0.35, zFront + 28);
     spotR.position.set(-xOff, yOff + 0.06, zFront);
     spotR.target.position.set(-xOff * 1.45, -0.35, zFront + 28);
-    hoodFill.position.set(0, Math.max(0.55, yOff - 0.15), zFront + 1.85);
 
     headL.position.set(xOff, yOff, zFront + 0.06);
     headR.position.set(-xOff, yOff, zFront + 0.06);
     tailL.position.set(xOff * 0.92, yOff, zBack - 0.06);
     tailR.position.set(-xOff * 0.92, yOff, zBack - 0.06);
-    brakeLight.position.set(0, Math.max(0.42, yOff * 0.58), zBack - 1.25);
   };
 
   const update = (headlightAmt, braking, isPS1) => {
     group.visible = !isPS1;
     if (isPS1) return;
     const h = Math.max(0, Math.min(1, headlightAmt));
-    const beamInt = h * 92.0;
+    const beamInt = h * 98.0;
     spotL.intensity = beamInt;
     spotR.intensity = beamInt;
     spotL.visible = h > 0.04;
     spotR.visible = h > 0.04;
-    hoodFill.intensity = h * 7.5;
-    hoodFill.visible = h > 0.04;
 
     headMat.opacity = h * 0.88;
     headL.visible = h > 0.05;
     headR.visible = h > 0.05;
 
-    const tailOp = braking ? 0.92 : 0.14 + h * 0.44;
-    const tailSc = braking ? 0.68 : 0.42 + h * 0.12;
+    const tailOp = braking ? 0.96 : 0.16 + h * 0.48;
+    const tailSc = braking ? 0.78 : 0.44 + h * 0.12;
     tailMat.opacity = tailOp;
     tailL.scale.set(tailSc, tailSc, 1);
     tailR.scale.set(tailSc, tailSc, 1);
-    brakeLight.intensity = braking ? (4.8 + h * 2.8) : h * 1.1;
   };
 
   return { group, fitToBounds, update };
 }
 
 /**
- * 66 Drive-In Projector Dusty Volumetric Light Cone + Route 66 Landmark Night Accent Lights!
+ * Lightweight Atmosphere Rig (Landmarks glow via emissive neon & volumetric beams at 0 PointLight shader cost!)
  */
-export function createArenaAtmosphereRig(meta) {
+export function createArenaAtmosphereRig(_meta) {
   const group = new THREE.Group();
   group.name = "arena_nextgen_atmosphere";
-
-  const accentLights = [];
-  const lm = meta?.landmarks || {};
-  const addAccent = (x, y, z, color, maxInt, dist) => {
-    const l = new THREE.PointLight(color, 0, dist, 1.3);
-    l.position.set(x, y, z);
-    group.add(l);
-    accentLights.push({ light: l, maxInt });
-  };
-
-  if (lm.ServiceStation) {
-    addAccent(lm.ServiceStation.x, lm.ServiceStation.y + 6.5, lm.ServiceStation.z, 0xffaa44, 78, 56);
-  }
-  if (lm.DonutShop) {
-    addAccent(lm.DonutShop.x, lm.DonutShop.y + 9.0, lm.DonutShop.z, 0xff66cc, 68, 52);
-  }
-  if (lm.Theatre) {
-    addAccent(lm.Theatre.x, lm.Theatre.y + 11.0, lm.Theatre.z + 8.0, 0x99d6ff, 96, 74);
-  }
-  if (lm.Observatory) {
-    addAccent(lm.Observatory.x, lm.Observatory.y + 10.5, lm.Observatory.z, 0x48e5ff, 72, 60);
-  }
-
-  const update = (elapsed, nightFactor, _projectorAlive, isPS1) => {
+  const update = (_elapsed, _nightFactor, _projectorAlive, isPS1) => {
     group.visible = !isPS1;
-    if (isPS1) return;
-    const glowAmt = Math.max(0.0, Math.min(1.0, nightFactor * 1.15));
-    for (const a of accentLights) {
-      a.light.intensity = a.maxInt * glowAmt;
-    }
   };
-
   return { group, update };
 }

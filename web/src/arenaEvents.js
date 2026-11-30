@@ -264,10 +264,6 @@ export class Route66EventsSystem {
     clone.scale.setScalar(1.25);
     root.add(clone);
 
-    const glowLight = new THREE.PointLight(0x39ff66, 3.8, 28);
-    glowLight.position.set(0, 5.5, 4.0);
-    root.add(glowLight);
-
     const shadow = this.combat.createContactShadow();
     shadow.scale.set(11.0, 14.0, 1);
     shadow.position.y = 0.14;
@@ -664,24 +660,7 @@ export class Route66EventsSystem {
     root.add(intactScn);
     if (dmgScn) root.add(dmgScn);
 
-    // Next-Gen Sweeping Red/Blue Police Siren Lights + Real Pursuit Headlights illuminating Route 40!
-    const sirenLight = new THREE.PointLight(0x1e78ff, 0, 54, 1.25);
-    sirenLight.position.set(0, 2.55, 0);
-    root.add(sirenLight);
-
-    const sirenSpot = new THREE.SpotLight(0xff1e38, 0, 58, Math.PI * 0.34, 0.72, 1.2);
-    sirenSpot.position.set(0, 2.55, 0);
-    sirenSpot.target.position.set(0, 0.2, 16);
-    root.add(sirenSpot);
-    root.add(sirenSpot.target);
-
-    const headSpot = new THREE.SpotLight(0xfff0d2, 0, 68, Math.PI * 0.26, 0.62, 1.25);
-    headSpot.position.set(0, 0.95, 2.15);
-    headSpot.target.position.set(0, -0.2, 24);
-    root.add(headSpot);
-    root.add(headSpot.target);
-
-    // Roof lightbar glowing red & blue HDR domes
+    // Roof lightbar glowing red & blue HDR domes (dynamic pursuit strobe uses pooled NextGenVfx light!)
     const barRedMat = new THREE.MeshBasicMaterial({ color: 0xff2238 });
     const barBlueMat = new THREE.MeshBasicMaterial({ color: 0x2288ff });
     const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.28), barRedMat);
@@ -714,9 +693,6 @@ export class Route66EventsSystem {
       frontWheelNodes,
       sirenBlue,
       sirenRed,
-      sirenLight,
-      sirenSpot,
-      headSpot,
       barRed,
       barBlue,
       shadow,
@@ -783,9 +759,6 @@ export class Route66EventsSystem {
       pol.state = "destroyed";
       pol.respawnTimer = 32.0;
       pol.root.visible = false;
-      pol.sirenLight.intensity = 0;
-      if (pol.sirenSpot) pol.sirenSpot.intensity = 0;
-      if (pol.headSpot) pol.headSpot.intensity = 0;
       this.combat.spawnExplosion(pol.x, pol.y + 1.2, pol.z, 1.85, true, 0x38a3ff);
       this.combat.spawnSalvageBurst(pol.x, pol.y + 1.4, pol.z, 2);
       if (attacker === "player") {
@@ -853,23 +826,15 @@ export class Route66EventsSystem {
 
       const chasing = pol.state === "chasing";
       const isHD = renderMode !== "ps1";
-      // Alternating RED & BLUE sweeping roof siren beams + pursuit headlights lighting Route 40!
+      // Alternating RED & BLUE roof siren domes + pooled dynamic flash when chasing near player!
       if (chasing) {
         const strobe = Math.floor(elapsed * 9.5) % 2 === 0;
-        const sweepAng = elapsed * 11.5;
         if (pol.sirenBlue) pol.sirenBlue.visible = strobe;
         if (pol.sirenRed) pol.sirenRed.visible = !strobe;
         if (pol.barBlue) pol.barBlue.visible = isHD && strobe;
         if (pol.barRed) pol.barRed.visible = isHD && !strobe;
-        pol.sirenLight.color.setHex(strobe ? 0x1878ff : 0xff1c32);
-        pol.sirenLight.intensity = isHD ? (32 + nightFactor * 28) : 0;
-        if (pol.sirenSpot) {
-          pol.sirenSpot.color.setHex(strobe ? 0x1878ff : 0xff1c32);
-          pol.sirenSpot.intensity = isHD ? (45 + nightFactor * 45) : 0;
-          pol.sirenSpot.target.position.set(Math.sin(sweepAng) * 16, -0.4, Math.cos(sweepAng) * 16);
-        }
-        if (pol.headSpot) {
-          pol.headSpot.intensity = isHD && nightFactor > 0.2 ? nightFactor * 68 : 0;
+        if (isHD && Math.hypot(pol.x - pc.x, pol.z - pc.z) < 85 && Math.random() < dt * 8.0) {
+          this.combat.nextGenVfx?.flashLight(pol.x, pol.y + 2.6, pol.z, strobe ? 0x1878ff : 0xff1c32, 22 + nightFactor * 24, 38, 12, false);
         }
       } else {
         if (pol.sirenBlue) pol.sirenBlue.visible = false;
@@ -879,10 +844,6 @@ export class Route66EventsSystem {
         const slowStrobe = Math.floor(elapsed * 2.6 + pol.idx) % 2 === 0;
         if (pol.barBlue) pol.barBlue.visible = nightIdle && slowStrobe;
         if (pol.barRed) pol.barRed.visible = nightIdle && !slowStrobe;
-        pol.sirenLight.color.setHex(slowStrobe ? 0x1878ff : 0xff1c32);
-        pol.sirenLight.intensity = nightIdle ? nightFactor * 14 : 0;
-        if (pol.sirenSpot) pol.sirenSpot.intensity = 0;
-        if (pol.headSpot) pol.headSpot.intensity = nightIdle ? nightFactor * 24 : 0;
       }
 
       if (!chasing) {

@@ -17,6 +17,7 @@
 - [x] **Fase A — Pacote de Correções Críticas vs PS1 Original (A1–A7)** — *concluída e verificada em navegador + `npm run build`!*
 - [x] **Fase B (B1–B5 + B6 OST Completo 16 Faixas CD-DA)** — *concluída e verificada em navegador (`0` erros) + `npm run build`!*
 - [x] **Fase C — Pilares Next-Gen Restantes (Pilares 1, 2 e 6)** — *suspensão independente nas 4/6 rodas, dano progressivo + peças voando, kill-cam slow-mo, hit-markers/dano flutuante, presets gráficos e seletor das 16 faixas CD-DA concluídos e verificados!*
+- [x] **Otimização de Performance GPU/CPU (Pacote 1)** — *redução de ~40 para ≤6 luzes dinâmicas, sombra única `1024²` otimizada, GTAO opcional (off por padrão), Bloom meia-resolução, `MeshStandardMaterial` nos marcos, Radar 20 Hz e contador de FPS ao vivo!*
 
 ---
 
@@ -117,7 +118,25 @@ Recursos autênticos de *Vigilante 8: 2nd Offense* extraídos de `SLUS_008.68`, 
 ### Verificação Final da Fase C + 16 Faixas OST
 - **Build de produção (`npm run build`):** `✓ built in 6.26s`, `0` erros.
 - **Verificação ao vivo (`http://127.0.0.1:5173/?veh=13&mode=arena` — `#13 Grubb Dual Loader` 6 rodas):**
-  - `0` erros de console/WebGL/HTTP; todas as `16` faixas CD-DA carregadas em `#sel-ost-track`; `#chk-killcam`, `#chk-hitmarkers` e `#quality-preset-row` (`Alto / Médio / Desempenho`) ativos; suspensão 6 rodas e dano visual progressivo validados em combate ao vivo (`ARMOR 146`, `SCORE 55`).
+  - `0` erros de console/WebGL/HTTP; todas as `16` faixas CD-DA carregadas em `#sel-ost-track`; `#chk-killcam`, `#chk-hitmarkers` e `#quality-preset-row` ativos; suspensão 6 rodas e dano visual progressivo validados em combate ao vivo (`ARMOR 146`, `SCORE 55`).
+
+---
+
+## ✅ Otimização de Performance GPU/CPU — Pacote 1 (CONCLUÍDO)
+
+- [x] **Corte de ~40 luzes permanentes → máximo 6 luzes reais na cena:**
+  - `arenaVfxNextGen.js`: pool de explosões enxugado de `6 → 3` `PointLight`s e orçamento de partículas balanceado (`420` faíscas, `140` brasas, `110` fumaças, `32` estilhaços sem `castShadow`).
+  - `arenaEvents.js`: removidas as `9` luzes permanentes das 3 viaturas policiais + `1` luz da Formiga Gigante — viaturas em perseguição próxima usam o pool `nextGenVfx.flashLight()` sob demanda (custo zero de shader quando ociosas).
+  - `arenaCombat.js`: removidos `3` `PointLight`s das caixas verdes e `4` `aiHeadLight`s das IAs (substituídos pelos sprites/halos emissivos) e `blastLight.visible = false` no modo HD.
+  - `arenaGraphics.js` & `arenaLivingWorld.js` & `main.js`: removidos `hoodFill`, `brakeLight`, `4` luzes de marcos noturnos, `chamberLight`, `2× canopyLight`, `cinemaSpot` e `hoverPodLight` (mantidos os 2 `SpotLight`s reais dos faróis IES do jogador à noite e emissivos/feixes volumétricos nos marcos).
+- [x] **Eliminação de 2+ passagens inteiras da cena por frame:**
+  - **GTAO desligado por padrão** (`gtaoEnabled: false`, ativado no preset **Ultra** ou manualmente em `#chk-gtao`, e otimizado para `6` samples + `4` PD samples).
+  - **Sombras 8× mais leves:** cascata única `1024×1024` (`±88m`, `PCFShadowMap`) no padrão **Alto** (`arenaSunFarLight` desligado fora do **Ultra**), e `castShadow = false` nos **624 arbustos, pedregulhos e cactos** instanciados em `arenaLivingWorld.js`.
+- [x] **Fill-rate, Shaders & CPU:**
+  - `dpr` padrão travado em `<= 1.25`, `antialias: false` no backbuffer (usado via `EffectComposer`), `UnrealBloomPass` em **meia-resolução (`0.5×`)**.
+  - Trocados `9` `MeshPhysicalMaterial` de marcos em `arenaLivingWorld.js` por `MeshStandardMaterial`.
+  - Radar 2D (`drawRadar`) reduzido de 60 Hz → **20 Hz** + contador de **FPS ao vivo (`#hud-fps`)** + 4 presets (**Ultra / Alto / Médio / Leve**) no menu da arena.
+- [ ] **Pacote 2 (Opcional Futuro — Tamanho de Download & VRAM):** recomprimir texturas PNG 4× dentro dos GLBs HD (`props_hd.glb` 22 MB, `terrain_hd.glb` 14 MB, `roads_hd.glb` 6 MB, carros) para WebP/JPEG otimizado (~75% menores).
 
 ---
 

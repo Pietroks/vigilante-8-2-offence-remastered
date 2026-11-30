@@ -415,7 +415,7 @@ export class ArenaLivingWorldSystem {
   }
 
   _makeGlassMat(tintHex = 0x2a455e, opacity = 0.52) {
-    const mat = new THREE.MeshPhysicalMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       color: tintHex,
       roughness: 0.04,
       metalness: 0.18,
@@ -475,7 +475,7 @@ export class ArenaLivingWorldSystem {
     const wrap = new THREE.Group();
     wrap.name = "hp_observatory_upgrade";
 
-    const domeSteelMat = new THREE.MeshPhysicalMaterial({
+    const domeSteelMat = new THREE.MeshStandardMaterial({
       color: 0xd0d8e2,
       metalness: 0.82,
       roughness: 0.28,
@@ -489,7 +489,7 @@ export class ArenaLivingWorldSystem {
       roughness: 0.72,
       side: THREE.DoubleSide,
     });
-    const brassMat = new THREE.MeshPhysicalMaterial({
+    const brassMat = new THREE.MeshStandardMaterial({
       color: 0xd4a448,
       metalness: 0.88,
       roughness: 0.24,
@@ -548,7 +548,7 @@ export class ArenaLivingWorldSystem {
     }
 
     // TWO Mechanical Curved Sliding Shutter Doors (pivot smoothly apart around Y!)
-    const shutterMat = new THREE.MeshPhysicalMaterial({
+    const shutterMat = new THREE.MeshStandardMaterial({
       color: 0xaab6c6,
       metalness: 0.85,
       roughness: 0.24,
@@ -590,11 +590,6 @@ export class ArenaLivingWorldSystem {
     cannonPivot.add(muzzleRing);
     cannonPivot.rotation.x = -0.58; // Resting elevation inside dome
     domeGroup.add(cannonPivot);
-
-    // Internal cyan/emerald launch chamber PointLight (flares dramatically as dome opens!)
-    const chamberLight = new THREE.PointLight(0x38e8ff, 0, 48, 1.25);
-    chamberLight.position.set(0, 5.2, 2.4);
-    domeGroup.add(chamberLight);
 
     // Dual flashing rooftop warning beacons flanking the slit
     const beaconMat = this._makeNeonMat(0xff9911, 0.35, 2.2);
@@ -666,7 +661,6 @@ export class ArenaLivingWorldSystem {
       shutterL,
       shutterR,
       cannonPivot,
-      chamberLight,
       beaconMat,
       radarPivot,
       openAmt: 0.0,    // 0 = sealed, 1 = wide open!
@@ -689,14 +683,14 @@ export class ArenaLivingWorldSystem {
   // -------------------------------------------------------------------------
   _buildServiceStationsHighPoly(propsScene) {
     const stationNames = ["obj_ServiceStation_42", "obj_ServiceStation_44"];
-    const redEnamelMat = new THREE.MeshPhysicalMaterial({
+    const redEnamelMat = new THREE.MeshStandardMaterial({
       color: 0xcc2020,
       metalness: 0.35,
       roughness: 0.22,
       clearcoat: 0.92,
       clearcoatRoughness: 0.08,
     });
-    const chromeMat = new THREE.MeshPhysicalMaterial({
+    const chromeMat = new THREE.MeshStandardMaterial({
       color: 0xe6edf5,
       metalness: 0.92,
       roughness: 0.14,
@@ -793,10 +787,6 @@ export class ArenaLivingWorldSystem {
         lamp.position.set(lx, 1.54, -10.8);
         wrap.add(lamp);
       }
-      const canopyLight = new THREE.PointLight(0xffcf88, 0, 36, 1.35);
-      canopyLight.position.set(6.0, 1.35, -10.5);
-      wrap.add(canopyLight);
-      this.stationLights.push({ light: canopyLight, maxInt: 46, parentNode: stNode });
 
       // Wind-fluttering retro triangular pennant string hanging neatly along canopy front edge!
       const penColors = [0xff4757, 0xffd32a, 0x2ed573, 0x38a3ff, 0xff8c2b];
@@ -973,7 +963,7 @@ export class ArenaLivingWorldSystem {
     const dinerInteriorMat = this._makeInteriorMat("diner");
     const pinkNeon = this._makeNeonMat(0xff42a6, 0.65, 2.6);
     const cyanNeon = this._makeNeonMat(0x28f2e8, 0.55, 2.4);
-    const chromeMat = new THREE.MeshPhysicalMaterial({ color: 0xe6eef5, metalness: 0.9, roughness: 0.16, clearcoat: 0.8 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6eef5, metalness: 0.9, roughness: 0.16, clearcoat: 0.8 });
     const signTex = createNeonSignTexture("SUPER DONUTS", "OPEN 24 HOURS • ROUTE 66", "#22081c", "#ff42a6", "#fff2fa", "#28f2e8");
     const signMat = new THREE.MeshStandardMaterial({
       map: signTex,
@@ -986,7 +976,7 @@ export class ArenaLivingWorldSystem {
 
     // Glazed High-Poly Donut Materials
     const doughMat = new THREE.MeshStandardMaterial({ color: 0xd99b4e, roughness: 0.68, metalness: 0.04 });
-    const glazeMat = new THREE.MeshPhysicalMaterial({
+    const glazeMat = new THREE.MeshStandardMaterial({
       color: 0xff5fa2,
       roughness: 0.14,
       metalness: 0.04,
@@ -1109,7 +1099,7 @@ export class ArenaLivingWorldSystem {
     const tWrap = new THREE.Group();
     tWrap.name = "hp_drivein_upgrade";
 
-    const artDecoMetal = new THREE.MeshPhysicalMaterial({
+    const artDecoMetal = new THREE.MeshStandardMaterial({
       color: 0x2a3140,
       metalness: 0.72,
       roughness: 0.34,
@@ -1234,13 +1224,6 @@ export class ArenaLivingWorldSystem {
       const motes = new THREE.Points(moteGeo, moteMat);
       projGroup.add(motes);
 
-      // Real Flickering Cinema SpotLight illuminating the 66 Drive-In screen & lot!
-      const cinemaSpot = new THREE.SpotLight(0xdff2ff, 0, beamLen + 26, Math.PI * 0.22, 0.65, 1.0);
-      cinemaSpot.position.set(0, 0, 0);
-      cinemaSpot.target.position.set(0, 0, beamLen);
-      projGroup.add(cinemaSpot);
-      projGroup.add(cinemaSpot.target);
-
       this.group.add(projGroup);
       this.driveIn = {
         theatreNode,
@@ -1252,7 +1235,6 @@ export class ArenaLivingWorldSystem {
         moteMat,
         mSeeds,
         beamLen,
-        cinemaSpot,
       };
     }
   }
@@ -1372,7 +1354,7 @@ export class ArenaLivingWorldSystem {
     bushMat.customProgramCacheKey = () => "v8_desert_bush_wind_v1";
 
     const bushMesh = new THREE.InstancedMesh(bushGeo, bushMat, bushCount);
-    bushMesh.castShadow = true;
+    bushMesh.castShadow = false;
     bushMesh.receiveShadow = true;
     const bushPalette = [0xa8a06a, 0x8f8c58, 0xb89b66, 0x7c804d, 0xa28858];
     let placed = 0;
@@ -1404,7 +1386,7 @@ export class ArenaLivingWorldSystem {
       metalness: 0.04,
     });
     const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
-    rockMesh.castShadow = true;
+    rockMesh.castShadow = false;
     rockMesh.receiveShadow = true;
     const rockPalette = [0x9e6c4a, 0x8c563a, 0xb0825b, 0x7a4e36, 0xa87452];
     let rPlaced = 0;
@@ -1436,7 +1418,7 @@ export class ArenaLivingWorldSystem {
       metalness: 0.04,
     });
     const cacMesh = new THREE.InstancedMesh(cacGeo, cacMat, cacCount);
-    cacMesh.castShadow = true;
+    cacMesh.castShadow = false;
     cacMesh.receiveShadow = true;
     const cacPalette = [0x4c6e3b, 0x567a40, 0x446334, 0x5d7d44];
     let cPlaced = 0;
@@ -1539,7 +1521,10 @@ export class ArenaLivingWorldSystem {
       const isMovingOrOpen = obs.openAmt > 0.03;
       const strobe = 0.5 + 0.5 * Math.sin(elapsed * 12.0);
       obs.beaconMat.emissiveIntensity = isMovingOrOpen ? 1.2 + strobe * 2.8 : 0.3 + glowAmt * 1.2;
-      obs.chamberLight.intensity = isMovingOrOpen && obs.obsNode.visible ? s * (42 + strobe * 16) : 0;
+      if (isMovingOrOpen && obs.obsNode.visible && Math.random() < dt * 6.0) {
+        obs.domeGroup.getWorldPosition(_tmpV);
+        this.combat.nextGenVfx?.flashLight(_tmpV.x, _tmpV.y + 5.2, _tmpV.z, 0x38e8ff, s * 36, 42, 10, false);
+      }
 
       if (obs.openAmt > 0.25 && obs.openHold > 4.2 && obs.obsNode.visible) {
         obs.smokeCd -= dt;
@@ -1566,7 +1551,6 @@ export class ArenaLivingWorldSystem {
         di.outerMat.uniforms.uOpacity.value = 0.16 * beamScale;
         di.innerMat.uniforms.uOpacity.value = 0.14 * beamScale;
         di.moteMat.opacity = (0.14 + glowAmt * 0.42) * flicker;
-        di.cinemaSpot.intensity = (24 + glowAmt * 135) * flicker;
 
         // Drift illuminated cinema dust motes gently across the projector shaft
         const pos = di.moteGeo.attributes.position.array;
@@ -1581,8 +1565,6 @@ export class ArenaLivingWorldSystem {
           pos[i * 3 + 2] = t * di.beamLen;
         }
         di.moteGeo.attributes.position.needsUpdate = true;
-      } else {
-        di.cinemaSpot.intensity = 0;
       }
     }
 

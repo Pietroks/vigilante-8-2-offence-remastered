@@ -68,6 +68,8 @@
         <div class="tstat-sep"></div>
         <div class="tstat salvage-stat"><span>SALVAGE</span><strong id="hud-salvage">0</strong></div>
         <div class="tstat-sep"></div>
+        <div class="tstat"><span>FPS</span><strong id="hud-fps">60</strong></div>
+        <div class="tstat-sep"></div>
         <button id="btn-quest-toggle" class="quest-pill-btn" title="Alternar entre Free-For-All e Modo Quest (Meteor Crater)">
           ★ QUEST
         </button>
@@ -190,8 +192,8 @@
         </div>
         <div class="toggles" style="margin-top: 10px">
           <label class="toggle-item">
-            <input type="checkbox" id="chk-gtao" checked />
-            <span>GTAO (Oclusão Ambiental)</span>
+            <input type="checkbox" id="chk-gtao" />
+            <span>GTAO (Oclusão Ambiental • Pesado)</span>
           </label>
           <label class="toggle-item">
             <input type="checkbox" id="chk-killcam" checked />
@@ -205,9 +207,10 @@
 
         <div class="section-title" style="margin-top: 12px">QUALIDADE GRÁFICA</div>
         <div class="preset-row" id="quality-preset-row">
+          <button class="chip" data-qpreset="ultra">Ultra</button>
           <button class="chip active" data-qpreset="high">Alto</button>
           <button class="chip" data-qpreset="medium">Médio</button>
-          <button class="chip" data-qpreset="low">Desempenho</button>
+          <button class="chip" data-qpreset="low">Leve</button>
         </div>
 
         <div class="section-title" style="margin-top: 12px">TRILHA SONORA PS1 (16 FAIXAS CD-DA)</div>
