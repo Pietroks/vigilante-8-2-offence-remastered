@@ -777,6 +777,200 @@ body.arena-menu-open .battle-hud {
   color: #ffd32a;
 }
 
+.pu-badge.hover {
+  background: rgba(56, 226, 255, 0.22);
+  border: 1px solid #38e2ff;
+  color: #7df2ff;
+  box-shadow: 0 0 10px rgba(56, 226, 255, 0.35);
+}
+
+.quest-pill-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 196, 61, 0.45);
+  background: rgba(255, 170, 34, 0.14);
+  color: #ffd369;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 99px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: all 0.18s ease;
+}
+
+.quest-pill-btn:hover {
+  background: rgba(255, 170, 34, 0.28);
+  color: #fff2c2;
+}
+
+.quest-pill-btn.active {
+  background: linear-gradient(135deg, #ff9f1a, #ff5e2b);
+  border-color: #ffe08a;
+  color: #160c02;
+  box-shadow: 0 0 12px rgba(255, 159, 26, 0.55);
+}
+
+.quest-card {
+  position: fixed;
+  top: 72px;
+  left: 16px;
+  z-index: 25;
+  width: 248px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(11, 15, 22, 0.84);
+  border: 1px solid rgba(255, 180, 50, 0.48);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  font-size: 11px;
+  color: #e6eef8;
+}
+
+.quest-card.hidden {
+  display: none;
+}
+
+.quest-card-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(255, 196, 61, 0.24);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffd369;
+}
+
+.quest-obj {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  color: #c8d6e5;
+}
+
+.quest-obj b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.quest-obj.done {
+  color: #51ff9a;
+}
+
+.quest-obj.done b {
+  color: #51ff9a;
+}
+
+.quest-obj.warn b {
+  color: #ff6b6b;
+}
+
+.ost-select {
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 18, 26, 0.92);
+  color: #e6eef8;
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+
+.ost-select:focus {
+  border-color: #ff8c2b;
+}
+
+.damage-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 28;
+  overflow: hidden;
+}
+
+.dmg-num {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  color: #ffe066;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 10px rgba(255, 140, 43, 0.55);
+  will-change: transform, opacity;
+  animation: dmgFloat 0.78s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+}
+
+.dmg-num.whammy {
+  font-size: 20px;
+  color: #ff6b35;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 14px rgba(255, 71, 87, 0.85);
+}
+
+@keyframes dmgFloat {
+  0%   { opacity: 1; transform: translate(-50%, -50%) scale(1.22); }
+  25%  { opacity: 1; transform: translate(-50%, -88%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -185%) scale(0.86); }
+}
+
+.hit-marker-x {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  pointer-events: none;
+  z-index: 29;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.14s ease-out, transform 0.14s ease-out;
+}
+
+.hit-marker-x::before,
+.hit-marker-x::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 2.5px;
+  margin-left: -10px;
+  margin-top: -1.25px;
+  background: #ffea7a;
+  box-shadow: 0 0 8px rgba(255, 140, 43, 0.9);
+  border-radius: 2px;
+}
+
+.hit-marker-x::before { transform: rotate(45deg); }
+.hit-marker-x::after  { transform: rotate(-45deg); }
+
+.hit-marker-x.flash {
+  opacity: 0.95;
+  transform: scale(1.12);
+}
+
+.killcam-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 24;
+  opacity: 0;
+  background: radial-gradient(circle at center, rgba(255, 140, 43, 0.0) 48%, rgba(255, 65, 35, 0.34) 100%);
+  transition: opacity 0.18s ease-out;
+}
+
+.killcam-vignette.active {
+  opacity: 1;
+}
+
 .combo-hint {
   margin-left: auto;
   font-size: 10px;

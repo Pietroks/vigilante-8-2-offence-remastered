@@ -633,9 +633,22 @@ def main() -> None:
     # 5. Authentic Redbook CD-DA Soundtrack Tracks! (skip re-encoding if already mastered!)
     print("5) Mastering Redbook CD-DA Soundtrack Tracks (Meteor Crater, Route 66 Alt, Garage Theme) ...")
     tracks_to_export = [
-        {"track": 2,  "id": "route66_main",   "title": "Boogie Fever (Meteor Crater)", "role": "arena",  "level": 0.44},
-        {"track": 3,  "id": "route66_alt",    "title": "Return to Houston",            "role": "arena",  "level": 0.44},
-        {"track": 17, "id": "garage_theme",   "title": "V8: 2nd Offense Garage Groove","role": "garage", "level": 0.38},
+        {"track": 2,  "id": "route66_main",     "title": "02 • Boogie Fever (Meteor Crater)",  "role": "arena",  "level": 0.44},
+        {"track": 3,  "id": "route66_alt",      "title": "03 • Return to Houston",             "role": "arena",  "level": 0.44},
+        {"track": 4,  "id": "bayou_funk",       "title": "04 • Louisiana Bayou Funk",          "role": "arena",  "level": 0.44},
+        {"track": 5,  "id": "harbor_groove",    "title": "05 • California Harbor Groove",      "role": "arena",  "level": 0.44},
+        {"track": 6,  "id": "launch_pad",       "title": "06 • Florida Launch Pad",            "role": "arena",  "level": 0.44},
+        {"track": 7,  "id": "nuclear_plant",    "title": "07 • Minnesota Nuclear Plant",       "role": "arena",  "level": 0.44},
+        {"track": 8,  "id": "alaska_pipeline",  "title": "08 • Alaska Pipeline Blues",         "role": "arena",  "level": 0.44},
+        {"track": 9,  "id": "utah_ski_rush",    "title": "09 • Utah Winter Ski Rush",          "role": "arena",  "level": 0.44},
+        {"track": 10, "id": "steel_mill",       "title": "10 • Pennsylvania Steel Mill",       "role": "arena",  "level": 0.44},
+        {"track": 11, "id": "mojave_chase",     "title": "11 • Mojave Highway Chase",          "role": "arena",  "level": 0.44},
+        {"track": 12, "id": "coyote_ambush",    "title": "12 • Coyote Ambush Funk",            "role": "arena",  "level": 0.44},
+        {"track": 13, "id": "omar_overdrive",   "title": "13 • OMAR Overdrive",                "role": "arena",  "level": 0.44},
+        {"track": 14, "id": "vigilante_strut",  "title": "14 • Vigilante Strut",               "role": "arena",  "level": 0.44},
+        {"track": 15, "id": "disco_inferno",    "title": "15 • 70s Disco Inferno",             "role": "arena",  "level": 0.44},
+        {"track": 16, "id": "final_showdown",   "title": "16 • Final Showdown",                "role": "arena",  "level": 0.44},
+        {"track": 17, "id": "garage_theme",     "title": "17 • V8: 2nd Offense Garage Groove", "role": "garage", "level": 0.38},
     ]
     for tr in tracks_to_export:
         out_mp3 = OUT_AUDIO / "music" / f"track_{tr['track']:02d}_{tr['id']}.mp3"

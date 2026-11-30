@@ -1605,7 +1605,7 @@
     {
       "track": 2,
       "id": "route66_main",
-      "title": "Boogie Fever (Meteor Crater)",
+      "title": "02 \u2022 Boogie Fever (Meteor Crater)",
       "role": "arena",
       "level": 0.44,
       "file": "assets/audio/music/track_02_route66_main.mp3",
@@ -1614,16 +1614,133 @@
     {
       "track": 3,
       "id": "route66_alt",
-      "title": "Return to Houston",
+      "title": "03 \u2022 Return to Houston",
       "role": "arena",
       "level": 0.44,
       "file": "assets/audio/music/track_03_route66_alt.mp3",
       "duration": 136.35
     },
     {
+      "track": 4,
+      "id": "bayou_funk",
+      "title": "04 \u2022 Louisiana Bayou Funk",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_04_bayou_funk.mp3",
+      "duration": 132.11
+    },
+    {
+      "track": 5,
+      "id": "harbor_groove",
+      "title": "05 \u2022 California Harbor Groove",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_05_harbor_groove.mp3",
+      "duration": 121.17
+    },
+    {
+      "track": 6,
+      "id": "launch_pad",
+      "title": "06 \u2022 Florida Launch Pad",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_06_launch_pad.mp3",
+      "duration": 123.2
+    },
+    {
+      "track": 7,
+      "id": "nuclear_plant",
+      "title": "07 \u2022 Minnesota Nuclear Plant",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_07_nuclear_plant.mp3",
+      "duration": 129.2
+    },
+    {
+      "track": 8,
+      "id": "alaska_pipeline",
+      "title": "08 \u2022 Alaska Pipeline Blues",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_08_alaska_pipeline.mp3",
+      "duration": 141.95
+    },
+    {
+      "track": 9,
+      "id": "utah_ski_rush",
+      "title": "09 \u2022 Utah Winter Ski Rush",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_09_utah_ski_rush.mp3",
+      "duration": 129.67
+    },
+    {
+      "track": 10,
+      "id": "steel_mill",
+      "title": "10 \u2022 Pennsylvania Steel Mill",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_10_steel_mill.mp3",
+      "duration": 125.71
+    },
+    {
+      "track": 11,
+      "id": "mojave_chase",
+      "title": "11 \u2022 Mojave Highway Chase",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_11_mojave_chase.mp3",
+      "duration": 126.39
+    },
+    {
+      "track": 12,
+      "id": "coyote_ambush",
+      "title": "12 \u2022 Coyote Ambush Funk",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_12_coyote_ambush.mp3",
+      "duration": 130.07
+    },
+    {
+      "track": 13,
+      "id": "omar_overdrive",
+      "title": "13 \u2022 OMAR Overdrive",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_13_omar_overdrive.mp3",
+      "duration": 125.01
+    },
+    {
+      "track": 14,
+      "id": "vigilante_strut",
+      "title": "14 \u2022 Vigilante Strut",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_14_vigilante_strut.mp3",
+      "duration": 128.61
+    },
+    {
+      "track": 15,
+      "id": "disco_inferno",
+      "title": "15 \u2022 70s Disco Inferno",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_15_disco_inferno.mp3",
+      "duration": 137.73
+    },
+    {
+      "track": 16,
+      "id": "final_showdown",
+      "title": "16 \u2022 Final Showdown",
+      "role": "arena",
+      "level": 0.44,
+      "file": "assets/audio/music/track_16_final_showdown.mp3",
+      "duration": 117.4
+    },
+    {
       "track": 17,
       "id": "garage_theme",
-      "title": "V8: 2nd Offense Garage Groove",
+      "title": "17 \u2022 V8: 2nd Offense Garage Groove",
       "role": "garage",
       "level": 0.38,
       "file": "assets/audio/music/track_17_garage_theme.mp3",

@@ -51,6 +51,11 @@ export const WEAPONS_DB = {
     projKey: "rocket",
     comboName: "ROCKET SALVO",
     comboCost: 3,
+    combos: [
+      { id: "salvo",    name: "ROCKET SALVO", short: "SALVO",    cost: 3, key: "V" },
+      { id: "stampede", name: "STAMPEDE",     short: "STAMPEDE", cost: 3, key: "B" },
+      { id: "buckshot", name: "BUCKSHOT",     short: "BUCKSHOT", cost: 2, key: "Z" },
+    ],
     icon: "/assets/combat/hud/icon_rockets.png",
   },
   homing: {
@@ -71,6 +76,11 @@ export const WEAPONS_DB = {
     projKey: "homing",
     comboName: "MISSILE SWARM",
     comboCost: 2,
+    combos: [
+      { id: "swarm",       name: "MISSILE SWARM", short: "SWARM",  cost: 2, key: "V" },
+      { id: "afterburner", name: "AFTERBURNER",   short: "BURNER", cost: 2, key: "B" },
+      { id: "halo",        name: "HALO DECOY",    short: "DECOY",  cost: 2, key: "Z" },
+    ],
     icon: "/assets/combat/hud/icon_homing.png",
   },
   cannon: {
@@ -91,6 +101,11 @@ export const WEAPONS_DB = {
     projKey: "cannon",
     comboName: "COW PUNCHER",
     comboCost: 2,
+    combos: [
+      { id: "cow_puncher", name: "COW PUNCHER",      short: "PUNCHER",  cost: 2, key: "V" },
+      { id: "bullseye",    name: "BULL'S EYE BLAST", short: "SNIPER",   cost: 3, key: "B" },
+      { id: "ricochet",    name: "RICOCHET",         short: "RICOCHET", cost: 2, key: "Z" },
+    ],
     icon: "/assets/combat/hud/icon_cannon.png",
   },
   mortar: {
@@ -111,6 +126,11 @@ export const WEAPONS_DB = {
     projKey: "mortar",
     comboName: "TURTLE TURNOVER",
     comboCost: 2,
+    combos: [
+      { id: "turtle",    name: "TURTLE TURNOVER", short: "TURTLE", cost: 2, key: "V" },
+      { id: "crater",    name: "CRATER MAKER",    short: "CRATER", cost: 3, key: "B" },
+      { id: "airstrike", name: "AIR STRIKE",      short: "STRIKE", cost: 3, key: "Z" },
+    ],
     icon: "/assets/combat/hud/icon_mortar.png",
   },
   mines: {
@@ -131,6 +151,11 @@ export const WEAPONS_DB = {
     projKey: "mine",
     comboName: "CACTUS PATCH",
     comboCost: 3,
+    combos: [
+      { id: "cactus",   name: "CACTUS PATCH",  short: "CACTUS", cost: 3, key: "V" },
+      { id: "magnetic", name: "MAGNETIC MINE", short: "MAGNET", cost: 2, key: "B" },
+      { id: "bearhug",  name: "BEAR HUG",      short: "HUG",    cost: 2, key: "Z" },
+    ],
     icon: "/assets/combat/hud/icon_mines.png",
   },
   flamer: {
@@ -152,31 +177,58 @@ export const WEAPONS_DB = {
     isFlame: true,
     comboName: "FIRE WALL",
     comboCost: 4,
+    combos: [
+      { id: "firewall",   name: "FIRE WALL",   short: "WALL",  cost: 4, key: "V" },
+      { id: "oilslick",   name: "OIL SLICK",   short: "OIL",   cost: 3, key: "B" },
+      { id: "flamewheel", name: "FLAME WHEEL", short: "WHEEL", cost: 4, key: "Z" },
+    ],
     icon: "/assets/combat/hud/icon_mg.png",
   },
 };
 
 // Canonical Vigilante 8: 2nd Offense Unique Signature Special Weapon per Vehicle (0..17)
 export const VEHICLE_SPECIALS = [
-  { name: "TANTRUM GUN",    style: "barrage",   color: "#ff6b35", desc: "6-shot rapid plasma-rocket fury" },        // 00 Wonderwagon
-  { name: "BASS QUAKE",     style: "shockwave", color: "#27d3c6", desc: "Massive sonic subwoofer blast" },          // 01 Thunderbolt
-  { name: "SIDECAR VOLLEY", style: "swarm",     color: "#ffd166", desc: "Triple tandem homing rockets" },           // 02 Dakota Stunt Cycle
-  { name: "STEEL HOOK",     style: "heavy",     color: "#ff9f43", desc: "High-impact magnetic wrecking blast" },    // 03 Samson Tow Truck
-  { name: "ROLLING THUNDER",style: "artillery", color: "#ff4757", desc: "3-shell heavy artillery cannonade" },      // 04 Livingston Truck
-  { name: "ALIEN SWARM",    style: "swarm",     color: "#39ff88", desc: "Homing UFO plasma orb volley" },           // 05 Xanadu RV
-  { name: "SUPER LASER",    style: "beam",      color: "#00f2ff", desc: "Instant piercing cyan plasma beam" },      // 06 Palomino XIII
-  { name: "LEMMING SWARM",  style: "swarm",     color: "#ff5e57", desc: "4x explosive cluster homing missiles" },   // 07 El Guerrero
-  { name: "SMOG CHECK",     style: "flameRing", color: "#9acd32", desc: "Choking burning exhaust blast ring" },     // 08 Blue Burro Bus
-  { name: "LIGHTNING BOLT", style: "beam",      color: "#ffe066", desc: "High-voltage instant lightning strike" },  // 09 Excelsior Stretch
-  { name: "RIPTIDE WAVE",   style: "shockwave", color: "#1e90ff", desc: "Surging energy shockwave knockback" },     // 10 Tsunami
-  { name: "PHOTON PULSE",   style: "barrage",   color: "#70a1ff", desc: "Rapid homing plasma pulse volley" },       // 11 Marathon
-  { name: "LUNAR GRAVITY",  style: "gravity",   color: "#c56cf0", desc: "Launches target skyward + crater blast" }, // 12 Moon Trekker
-  { name: "SCRAP CANNON",   style: "artillery", color: "#ffa502", desc: "Incendiary arcing scrap bomb volley" },    // 13 Grubb Dual Loader
-  { name: "TIME WARP",      style: "shockwave", color: "#00d2d3", desc: "Temporal pulse shockwave + slow" },        // 14 Chrono Stinger
-  { name: "DISRUPTOR RING", style: "shockwave", color: "#ff4d94", desc: "Expanding neon sonic plasma rings" },      // 15 Vertigo
-  { name: "BRIMSTONE RAIL", style: "heavy",     color: "#ff3838", desc: "Giant heavy tank railgun shell" },         // 16 Goliath Halftrack
-  { name: "TOMAHAWK BLADE", style: "swarm",     color: "#ff9f1a", desc: "Twin high-speed homing plasma blades" },   // 17 Wapiti 4WD
+  { id: "tantrum",   name: "TANTRUM GUN",    style: "tantrum",   color: "#ff6b35", desc: "6-shot cadenced plasma-rocket fury" },        // 00 Wonderwagon
+  { id: "bass",      name: "BASS QUAKE",     style: "bass",      color: "#27d3c6", desc: "Double seismic subwoofer flip shockwave" },   // 01 Thunderbolt
+  { id: "sidecar",   name: "SIDECAR ROCKET", style: "sidecar",   color: "#ffd166", desc: "Blazing turbo ram + tandem sidecar rockets" },// 02 Dakota Stunt Cycle
+  { id: "hook",      name: "STEEL HOOK",     style: "hook",      color: "#ff9f43", desc: "Magnetic tow grapple yank & aerial fling" },  // 03 Samson Tow Truck
+  { id: "thunder",   name: "ROLLING THUNDER",style: "thunder",   color: "#ff4757", desc: "3-shell cadenced heavy artillery barrage" },  // 04 Livingston Truck
+  { id: "abduction", name: "TRACTOR BEAM",   style: "abduction", color: "#39ff88", desc: "UFO tractor beam lifts & slams rival" },      // 05 Xanadu RV
+  { id: "laser",     name: "SUPER LASER",    style: "laser",     color: "#00f2ff", desc: "Multi-target piercing cyan plasma beam" },    // 06 Palomino XIII
+  { id: "lemming",   name: "LEMMING SWARM",  style: "lemming",   color: "#ff5e57", desc: "5x high-arc diving cluster homing missiles" },// 07 El Guerrero
+  { id: "smog",      name: "SMOG CHECK",     style: "smog",      color: "#9acd32", desc: "Choking toxic burning cloud + exhaust trail" },// 08 Blue Burro Bus
+  { id: "lightning", name: "LIGHTNING BOLT", style: "lightning", color: "#ffe066", desc: "Zig-zag high-voltage chain lightning arc" },  // 09 Excelsior Stretch
+  { id: "riptide",   name: "RIPTIDE WAVE",   style: "riptide",   color: "#1e90ff", desc: "Surging forward plasma-wave knockback cone" },// 10 Tsunami
+  { id: "photon",    name: "PHOTON PULSE",   style: "photon",    color: "#70a1ff", desc: "6x alternating twin electric plasma pulses" },// 11 Marathon
+  { id: "lunar",     name: "LUNAR GRAVITY",  style: "lunar",     color: "#c56cf0", desc: "Zero-G purple crater dome + slam collapse" }, // 12 Moon Trekker
+  { id: "scrap",     name: "SCRAP CANNON",   style: "scrap",     color: "#ffa502", desc: "6x incendiary heavy scrap-metal rain" },      // 13 Grubb Dual Loader
+  { id: "timewarp",  name: "TIME WARP",      style: "timewarp",  color: "#00d2d3", desc: "34m temporal freeze bubble + speed surge" },  // 14 Chrono Stinger
+  { id: "disruptor", name: "DISRUPTOR RING", style: "disruptor", color: "#ff4d94", desc: "3x sequential expanding neon sonic rings" },  // 15 Vertigo
+  { id: "railgun",   name: "BRIMSTONE RAIL", style: "railgun",   color: "#ff3838", desc: "Hypersonic tank railgun + recoil shock" },    // 16 Goliath Halftrack
+  { id: "tomahawk",  name: "TOMAHAWK BLADE", style: "tomahawk",  color: "#ff9f1a", desc: "Twin curving converging plasma blades" },     // 17 Wapiti 4WD
 ];
+
+// Authentic SLUS_008.68 48-byte vehicle spec normalizer (0x80063A80):
+//   top_speed    (u16[22]): 6490 (Grubb) .. 51400 (Tsunami)
+//   acceleration (u16[09]): 5267 (Livingston) .. 48921 (Marathon EV)
+//   armor / mass (u16[21]): 2048 (Dakota Bike) .. 18432 (Livingston Semi)
+//   avoidance    (u16[23]): 6564 (Goliath) .. 51237 (Marathon EV)
+export function getNormalizedVehicleStats(rawStats) {
+  const rs = rawStats || {};
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const spdNorm = clamp01(((rs.top_speed ?? 26000) - 6490) / (51400 - 6490));
+  const accNorm = clamp01(((rs.acceleration ?? 24000) - 5267) / (48921 - 5267));
+  const armNorm = clamp01(((rs.armor ?? 10000) - 2048) / (18432 - 2048));
+  const avdNorm = clamp01(((rs.avoidance ?? 22000) - 6564) / (51237 - 6564));
+  return {
+    spdNorm,
+    accNorm,
+    armNorm,
+    avdNorm,
+    baseMaxHp: Math.round(78 + armNorm * 82), // 78 (Dakota) .. 160 (Livingston Semi)
+    mass: 0.55 + armNorm * 1.45,              // 0.55 (Dakota) .. 2.00 (Livingston Semi)
+  };
+}
 
 export const STANDARD_WEAPON_POOL = ["rockets", "homing", "cannon", "mortar", "mines", "flamer"];
 export const MAX_WEAPON_SLOTS = 3;
@@ -268,6 +320,9 @@ export class ArenaCombatSystem {
     onPopup,
     onKillFeed,
     onPortalWarp,
+    onSalvageHotrodEvolve,
+    onHitDamage,
+    onTotaledKillCam,
     audio,
     decals,
     nextGenVfx,
@@ -289,6 +344,9 @@ export class ArenaCombatSystem {
     this.onPopup = onPopup || (() => {});
     this.onKillFeed = onKillFeed || (() => {});
     this.onPortalWarp = onPortalWarp || (() => {});
+    this.onSalvageHotrodEvolve = onSalvageHotrodEvolve || (() => {});
+    this.onHitDamage = onHitDamage || (() => {});
+    this.onTotaledKillCam = onTotaledKillCam || (() => {});
     this.audio = audio || null;
     this.decals = decals || null;
     this.nextGenVfx = nextGenVfx || null;
@@ -352,10 +410,12 @@ export class ArenaCombatSystem {
     this.player = {
       hp: 100,
       maxHp: 100,
+      vehStats: getNormalizedVehicleStats(null),
       shield: 0,
       shieldMax: 50,
       doubleTimer: 0,         // Blue X Double Damage (2x)
       jammerTimer: 0,         // Yellow Zig-Zag Radar Jammer (blocks enemy lock!)
+      hoverTimer: 0,          // Authentic PS1 I_Hover Pod Transformation & Flight (18s)!
       burnTimer: 0,           // Set on fire by Brimstone Burner
       specialAmmo: 0,         // Obtained ONLY from Green 'U.S. ARMY' Special Crate or lucky Brown '?' Crate!
       specialMax: 6,
@@ -392,6 +452,8 @@ export class ArenaCombatSystem {
     this.projectiles = [];
     this.mines = [];
     this.beams = [];          // Instant laser / lightning special beams
+    this.activeSpecialFX = []; // Persistent PS1 specials/combos (Steel Hook, Tractor Beam, Zero-G Dome, Time Warp, Oil/Smog Pools, Halo Decoy)
+    this.scheduledEvents = []; // Deterministic cadenced shots & delayed strikes (cleaned on clearArena)
     this.flipbooks = [];
     this.particles = [];
     this.debris = [];
@@ -405,6 +467,260 @@ export class ArenaCombatSystem {
 
     // Authentic ROUTE66.DLL Stage Events (Giant Alien Ant, Rolling Donut, Police Speed-Trap, Animated Billboards, Drive-In Screen & 0xFxxx Rubble!)
     this.events = new Route66EventsSystem(this);
+
+    // Authentic PS1 Route 66 Quest Mode (4x Q_GasCan + 6x Q_Bomb + 13x Meteor_small Shower + Protect Observatory + 5 Rivals)
+    this.gameMode = "ffa"; // "ffa" | "quest"
+    this.quest = {
+      active: false,
+      completed: false,
+      elapsed: 0,
+      gasCollected: 0,
+      gasTotal: 4,
+      bombsCollected: 0,
+      bombsTotal: 6,
+      enemiesDefeated: 0,
+      enemiesTotal: 5,
+      observatoryAlive: true,
+      meteorCd: 6.5,
+      items: [],
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Authentic PS1 Route 66 Quest Mode + Road-Following AI Graph (B4)
+  // -------------------------------------------------------------------------
+  clearQuestItems() {
+    for (const q of this.quest.items) {
+      if (q.group) {
+        this.combatGroup.remove(q.group);
+        q.group.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) o.material.dispose();
+        });
+      }
+    }
+    this.quest.items = [];
+  }
+
+  setGameMode(mode) {
+    const next = mode === "quest" ? "quest" : "ffa";
+    this.gameMode = next;
+    this.clearQuestItems();
+    const meta = this.getArenaMeta();
+
+    if (next === "quest" && meta) {
+      const qo = meta.quest_objects || {};
+      const gasList = qo.gas_cans || [];
+      const bombList = qo.bombs || [];
+      this.quest = {
+        active: true,
+        completed: false,
+        elapsed: 0,
+        gasCollected: 0,
+        gasTotal: gasList.length || 4,
+        bombsCollected: 0,
+        bombsTotal: bombList.length || 6,
+        enemiesDefeated: 0,
+        enemiesTotal: Math.max(1, this.enemies.length || 5),
+        observatoryAlive: true,
+        meteorCd: 5.5,
+        items: [],
+      };
+
+      // Revive all enemies cleanly for a fresh Quest run
+      const spawns = meta.spawns || [];
+      for (let i = 0; i < this.enemies.length; i++) {
+        const e = this.enemies[i];
+        const sp = spawns[(i + 1) % Math.max(spawns.length, 1)] || { x: -120 + i * 70, z: -40, yaw: 0 };
+        e.x = sp.x; e.z = sp.z; e.y = this.sampleHeight(sp.x, sp.z);
+        e.vx = 0; e.vz = 0; e.vy = 0; e.speed = 0; e.yaw = sp.yaw || 0;
+        e.hp = e.maxHp; e.alive = true; e.wreckedTimer = 0; e.respawnTimer = 0;
+        e.root.visible = true;
+        this.syncEnemyTransform(e);
+      }
+
+      const spawnQuestBeacon = (kind, rec) => {
+        const group = new THREE.Group();
+        const isGas = kind === "gas";
+        const color = isGas ? 0xffb300 : 0xff3b30;
+        // Distinct high-visibility 3D Quest Prop (Gas Jerrycan or Booby-Trap Bomb)
+        const body = isGas
+          ? new THREE.Mesh(
+              new THREE.BoxGeometry(1.15, 1.45, 0.72),
+              new THREE.MeshStandardMaterial({ color: 0xe63928, emissive: 0x661a08, roughness: 0.35, metalness: 0.3 })
+            )
+          : new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.95, 1),
+              new THREE.MeshStandardMaterial({ color: 0x2a2d34, emissive: 0xff3b30, emissiveIntensity: 0.65, roughness: 0.3, metalness: 0.7 })
+            );
+        body.position.y = 1.35;
+        group.add(body);
+
+        // Tall vertical light beacon so Quest targets are readable across Meteor Crater!
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.72, 22, 12, 1, true),
+          new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.24,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })
+        );
+        beam.position.y = 11.2;
+        beam.userData.noGTAO = true;
+        group.add(beam);
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.3, 1.9, 24),
+          new THREE.MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.78,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.16;
+        ring.userData.noGTAO = true;
+        group.add(ring);
+
+        const gy = this.sampleHeight(rec.x, rec.z);
+        group.position.set(rec.x, gy, rec.z);
+        this.combatGroup.add(group);
+        this.quest.items.push({ kind, x: rec.x, y: gy, z: rec.z, collected: false, group, body, ring });
+      };
+
+      for (const g of gasList) spawnQuestBeacon("gas", g);
+      for (const b of bombList) spawnQuestBeacon("bomb", b);
+      this.onPopup("★ MODO QUEST: COLETE 4 GALÕES, 6 BOMBAS E ELIMINE OS RIVAIS! ★", "#ffd369");
+      this.onKillFeed("QUEST METEOR CRATER INICIADA — PROTEJA O OBSERVATÓRIO!", "#ffd369");
+    } else {
+      this.quest.active = false;
+      this.quest.completed = false;
+      // Re-enable normal FFA respawns for any dead enemies
+      for (const e of this.enemies) {
+        if (!e.alive && e.respawnTimer > 10) e.respawnTimer = 2.0;
+      }
+      this.onPopup("MODO FREE-FOR-ALL ATIVADO!", "#27d3c6");
+    }
+    this.player.hudDirty = true;
+  }
+
+  updateQuest(dt, elapsed, meta) {
+    if (!this.quest.active || this.quest.completed) return;
+    this.quest.elapsed += dt;
+    const pc = this.getPlayerCar();
+
+    // Check Observatory landmark intact state
+    const obsProp = this.events?.destructibles?.find((d) => d.kind === "Observatory");
+    this.quest.observatoryAlive = obsProp ? !obsProp.destroyed : true;
+
+    // Animate & collect Quest Gas Cans (4x Q_GasCan) and Bombs (6x Q_Bomb)
+    for (const q of this.quest.items) {
+      if (q.collected) continue;
+      q.body.rotation.y += dt * 2.4;
+      q.body.position.y = 1.35 + Math.sin(elapsed * 4.0 + q.x) * 0.25;
+      q.ring.rotation.z += dt * 1.8;
+
+      if (this.player.deadTimer <= 0 && Math.hypot(pc.x - q.x, pc.z - q.z) < 5.2 && Math.abs((pc.y + 1.2) - (q.y + 1.2)) < 4.8) {
+        q.collected = true;
+        q.group.visible = false;
+        this.audio?.playPickup("green_special");
+        this.spawnShockRing(q.x, q.y + 0.4, q.z, 1.5, q.kind === "gas" ? 0xffb300 : 0xff4757);
+        this.player.score += 400;
+        if (q.kind === "gas") {
+          this.quest.gasCollected++;
+          this.onPopup(`⛽ GALÃO COLETADO (${this.quest.gasCollected}/${this.quest.gasTotal}) +400`, "#ffd369");
+        } else {
+          this.quest.bombsCollected++;
+          this.onPopup(`💣 BOMBA DESARMADA (${this.quest.bombsCollected}/${this.quest.bombsTotal}) +400`, "#ff6b6b");
+        }
+      }
+    }
+
+    // Periodic Meteor Shower impacts at the 13 authentic ROUTE66.EXP Meteor_small coordinates!
+    const meteors = meta.quest_objects?.meteors || [];
+    if (meteors.length > 0) {
+      this.quest.meteorCd -= dt;
+      if (this.quest.meteorCd <= 0) {
+        this.quest.meteorCd = 7.5 + Math.random() * 5.0;
+        const m = meteors[Math.floor(Math.random() * meteors.length)];
+        const startX = m.x + (Math.random() - 0.5) * 32;
+        const startZ = m.z + (Math.random() - 0.5) * 32;
+        const startY = m.y + 68;
+        this.spawnBeamFX(startX, startY, startZ, m.x, m.y + 0.5, m.z, 0xff7b29, 0.52, 0.55);
+        this.spawnExplosion(m.x, m.y + 0.8, m.z, 1.75, false, 0xff7b29, "fire");
+        this.applySplashDamage(m.x, m.y + 0.8, m.z, 13.0, 26, null, null, "meteor", false, { extraKnockback: 1.8 });
+      }
+    }
+
+    // Check Quest Victory (All Gas Cans + All Bombs + All Rivals defeated!)
+    if (
+      this.quest.gasCollected >= this.quest.gasTotal &&
+      this.quest.bombsCollected >= this.quest.bombsTotal &&
+      this.quest.enemiesDefeated >= this.quest.enemiesTotal
+    ) {
+      this.quest.completed = true;
+      this.player.score += 5000;
+      const mins = String(Math.floor(this.quest.elapsed / 60)).padStart(2, "0");
+      const secs = String(Math.floor(this.quest.elapsed % 60)).padStart(2, "0");
+      this.audio?.playPickup("green_special");
+      this.audio?.playWhammy();
+      this.spawnShockRing(pc.x, pc.y + 0.6, pc.z, 3.0, 0xffd369);
+      this.onPopup(`★ QUEST COMPLETA EM ${mins}:${secs}! (+5000 PTS) ★`, "#51ff9a");
+      this.onKillFeed(`METEOR CRATER SALVA! TEMPO: ${mins}:${secs}`, "#51ff9a");
+    }
+  }
+
+  // Fast BFS pathfinder across the 89-node ROUTE66.EXP RSEG/JUNC road graph for smarter AI cruising!
+  _computeRoadWaypoint(ax, az, tx, tz, graph) {
+    if (!graph || !graph.nodes || graph.nodes.length < 2) return null;
+    const nodes = graph.nodes;
+    const adj = graph.adj;
+    let startIdx = -1, startD2 = Infinity;
+    let goalIdx = -1, goalD2 = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const d1 = (n.x - ax) * (n.x - ax) + (n.z - az) * (n.z - az);
+      if (d1 < startD2) { startD2 = d1; startIdx = i; }
+      const d2 = (n.x - tx) * (n.x - tx) + (n.z - tz) * (n.z - tz);
+      if (d2 < goalD2) { goalD2 = d2; goalIdx = i; }
+    }
+    if (startIdx < 0 || goalIdx < 0 || startIdx === goalIdx) return null;
+    // BFS from startIdx to goalIdx
+    const parent = new Int16Array(nodes.length).fill(-1);
+    const queue = [startIdx];
+    parent[startIdx] = startIdx;
+    let head = 0;
+    let found = false;
+    while (head < queue.length) {
+      const u = queue[head++];
+      if (u === goalIdx) { found = true; break; }
+      const nbrs = adj[u];
+      if (!nbrs) continue;
+      for (let k = 0; k < nbrs.length; k++) {
+        const v = nbrs[k];
+        if (parent[v] === -1) {
+          parent[v] = u;
+          queue.push(v);
+        }
+      }
+    }
+    if (!found) return null;
+    // Walk back from goalIdx to find the 1st/2nd step ahead of startIdx
+    let cur = goalIdx;
+    let prev = goalIdx;
+    while (cur !== startIdx && parent[cur] !== startIdx) {
+      prev = cur;
+      cur = parent[cur];
+    }
+    // If already very close to `cur`, look one node further ahead (`prev`) so turning is silky smooth!
+    const pick = Math.hypot(nodes[cur].x - ax, nodes[cur].z - az) < 16 ? prev : cur;
+    return nodes[pick];
   }
 
   getPlayerSpecialInfo() {
@@ -580,6 +896,15 @@ export class ArenaCombatSystem {
     this.player.vehicleRoot = vehicleRoot;
     this.player.hardpoints = this.getVehicleHardpoints(vehIdx, variant, renderMode);
 
+    // Sync authentic SLUS_008.68 Armor / Mass / Avoidance stats for this vehicle!
+    const vehManifest = this.getManifest?.();
+    const vehEntry = vehManifest?.vehicles?.[vehIdx];
+    const st = getNormalizedVehicleStats(vehEntry?.raw_stats);
+    const prevRatio = this.player.maxHp > 0 ? this.player.hp / this.player.maxHp : 1;
+    this.player.vehStats = st;
+    this.player.maxHp = st.baseMaxHp + this.player.salvageBonuses.armor * 10;
+    this.player.hp = Math.min(this.player.maxHp, Math.max(1, Math.round(prevRatio * this.player.maxHp)));
+
     if (!vehicleRoot || !this.combatManifest) return;
 
     this.player.mgMount = this._buildMountedWeaponNode("mg", this.player.hardpoints);
@@ -609,11 +934,13 @@ export class ArenaCombatSystem {
         if (s?.mount?.node) this.player.vehicleRoot.remove(s.mount.node);
       }
     }
-    this.player.maxHp = 100 + this.player.salvageBonuses.armor * 10;
+    const baseHp = this.player.vehStats?.baseMaxHp ?? 100;
+    this.player.maxHp = baseHp + this.player.salvageBonuses.armor * 10;
     this.player.hp = this.player.maxHp;
     this.player.shield = 0;
     this.player.doubleTimer = 0;
     this.player.jammerTimer = 0;
+    this.player.hoverTimer = 0;
     this.player.burnTimer = 0;
     this.player.specialAmmo = 0; // Must find a Green 'U.S. ARMY' Special Crate!
     this.player.activeSlot = -1; // Always start with MG ONLY!
@@ -1115,11 +1442,27 @@ export class ArenaCombatSystem {
       this.grantSpecialToPlayer(4);
       return;
     }
-    // Brown '?' Surprise Crate: 85% standard weapon, 15% lucky surprise +2 SPECIAL too (authentic PS1 tip!)
+    // Brown '?' Surprise Crate: standard weapon + lucky PS1 surprise (+2 SPECIAL or HOVER PODS!)
     this.equipWeaponOnPlayer(cr.wepId);
-    if (cr.kind === "brown_crate" && Math.random() < 0.16) {
-      this.grantSpecialToPlayer(2);
+    if (cr.kind === "brown_crate") {
+      const r = Math.random();
+      if (r < 0.16) {
+        this.grantSpecialToPlayer(2);
+      } else if (r < 0.30) {
+        this.activatePlayerHoverPods(18.0);
+      }
     }
+  }
+
+  activatePlayerHoverPods(duration = 18.0) {
+    this.player.hoverTimer = Math.max(this.player.hoverTimer, duration);
+    this.player.shield = Math.min(this.player.shieldMax, this.player.shield + 25);
+    if (this.player.shieldNode) this.player.shieldNode.visible = true;
+    const pc = this.getPlayerCar();
+    pc.vy = Math.max(pc.vy || 0, 10.5);
+    this.audio?.playPickup("hover");
+    this.onPopup("HOVER PODS ATIVOS (18s) — SEGURE ESPAÇO PARA VOAR!", "#38e2ff");
+    this.player.hudDirty = true;
   }
 
   collectPickupByPlayer(cr) {
@@ -1171,12 +1514,7 @@ export class ArenaCombatSystem {
       this.onPopup("RADAR JAMMER ATIVO (16s)!", "#ffd32a");
       this.player.score += 150;
     } else if (cr.kind === "hover") {
-      this.player.shield = Math.min(this.player.shieldMax, this.player.shield + 30);
-      if (this.player.shieldNode) this.player.shieldNode.visible = true;
-      const pc = this.getPlayerCar();
-      pc.vy = Math.max(pc.vy || 0, 9.0);
-      this.audio?.playPickup("hover");
-      this.onPopup("HOVER POD — TURBO JUMP + SHIELD!", "#38e2ff");
+      this.activatePlayerHoverPods(18.0);
       this.player.score += 250;
     }
     this.player.hudDirty = true;
@@ -1218,6 +1556,15 @@ export class ArenaCombatSystem {
     for (const p of this.projectiles) this.combatGroup.remove(p.mesh);
     for (const m of this.mines) this.combatGroup.remove(m.mesh);
     for (const b of this.beams) { this.combatGroup.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); }
+    for (const fx of this.activeSpecialFX) {
+      if (fx.mesh) {
+        this.combatGroup.remove(fx.mesh);
+        fx.mesh.traverse?.((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) o.material.dispose();
+        });
+      }
+    }
     for (const f of this.flipbooks) { this.combatGroup.remove(f.sprite); f.sprite.material.dispose(); }
     for (const pt of this.particles) { this.combatGroup.remove(pt.sprite); pt.sprite.material.dispose(); }
     for (const d of this.debris) this.combatGroup.remove(d.mesh);
@@ -1225,6 +1572,9 @@ export class ArenaCombatSystem {
     this.projectiles = [];
     this.mines = [];
     this.beams = [];
+    this.activeSpecialFX = [];
+    this.scheduledEvents = [];
+    this.clearQuestItems();
     this.flipbooks = [];
     this.particles = [];
     this.debris = [];
@@ -1345,6 +1695,7 @@ export class ArenaCombatSystem {
 
         const sp = spawns[(slot + 1) % Math.max(spawns.length, 1)] || { x: -150 + slot * 90, z: -40 + slot * 40, yaw: 0 };
         const gy = this.sampleHeight(sp.x, sp.z);
+        const vehStats = getNormalizedVehicleStats(veh.raw_stats);
 
         return {
           slot,
@@ -1352,6 +1703,8 @@ export class ArenaCombatSystem {
           name: veh.name,
           driver: veh.driver,
           rawStats: veh.raw_stats,
+          vehStats,
+          mass: vehStats.mass,
           specialInfo: VEHICLE_SPECIALS[vehIdx] || VEHICLE_SPECIALS[0],
           root,
           pivot,
@@ -1381,8 +1734,8 @@ export class ArenaCombatSystem {
           roll: 0,
           grounded: true,
           radius: 2.35,
-          hp: 100,
-          maxHp: 100,
+          hp: vehStats.baseMaxHp,
+          maxHp: vehStats.baseMaxHp,
           shield: 0,
           doubleTimer: 0,
           jammerTimer: 0,
@@ -1495,6 +1848,38 @@ export class ArenaCombatSystem {
     this.beams.push({ mesh, age: 0, life });
   }
 
+  // Jagged high-voltage 3D electric arc (Excelsior Lightning Bolt + chain jumps!)
+  spawnLightningFX(x0, y0, z0, x1, y1, z1, colorHex = 0xffe066, life = 0.42) {
+    const segs = 10;
+    const pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const jitter = (i === 0 || i === segs) ? 0 : 1.55;
+      pts.push(new THREE.Vector3(
+        x0 + (x1 - x0) * t + (Math.random() - 0.5) * jitter * 2,
+        y0 + (y1 - y0) * t + (Math.random() - 0.5) * jitter * 1.4,
+        z0 + (z1 - z0) * t + (Math.random() - 0.5) * jitter * 2
+      ));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.98,
+      blending: THREE.AdditiveBlending,
+    });
+    const line = new THREE.Line(geo, mat);
+    line.userData.noGTAO = true;
+    this.combatGroup.add(line);
+    this.beams.push({ mesh: line, age: 0, life });
+    // Companion bright core cylinder for extra bloom punch
+    this.spawnBeamFX(x0, y0, z0, x1, y1, z1, colorHex, 0.14, life * 0.72);
+  }
+
+  _scheduleEvent(delay, fn) {
+    this.scheduledEvents.push({ t: delay, fn });
+  }
+
   spawnParticle({ x, y, z, vx = 0, vy = 1, vz = 0, size = 1.6, grow = 2.2, life = 0.6, color = 0xd9b382, opacity = 0.55, additive = false }) {
     if (this.particles.length > 180) {
       const old = this.particles.shift();
@@ -1547,6 +1932,89 @@ export class ArenaCombatSystem {
     }
   }
 
+  // Pilar 2: Real-Time Detachable Car Body Parts (hoods, chrome bumpers, doors, hubcaps flying off with sparks!)
+  spawnCarPartBurst(x, y, z, count = 3, flaming = false) {
+    if (!this._carPartGeos) {
+      this._carPartGeos = [
+        new THREE.BoxGeometry(1.15, 0.08, 0.92),        // Hood / roof panel
+        new THREE.BoxGeometry(1.55, 0.16, 0.24),        // Chrome bumper bar
+        new THREE.BoxGeometry(0.10, 0.65, 1.05),        // Bent door panel
+        new THREE.CylinderGeometry(0.32, 0.32, 0.09, 10), // Hubcap / wheel disc
+      ];
+      this._carPartMats = [
+        new THREE.MeshStandardMaterial({ color: 0x3b2c25, roughness: 0.58, metalness: 0.68 }), // Scorched body panel
+        new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.22, metalness: 0.92 }), // Bent chrome bumper
+        new THREE.MeshStandardMaterial({ color: 0x6b3a24, roughness: 0.68, metalness: 0.52 }), // Rusted twisted fender
+        new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.45, metalness: 0.78 }), // Dark chassis metal
+      ];
+    }
+    for (let i = 0; i < count; i++) {
+      if (this.debris.length > 76) {
+        const old = this.debris.shift();
+        this.combatGroup.remove(old.mesh);
+      }
+      const gi = Math.floor(Math.random() * this._carPartGeos.length);
+      const mi = gi === 1 ? 1 : Math.floor(Math.random() * this._carPartMats.length);
+      const mesh = new THREE.Mesh(this._carPartGeos[gi], this._carPartMats[mi]);
+      const sc = 0.78 + Math.random() * 0.48;
+      mesh.scale.set(sc, sc, sc);
+      mesh.position.set(x + (Math.random() - 0.5) * 1.4, y + 0.6 + Math.random() * 0.8, z + (Math.random() - 0.5) * 1.4);
+      mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      this.combatGroup.add(mesh);
+
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 7.5 + Math.random() * 14.5;
+      this.debris.push({
+        mesh,
+        vx: Math.cos(ang) * spd,
+        vy: 8.5 + Math.random() * 11.5,
+        vz: Math.sin(ang) * spd,
+        rx: (Math.random() - 0.5) * 16,
+        ry: (Math.random() - 0.5) * 16,
+        rz: (Math.random() - 0.5) * 16,
+        life: 2.2 + Math.random() * 1.1,
+        flaming: flaming || Math.random() < 0.45,
+        smokeCd: 0,
+      });
+    }
+  }
+
+  // Pilar 2: Progressive Chassis Charring / Battle-Scarred Paint + Smoldering Ember Tint (restores on repair!)
+  _updateChassisDamageVisual(root, hpRatio, isWrecked = false) {
+    if (!root) return;
+    const clamped = Math.max(0, Math.min(1, hpRatio));
+    const bucket = isWrecked ? -1 : Math.round(clamped * 16);
+    if (root.userData._dmgBucket === bucket) return;
+    root.userData._dmgBucket = bucket;
+
+    const charAmt = isWrecked ? 0.72 : clamped < 0.72 ? Math.min(0.62, ((0.72 - clamped) / 0.72) * 0.62) : 0;
+    const emberAmt = isWrecked ? 0.45 : clamped < 0.28 ? ((0.28 - clamped) / 0.28) * 0.32 : 0;
+    const sootColor = this._sootColor || (this._sootColor = new THREE.Color(0x281c16));
+    const emberColor = this._emberColor || (this._emberColor = new THREE.Color(0xff420a));
+
+    root.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      const nm = obj.name || "";
+      if (nm.startsWith("wheel_") || nm.startsWith("anim_") || nm.startsWith("wep_")) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m.color) continue;
+        if (!m.userData._origColor) {
+          m.userData._origColor = m.color.clone();
+          m.userData._origRough = m.roughness ?? 0.5;
+          m.userData._origEmissive = m.emissive ? m.emissive.clone() : null;
+        }
+        m.color.copy(m.userData._origColor).lerp(sootColor, charAmt);
+        if (typeof m.roughness === "number") {
+          m.roughness = Math.min(0.96, m.userData._origRough + charAmt * 0.45);
+        }
+        if (m.emissive && m.userData._origEmissive) {
+          m.emissive.copy(m.userData._origEmissive).lerp(emberColor, emberAmt);
+        }
+      }
+    });
+  }
+
   spawnTireDust(x, y, z, yaw, speed, intensity = 1.0) {
     const rx = Math.cos(yaw);
     const rz = -Math.sin(yaw);
@@ -1587,10 +2055,10 @@ export class ArenaCombatSystem {
     this.shockwaves.push({ mesh: ring, age: 0, life: 0.50, maxScale: 12.0 * scale });
   }
 
-  spawnExplosion(x, y, z, scale = 1.0, isBigKill = false, ringColor = 0xffaa33) {
+  spawnExplosion(x, y, z, scale = 1.0, isBigKill = false, ringColor = 0xffaa33, kind = "normal") {
     const gy = this.sampleHeight(x, z);
     const cy = Math.max(y, gy + 0.6);
-    this.audio?.playExplosion(x, cy, z, scale, isBigKill);
+    this.audio?.playExplosion(x, cy, z, scale, isBigKill, kind);
 
     const isHD = Boolean(this.nextGenVfx && this.nextGenVfx.group.visible);
     if (isHD) {
@@ -1691,7 +2159,7 @@ export class ArenaCombatSystem {
     return target.alive && target.jammerTimer <= 0;
   }
 
-  firePlayerWeapon(isSpecial = false, isCombo = false) {
+  firePlayerWeapon(isSpecial = false, isCombo = false, comboIdx = 0) {
     if (this.player.deadTimer > 0) return;
     const pc = this.getPlayerCar();
 
@@ -1724,11 +2192,15 @@ export class ArenaCombatSystem {
     const mount = slot ? slot.mount : this.player.mgMount;
     const dmgMult = this.player.doubleTimer > 0 ? 2.0 : 1.0;
 
-    // Secret PS1 Weapon Combo Move ([V] or Middle Click)!
+    // All 3 Authentic PS1 Secret Weapon Combos per Weapon ([V] / [B] / [Z] or Middle Click)!
     if (isCombo) {
-      if (!slot || !wep.comboName || slot.ammo < wep.comboCost) {
+      const comboList = wep.combos || [];
+      const comboSpec = comboList[comboIdx] || comboList[0];
+      if (!slot || !comboSpec || slot.ammo < comboSpec.cost) {
         this.onPopup(
-          slot && wep.comboName ? `COMBO PRECISA DE ${wep.comboCost} MUNIÇÕES!` : "EQUIPE UMA ARMA PARA USAR COMBO (V)!",
+          slot && comboSpec
+            ? `${comboSpec.name} PRECISA DE ${comboSpec.cost} MUNIÇÕES!`
+            : "EQUIPE UMA ARMA PARA USAR COMBOS (V / B / Z)!",
           "#ffd32a"
         );
         return;
@@ -1736,8 +2208,8 @@ export class ArenaCombatSystem {
       this.player.fireCd = wep.cooldown * 1.25;
       if (mount) mount.recoil = 1.0;
       const muzzle = this._getMountMuzzleWorld(mount, pc);
-      this._executeWeaponCombo("player", pc, wep, muzzle, this.lockedEnemy, dmgMult);
-      this._consumePlayerSlotAmmo(slotIdx, wep.comboCost);
+      this._executeWeaponCombo("player", pc, wep, muzzle, this.lockedEnemy, dmgMult, comboIdx);
+      this._consumePlayerSlotAmmo(slotIdx, comboSpec.cost);
       return;
     }
 
@@ -1802,54 +2274,164 @@ export class ArenaCombatSystem {
     this._consumePlayerSlotAmmo(slotIdx, 1);
   }
 
-  _executeWeaponCombo(owner, car, wep, muzzle, target, dmgMult) {
-    if (owner === "player") this.onPopup(`COMBO: ${wep.comboName}!`, wep.color);
+  _executeWeaponCombo(owner, car, wep, muzzle, target, dmgMult, comboIdx = 0) {
+    const comboSpec = (wep.combos && wep.combos[comboIdx]) || { id: "default", name: wep.comboName || "COMBO" };
+    if (owner === "player") this.onPopup(`⚡ COMBO: ${comboSpec.name}!`, wep.color);
     this.audio?.playWeaponFire(wep.id, muzzle.x, muzzle.y, muzzle.z, owner === "player", true);
     const lockT = this._isTargetLockable(target) ? target : null;
+    const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
+    const rx = Math.cos(car.yaw), rz = -Math.sin(car.yaw);
 
     if (wep.id === "homing") {
-      // MISSILE SWARM: 3 curving homing missiles!
-      for (const sp of [-0.26, 0, 0.26]) {
-        this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, car.yaw + sp, car.pitch - 0.08, lockT, dmgMult * 1.15, null, null, null, { isHeavyFinisher: true });
+      if (comboSpec.id === "afterburner") {
+        // INTERCEPTOR COMBO 2 — AFTERBURNER: Rocket-thruster surge forward + rear blast shock!
+        car.vx = (car.vx || 0) + fx * 38.0;
+        car.vz = (car.vz || 0) + fz * 38.0;
+        car.vy = Math.max(car.vy || 0, 5.0);
+        this.spawnExplosion(car.x - fx * 2.8, car.y + 0.9, car.z - fz * 2.8, 1.25, false, 0x27d3c6, "fire");
+        this.applySplashDamage(car.x - fx * 3.0, car.y + 0.9, car.z - fz * 3.0, 11.0, 32 * dmgMult, owner, null, "homing", true, { extraKnockback: 1.9 });
+        this.audio?.playNitroIgnition(true);
+      } else if (comboSpec.id === "halo") {
+        // INTERCEPTOR COMBO 3 — HALO DECOY: Orbiting glowing decoy flare diverting incoming homing missiles!
+        const flareMesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.65, 1),
+          new THREE.MeshBasicMaterial({ color: 0x38ffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+        );
+        flareMesh.userData.noGTAO = true;
+        this.combatGroup.add(flareMesh);
+        this.activeSpecialFX.push({
+          kind: "halo_decoy",
+          owner,
+          car,
+          x: car.x,
+          y: car.y + 4.4,
+          z: car.z,
+          mesh: flareMesh,
+          age: 0,
+          life: 7.5,
+        });
+      } else {
+        // INTERCEPTOR COMBO 1 — MISSILE SWARM: 3 curving homing missiles!
+        for (const sp of [-0.26, 0, 0.26]) {
+          this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, car.yaw + sp, car.pitch - 0.08, lockT, dmgMult * 1.15, null, null, null, { isHeavyFinisher: true });
+        }
+        this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.3);
       }
-      this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.3);
     } else if (wep.id === "rockets") {
-      // ROCKET SALVO: 4 rapid fan rockets!
-      for (const sp of [-0.15, -0.05, 0.05, 0.15]) {
-        this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, car.yaw + sp, car.pitch, null, dmgMult * 1.05, null, null, null, { isHeavyFinisher: true });
+      if (comboSpec.id === "stampede") {
+        // BULL'S EYE COMBO 2 — STAMPEDE: 5 cadenced high-speed rockets in tight stream!
+        for (let k = 0; k < 5; k++) {
+          this._scheduleEvent(k * 0.075, () => {
+            const c = owner === "player" ? this.getPlayerCar() : car;
+            const cf = Math.sin(c.yaw), cz = Math.cos(c.yaw);
+            const mx = c.x + cf * 2.0, my = c.y + 1.5, mz = c.z + cz * 2.0;
+            const aim = this._computeAutoAimAngles(mx, my, mz, c.yaw, c.pitch, lockT, wep);
+            this.spawnProjectile(owner, wep, mx, my, mz, aim.yaw + (Math.random() - 0.5) * 0.04, aim.pitch, null, dmgMult * 0.92, Math.sin(aim.yaw) * 128, -Math.sin(aim.pitch) * 128, Math.cos(aim.yaw) * 128, { isHeavyFinisher: k >= 3 });
+          });
+        }
+      } else if (comboSpec.id === "buckshot") {
+        // BULL'S EYE COMBO 3 — BUCKSHOT: 6-rocket wide shotgun blast!
+        for (const sp of [-0.28, -0.17, -0.06, 0.06, 0.17, 0.28]) {
+          this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, car.yaw + sp, car.pitch + (Math.random() - 0.5) * 0.05, null, dmgMult * 0.78, null, null, null, { extraKnockback: 1.35, isHeavyFinisher: true });
+        }
+        this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.45);
+      } else {
+        // BULL'S EYE COMBO 1 — ROCKET SALVO: 4 rapid fan rockets!
+        for (const sp of [-0.15, -0.05, 0.05, 0.15]) {
+          this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, car.yaw + sp, car.pitch, null, dmgMult * 1.05, null, null, null, { isHeavyFinisher: true });
+        }
+        this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.35);
       }
-      this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.35);
     } else if (wep.id === "cannon") {
-      // COW PUNCHER: giant knockback shell!
-      const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, car.yaw, car.pitch, lockT, wep);
-      this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, null, dmgMult * 1.65, null, null, null, { extraKnockback: 2.2, isHeavyFinisher: true });
-      this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.55);
-    } else if (wep.id === "mortar") {
-      // TURTLE TURNOVER: 3 flipping mortar bombs!
-      for (const sp of [-0.16, 0, 0.16]) {
-        const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, car.yaw + sp, car.pitch, lockT, wep);
-        this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + sp * 0.4, aim.pitch, null, dmgMult * 1.1, aim.vx, aim.vy, aim.vz, { flipTarget: true, isHeavyFinisher: true });
+      if (comboSpec.id === "bullseye") {
+        // BRUISER COMBO 2 — BULL'S EYE BLAST: Hyper-velocity armor-piercing sniper cannon shell!
+        const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, car.yaw, car.pitch, lockT, wep);
+        const sfx = Math.sin(aim.yaw), sfz = Math.cos(aim.yaw);
+        this.spawnBeamFX(muzzle.x, muzzle.y, muzzle.z, muzzle.x + sfx * 65, muzzle.y, muzzle.z + sfz * 65, 0xff4757, 0.18, 0.24);
+        this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, null, dmgMult * 2.1, sfx * 200, -Math.sin(aim.pitch) * 180 + 1.5, sfz * 200, { extraKnockback: 2.0, isHeavyFinisher: true });
+      } else if (comboSpec.id === "ricochet") {
+        // BRUISER COMBO 3 — RICOCHET: Bouncing cannonball that skips twice across terrain/walls!
+        const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, car.yaw, car.pitch, lockT, wep);
+        this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, null, dmgMult * 1.35, null, null, null, { bouncesLeft: 2, extraKnockback: 1.7, isHeavyFinisher: true });
+        this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.3);
+      } else {
+        // BRUISER COMBO 1 — COW PUNCHER: giant knockback shell!
+        const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, car.yaw, car.pitch, lockT, wep);
+        this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, null, dmgMult * 1.65, null, null, null, { extraKnockback: 2.2, isHeavyFinisher: true });
+        this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.55);
       }
-      this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.4);
+    } else if (wep.id === "mortar") {
+      if (comboSpec.id === "crater") {
+        // SKY HAMMER COMBO 2 — CRATER MAKER: Colossal seismic mega-mortar with 22m crater blast!
+        const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, car.yaw, car.pitch, lockT, wep);
+        this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw, aim.pitch, null, dmgMult * 1.85, aim.vx, aim.vy, aim.vz, { blastOverride: 22.0, extraKnockback: 2.6, flipTarget: true, isHeavyFinisher: true });
+        this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.6);
+      } else if (comboSpec.id === "airstrike") {
+        // SKY HAMMER COMBO 3 — AIR STRIKE: 5 high-altitude mortar shells raining over target zone!
+        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
+        const cx = tgtObj ? tgtObj.x : car.x + fx * 42;
+        const cz = tgtObj ? tgtObj.z : car.z + fz * 42;
+        for (let k = 0; k < 5; k++) {
+          this._scheduleEvent(0.25 + k * 0.16, () => {
+            const ox = cx + (Math.random() - 0.5) * 18;
+            const oz = cz + (Math.random() - 0.5) * 18;
+            const oy = this.sampleHeight(ox, oz) + 46;
+            this.spawnProjectile(owner, wep, ox, oy, oz, 0, Math.PI / 2, null, dmgMult * 0.95, (Math.random() - 0.5) * 4, -38, (Math.random() - 0.5) * 4, { isHeavyFinisher: true });
+          });
+        }
+      } else {
+        // SKY HAMMER COMBO 1 — TURTLE TURNOVER: 3 flipping mortar bombs!
+        for (const sp of [-0.16, 0, 0.16]) {
+          const aim = this._computeAutoAimAngles(muzzle.x, muzzle.y, muzzle.z, car.yaw + sp, car.pitch, lockT, wep);
+          this.spawnProjectile(owner, wep, muzzle.x, muzzle.y, muzzle.z, aim.yaw + sp * 0.4, aim.pitch, null, dmgMult * 1.1, aim.vx, aim.vy, aim.vz, { flipTarget: true, isHeavyFinisher: true });
+        }
+        this.spawnFlipbook("muzzle_rocket", muzzle.x, muzzle.y, muzzle.z, 1.4);
+      }
     } else if (wep.id === "mines") {
-      // CACTUS PATCH: 3 spread mines!
-      const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
-      const rx = Math.cos(car.yaw), rz = -Math.sin(car.yaw);
-      for (const side of [-2.4, 0, 2.4]) {
-        this.spawnMine(owner, car.x - fx * 3.4 + rx * side, car.z - fz * 3.4 + rz * side, wep, dmgMult * 1.15);
+      if (comboSpec.id === "magnetic") {
+        // ROADKILL COMBO 2 — MAGNETIC MINE: 2 homing proximity mines that chase nearby rivals!
+        for (const side of [-1.6, 1.6]) {
+          this.spawnMine(owner, car.x - fx * 3.4 + rx * side, car.z - fz * 3.4 + rz * side, wep, dmgMult * 1.25, { magnetic: true });
+        }
+      } else if (comboSpec.id === "bearhug") {
+        // ROADKILL COMBO 3 — BEAR HUG: Magnetic trap mine that pulls, slows & flips victims!
+        this.spawnMine(owner, car.x - fx * 3.2, car.z - fz * 3.2, wep, dmgMult * 1.55, { magnetic: true, bearHug: true });
+      } else {
+        // ROADKILL COMBO 1 — CACTUS PATCH: 3 spread mines!
+        for (const side of [-2.4, 0, 2.4]) {
+          this.spawnMine(owner, car.x - fx * 3.4 + rx * side, car.z - fz * 3.4 + rz * side, wep, dmgMult * 1.15);
+        }
       }
     } else if (wep.id === "flamer") {
-      // FIRE WALL: 8-way burning blast ring!
-      for (let i = 0; i < 8; i++) {
-        const ang = car.yaw + (Math.PI * 2 * i) / 8;
-        this.spawnProjectile(owner, wep, car.x + Math.sin(ang) * 2.2, car.y + 1.2, car.z + Math.cos(ang) * 2.2, ang, 0, null, dmgMult * 1.4, null, null, null, { isHeavyFinisher: true });
+      if (comboSpec.id === "oilslick") {
+        // BRIMSTONE COMBO 2 — OIL SLICK: Giant black slippery hazard behind car that spins pursuers!
+        this.spawnHazardPool(owner, car.x - fx * 4.5, car.z - fz * 4.5, 9.5, 9.5, "oil", 0x161210, dmgMult);
+      } else if (comboSpec.id === "flamewheel") {
+        // BRIMSTONE COMBO 3 — FLAME WHEEL: Blazing ground-skimming wave of 7 fireballs rolling forward!
+        for (let k = 0; k < 7; k++) {
+          this._scheduleEvent(k * 0.065, () => {
+            const c = owner === "player" ? this.getPlayerCar() : car;
+            const cf = Math.sin(c.yaw), cz = Math.cos(c.yaw);
+            const wx = c.x + cf * (3.5 + k * 5.2);
+            const wz = c.z + cz * (3.5 + k * 5.2);
+            const wy = this.sampleHeight(wx, wz) + 1.0;
+            this.spawnExplosion(wx, wy, wz, 0.95, false, 0xff5722, "fire");
+            this.applySplashDamage(wx, wy, wz, 7.5, 22 * dmgMult, owner, null, "flamer", true, { ignite: true });
+          });
+        }
+      } else {
+        // BRIMSTONE COMBO 1 — FIRE WALL: 8-way burning blast ring!
+        for (let i = 0; i < 8; i++) {
+          const ang = car.yaw + (Math.PI * 2 * i) / 8;
+          this.spawnProjectile(owner, wep, car.x + Math.sin(ang) * 2.2, car.y + 1.2, car.z + Math.cos(ang) * 2.2, ang, 0, null, dmgMult * 1.4, null, null, null, { isHeavyFinisher: true });
+        }
+        this.spawnShockRing(car.x, car.y + 0.4, car.z, 1.4, 0xff5722);
       }
-      this.spawnShockRing(car.x, car.y + 0.4, car.z, 1.4, 0xff5722);
     }
     if (owner === "player") this.player.shake = Math.min(1.2, this.player.shake + 0.35);
   }
 
-  // Unique Signature Special Attack for each of the 18 vehicles!
+  // Unique Signature Special Attack for EACH of the 18 vehicles (authentic PS1 SHARED/*.DLL behaviors!)
   executeUniqueSpecial(owner, car, spInfo, target, dmgMult = 1.0) {
     const colHex = new THREE.Color(spInfo.color).getHex();
     const lockT = this._isTargetLockable(target) ? target : null;
@@ -1859,66 +2441,420 @@ export class ArenaCombatSystem {
     }
 
     const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
+    const rx = Math.cos(car.yaw), rz = -Math.sin(car.yaw);
     const sx = car.x + fx * 1.8, sy = car.y + 1.9, sz = car.z + fz * 1.8;
     const vIdx = owner === "player" ? this.getPlayerVehicleIndex() : (car.vehIdx ?? 0);
     this.audio?.playVehicleSpecial(vIdx, sx, sy, sz, owner === "player");
 
-    if (spInfo.style === "barrage") {
-      // Wonderwagon Tantrum Gun / Marathon Photon Pulse: 5-shot blazing plasma-rocket barrage!
-      for (const sp of [-0.18, -0.09, 0, 0.09, 0.18]) {
-        this.spawnProjectile(owner, WEAPONS_DB.rockets, sx, sy, sz, car.yaw + sp, car.pitch, lockT, 0.85 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
+    const getOrigin = () => {
+      const c = owner === "player" ? this.getPlayerCar() : car;
+      const cf = Math.sin(c.yaw), cz = Math.cos(c.yaw);
+      return { c, fx: cf, fz: cz, rx: cz, rz: -cf, x: c.x + cf * 1.9, y: c.y + 1.85, z: c.z + cz * 1.9 };
+    };
+    const isAliveShooter = () => (owner === "player" ? this.player.deadTimer <= 0 : car.alive);
+
+    switch (spInfo.style) {
+      case "tantrum": {
+        // 00 Wonderwagon — TANTRUM GUN: 6 cadenced rapid-fire plasma rockets!
+        for (let k = 0; k < 6; k++) {
+          this._scheduleEvent(k * 0.085, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            const sp = (k % 2 === 0 ? -1 : 1) * (0.04 + k * 0.015);
+            const aim = this._computeAutoAimAngles(o.x, o.y, o.z, o.c.yaw + sp, o.c.pitch, lockT, WEAPONS_DB.rockets);
+            this.spawnProjectile(owner, WEAPONS_DB.rockets, o.x, o.y, o.z, aim.yaw, aim.pitch, lockT, 0.72 * dmgMult, null, null, null, { isHeavyFinisher: k >= 4, specialTag: spInfo.name });
+            this.spawnFlipbook("muzzle_rocket", o.x, o.y, o.z, 0.95, { color: colHex });
+          });
+        }
+        break;
       }
-      this.spawnFlipbook("muzzle_rocket", sx, sy, sz, 1.4, { color: colHex });
-    } else if (spInfo.style === "shockwave") {
-      // Thunderbolt Bass Quake / Tsunami Riptide / Vertigo Disruptor / Chrono Time Warp!
-      this.spawnShockRing(car.x, car.y + 0.45, car.z, 2.2, colHex);
-      this.spawnFlipbook("explosion_burst", car.x, car.y + 2.2, car.z, 1.35, { color: colHex });
-      this.applySplashDamage(car.x, car.y + 1.0, car.z, 24.0, 48 * dmgMult, owner, null, "special", true, { extraKnockback: 2.0, slowTarget: spInfo.name === "TIME WARP" });
-      // Also fire 2 forward shock rockets!
-      for (const sp of [-0.12, 0.12]) {
-        this.spawnProjectile(owner, WEAPONS_DB.homing, sx, sy, sz, car.yaw + sp, car.pitch, lockT, 0.9 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
+
+      case "bass": {
+        // 01 Thunderbolt — BASS QUAKE: Double seismic subwoofer flip pulse!
+        const pulse = (scale, dmg) => {
+          if (!isAliveShooter()) return;
+          const o = getOrigin();
+          this.spawnShockRing(o.c.x, o.c.y + 0.45, o.c.z, scale, colHex);
+          this.spawnFlipbook("explosion_burst", o.c.x, o.c.y + 1.8, o.c.z, 1.25, { color: colHex });
+          this.applySplashDamage(o.c.x, o.c.y + 1.0, o.c.z, 26.0, dmg * dmgMult, owner, null, "special", true, { extraKnockback: 2.5, flipTarget: true });
+        };
+        pulse(2.1, 34);
+        this._scheduleEvent(0.24, () => pulse(2.8, 32));
+        break;
       }
-    } else if (spInfo.style === "beam") {
-      // Palomino Super Laser / Excelsior Lightning Bolt: instant piercing energy beam!
-      let ex = sx + fx * 115, ey = sy, ez = sz + fz * 115;
-      if (lockT) {
+
+      case "sidecar": {
+        // 02 Dakota Stunt Cycle — SIDECAR ROCKET: Blazing forward jet ram + 3 tandem homing rockets!
+        car.vx = (car.vx || 0) + fx * 26.0;
+        car.vz = (car.vz || 0) + fz * 26.0;
+        for (let k = 0; k < 3; k++) {
+          this._scheduleEvent(k * 0.10, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            const side = (k - 1) * 1.15;
+            this.spawnProjectile(owner, WEAPONS_DB.homing, o.x + o.rx * side, o.y, o.z + o.rz * side, o.c.yaw + (k - 1) * 0.08, o.c.pitch - 0.04, lockT, 0.95 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
+            this.nextGenVfx?.spawnSparkBurst(o.c.x - o.fx * 1.8, o.c.y + 0.7, o.c.z - o.fz * 1.8, 12, 11);
+          });
+        }
+        break;
+      }
+
+      case "hook": {
+        // 03 Samson Tow Truck — STEEL HOOK: Magnetic grapple tether that yanks & flings rival skyward!
         const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
-        ex = tgtObj.x; ey = tgtObj.y + 1.3; ez = tgtObj.z;
+        if (tgtObj && Math.hypot(tgtObj.x - car.x, tgtObj.z - car.z) < 72) {
+          const cableGeo = new THREE.CylinderGeometry(0.14, 0.14, 1, 8, 1, true);
+          cableGeo.rotateX(Math.PI / 2);
+          const cableMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
+          const cableMesh = new THREE.Mesh(cableGeo, cableMat);
+          cableMesh.userData.noGTAO = true;
+          this.combatGroup.add(cableMesh);
+          this.activeSpecialFX.push({
+            kind: "steel_hook",
+            owner,
+            car,
+            targetRef: lockT,
+            dmgMult,
+            mesh: cableMesh,
+            age: 0,
+            life: 0.72,
+            flung: false,
+          });
+          this.audio?.playWhipCrack(sx, sy, sz, owner === "player");
+        } else {
+          // No close target: fire heavy wrecking-hook projectile forward!
+          const aim = this._computeAutoAimAngles(sx, sy, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.cannon);
+          this.spawnProjectile(owner, WEAPONS_DB.cannon, sx, sy, sz, aim.yaw, aim.pitch, null, 1.85 * dmgMult, null, null, null, { extraKnockback: 2.6, flipTarget: true, isHeavyFinisher: true, specialTag: spInfo.name });
+        }
+        break;
       }
-      this.spawnBeamFX(sx, sy, sz, ex, ey, ez, colHex, 0.34, 0.38);
-      this.spawnExplosion(ex, ey, ez, 1.35, false, colHex);
-      this.applySplashDamage(ex, ey, ez, 11.0, 52 * dmgMult, owner, lockT, "special", true, { extraKnockback: 1.5 });
-    } else if (spInfo.style === "swarm") {
-      // El Guerrero Lemming / Xanadu Alien Swarm / Dakota / Wapiti: 4-way homing swarm!
-      for (const sp of [-0.30, -0.10, 0.10, 0.30]) {
-        this.spawnProjectile(owner, WEAPONS_DB.homing, sx, sy, sz, car.yaw + sp, car.pitch - 0.1, lockT, 0.95 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
+
+      case "thunder": {
+        // 04 Livingston Truck — ROLLING THUNDER: 3 heavy cadenced artillery shells!
+        for (let k = 0; k < 3; k++) {
+          this._scheduleEvent(k * 0.18, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            const sp = (k - 1) * 0.08;
+            const aim = this._computeAutoAimAngles(o.x, o.y + 0.5, o.z, o.c.yaw + sp, o.c.pitch, lockT, WEAPONS_DB.cannon);
+            this.spawnProjectile(owner, WEAPONS_DB.cannon, o.x, o.y + 0.5, o.z, aim.yaw, aim.pitch, null, 1.25 * dmgMult, null, null, null, { extraKnockback: 2.2, isHeavyFinisher: true, specialTag: spInfo.name });
+            this.spawnFlipbook("muzzle_rocket", o.x, o.y + 0.5, o.z, 1.45, { color: colHex });
+          });
+        }
+        break;
       }
-      this.spawnFlipbook("muzzle_rocket", sx, sy, sz, 1.4, { color: colHex });
-    } else if (spInfo.style === "heavy" || spInfo.style === "artillery") {
-      // Goliath Rail / Livingston Rolling Thunder / Samson Hook / Grubb Scrap!
-      const spreads = spInfo.style === "artillery" ? [-0.14, 0, 0.14] : [0];
-      for (const sp of spreads) {
-        const aim = this._computeAutoAimAngles(sx, sy, sz, car.yaw + sp, car.pitch, lockT, WEAPONS_DB.cannon);
-        this.spawnProjectile(owner, WEAPONS_DB.cannon, sx, sy, sz, aim.yaw + sp * 0.3, aim.pitch, null, (spInfo.style === "heavy" ? 1.85 : 1.05) * dmgMult, null, null, null, { extraKnockback: 2.1, isHeavyFinisher: true, specialTag: spInfo.name });
+
+      case "abduction": {
+        // 05 Xanadu RV — UFO TRACTOR BEAM: Lifts enemy 11m skyward in glowing green beam, then slams down!
+        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
+        if (tgtObj && Math.hypot(tgtObj.x - car.x, tgtObj.z - car.z) < 82) {
+          const coneGeo = new THREE.CylinderGeometry(1.1, 4.4, 22, 20, 1, true);
+          const coneMat = new THREE.MeshBasicMaterial({
+            color: 0x39ff88,
+            transparent: true,
+            opacity: 0.42,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          const cone = new THREE.Mesh(coneGeo, coneMat);
+          cone.userData.noGTAO = true;
+          cone.position.set(tgtObj.x, tgtObj.y + 11, tgtObj.z);
+          this.combatGroup.add(cone);
+          this.activeSpecialFX.push({
+            kind: "tractor_beam",
+            owner,
+            targetRef: lockT,
+            dmgMult,
+            mesh: cone,
+            age: 0,
+            life: 1.25,
+            slammed: false,
+          });
+        } else {
+          // Fallback: 4 homing UFO orbs when no target is in tractor range
+          for (const sp of [-0.28, -0.09, 0.09, 0.28]) {
+            this.spawnProjectile(owner, WEAPONS_DB.homing, sx, sy, sz, car.yaw + sp, car.pitch - 0.1, lockT, 0.95 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
+          }
+        }
+        break;
       }
-      this.spawnFlipbook("muzzle_rocket", sx, sy, sz, 1.6, { color: colHex });
-    } else if (spInfo.style === "gravity") {
-      // Moon Trekker Lunar Gravity: launches target sky-high + mortar blast!
-      const aim = this._computeAutoAimAngles(sx, sy, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.mortar);
-      this.spawnProjectile(owner, WEAPONS_DB.mortar, sx, sy, sz, aim.yaw, aim.pitch, lockT, 1.45 * dmgMult, aim.vx, aim.vy, aim.vz, { extraKnockback: 2.6, flipTarget: true, isHeavyFinisher: true, specialTag: spInfo.name });
-      this.spawnShockRing(car.x, car.y + 0.5, car.z, 1.5, colHex);
-    } else {
-      // Blue Burro Bus Smog Check: giant burning ring + flame projectiles!
-      for (let i = 0; i < 10; i++) {
-        const ang = (Math.PI * 2 * i) / 10;
-        this.spawnProjectile(owner, WEAPONS_DB.flamer, car.x + Math.sin(ang) * 2.5, car.y + 1.2, car.z + Math.cos(ang) * 2.5, ang, 0, null, 1.6 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
+
+      case "laser": {
+        // 06 Palomino XIII — SUPER LASER: Multi-target piercing cyan beam along full 125m ray!
+        const aim = this._computeAutoAimAngles(sx, sy, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.rockets);
+        const dfx = Math.sin(aim.yaw), dfz = Math.cos(aim.yaw);
+        const ex = sx + dfx * 125, ey = sy, ez = sz + dfz * 125;
+        this.spawnBeamFX(sx, sy, sz, ex, ey, ez, colHex, 0.42, 0.46);
+        this.spawnBeamFX(sx, sy, sz, ex, ey, ez, 0xffffff, 0.14, 0.36);
+        // Pierce EVERY enemy along the beam segment!
+        const pc = this.getPlayerCar();
+        const checkRayHit = (ref, obj) => {
+          const vx = obj.x - sx, vz = obj.z - sz;
+          const proj = vx * dfx + vz * dfz;
+          if (proj < 1 || proj > 125) return false;
+          const perp = Math.abs(vx * dfz - vz * dfx);
+          return perp < 4.6;
+        };
+        let hitAny = false;
+        for (const e of this.enemies) {
+          if (!e.alive || e === owner) continue;
+          if (checkRayHit(e, e)) {
+            hitAny = true;
+            this.spawnExplosion(e.x, e.y + 1.3, e.z, 1.25, false, colHex);
+            this._applyDamageToEnemy(e, 54 * dmgMult, sx, sz, owner, "special", true, { extraKnockback: 1.6 });
+          }
+        }
+        if (owner !== "player" && this.player.deadTimer <= 0 && checkRayHit("player", pc)) {
+          hitAny = true;
+          this.spawnExplosion(pc.x, pc.y + 1.3, pc.z, 1.25, false, colHex);
+          this.damagePlayer(46 * dmgMult, sx, sz, { extraKnockback: 1.4 });
+        }
+        if (!hitAny) this.spawnExplosion(ex, this.sampleHeight(ex, ez) + 1.0, ez, 1.1, false, colHex);
+        break;
       }
-      this.spawnExplosion(car.x, car.y + 1.2, car.z, 1.4, false, colHex);
-      this.applySplashDamage(car.x, car.y + 1.0, car.z, 16.0, 40 * dmgMult, owner, null, "special", true);
+
+      case "lemming": {
+        // 07 El Guerrero — LEMMING SWARM: 5 high-arc top-down diving cluster homing missiles!
+        for (let k = 0; k < 5; k++) {
+          this._scheduleEvent(k * 0.08, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            const sp = (k - 2) * 0.17;
+            this.spawnProjectile(owner, WEAPONS_DB.homing, o.x, o.y + 0.6, o.z, o.c.yaw + sp, -0.45, lockT, 0.88 * dmgMult, Math.sin(o.c.yaw + sp) * 44, 24.0, Math.cos(o.c.yaw + sp) * 44, { isHeavyFinisher: true, specialTag: spInfo.name });
+          });
+        }
+        break;
+      }
+
+      case "smog": {
+        // 08 Blue Burro Bus — SMOG CHECK: Choking burning toxic exhaust ring + lingering hazard cloud!
+        for (let i = 0; i < 10; i++) {
+          const ang = (Math.PI * 2 * i) / 10;
+          this.spawnProjectile(owner, WEAPONS_DB.flamer, car.x + Math.sin(ang) * 2.5, car.y + 1.2, car.z + Math.cos(ang) * 2.5, ang, 0, null, 1.5 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
+        }
+        this.spawnHazardPool(owner, car.x - fx * 3.2, car.z - fz * 3.2, 9.5, 5.5, "smog", 0x9acd32, dmgMult);
+        this.spawnExplosion(car.x, car.y + 1.2, car.z, 1.4, false, colHex, "fire");
+        this.applySplashDamage(car.x, car.y + 1.0, car.z, 17.0, 38 * dmgMult, owner, null, "special", true, { ignite: true, slowTarget: true });
+        break;
+      }
+
+      case "lightning": {
+        // 09 Excelsior Stretch — LIGHTNING BOLT: Jagged 3D arc + chain lightning jump to 2nd rival!
+        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
+        const ex = tgtObj ? tgtObj.x : sx + fx * 105;
+        const ey = tgtObj ? tgtObj.y + 1.4 : sy;
+        const ez = tgtObj ? tgtObj.z : sz + fz * 105;
+        this.spawnLightningFX(sx, sy + 0.5, sz, ex, ey, ez, colHex, 0.48);
+        this.spawnExplosion(ex, ey, ez, 1.25, false, colHex);
+        this.applySplashDamage(ex, ey, ez, 10.5, 48 * dmgMult, owner, lockT, "special", true, { extraKnockback: 1.4 });
+        // Chain lightning to nearest secondary rival within 36m!
+        let second = null, bestD = 36;
+        for (const e of this.enemies) {
+          if (!e.alive || e === owner || e === lockT) continue;
+          const d = Math.hypot(e.x - ex, e.z - ez);
+          if (d < bestD) { bestD = d; second = e; }
+        }
+        if (second) {
+          this.spawnLightningFX(ex, ey, ez, second.x, second.y + 1.4, second.z, 0x99eeff, 0.45);
+          this.spawnExplosion(second.x, second.y + 1.3, second.z, 1.0, false, 0x99eeff);
+          this._applyDamageToEnemy(second, 32 * dmgMult, ex, ez, owner, "special", true, { slowTarget: true });
+        }
+        break;
+      }
+
+      case "riptide": {
+        // 10 Tsunami — RIPTIDE WAVE: 3 surging forward plasma wave fronts sweeping enemies ahead!
+        for (let k = 0; k < 3; k++) {
+          this._scheduleEvent(k * 0.14, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            const dist = 10 + k * 14;
+            const wx = o.c.x + o.fx * dist;
+            const wz = o.c.z + o.fz * dist;
+            const wy = this.sampleHeight(wx, wz) + 0.55;
+            this.spawnShockRing(wx, wy, wz, 1.65 + k * 0.4, colHex);
+            this.applySplashDamage(wx, wy + 0.8, wz, 14.0 + k * 2.5, 28 * dmgMult, owner, null, "special", true, { extraKnockback: 2.6 });
+          });
+        }
+        break;
+      }
+
+      case "photon": {
+        // 11 Marathon — PHOTON PULSE: 6 alternating twin electric plasma bolts with stun-slow!
+        for (let k = 0; k < 6; k++) {
+          this._scheduleEvent(k * 0.08, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            const side = (k % 2 === 0 ? -1 : 1) * 0.95;
+            const px = o.x + o.rx * side, pz = o.z + o.rz * side;
+            const aim = this._computeAutoAimAngles(px, o.y, pz, o.c.yaw, o.c.pitch, lockT, WEAPONS_DB.homing);
+            this.spawnProjectile(owner, WEAPONS_DB.homing, px, o.y, pz, aim.yaw, aim.pitch, lockT, 0.62 * dmgMult, null, null, null, { slowTarget: true, isHeavyFinisher: k >= 4, specialTag: spInfo.name });
+            this.spawnBeamFX(px, o.y, pz, px + o.fx * 4.5, o.y, pz + o.fz * 4.5, colHex, 0.14, 0.14);
+          });
+        }
+        break;
+      }
+
+      case "lunar": {
+        // 12 Moon Trekker — LUNAR GRAVITY: Persistent purple Zero-G dome that floats & spins rivals, then collapses!
+        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
+        const cx = tgtObj ? tgtObj.x : car.x + fx * 28;
+        const cz = tgtObj ? tgtObj.z : car.z + fz * 28;
+        const cy = this.sampleHeight(cx, cz);
+        const domeGeo = new THREE.SphereGeometry(16, 20, 14);
+        const domeMat = new THREE.MeshBasicMaterial({
+          color: 0xc56cf0,
+          transparent: true,
+          opacity: 0.24,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          wireframe: false,
+        });
+        const dome = new THREE.Mesh(domeGeo, domeMat);
+        dome.userData.noGTAO = true;
+        dome.position.set(cx, cy + 3.5, cz);
+        this.combatGroup.add(dome);
+        this.activeSpecialFX.push({
+          kind: "lunar_dome",
+          owner,
+          x: cx,
+          y: cy,
+          z: cz,
+          radius: 17.5,
+          dmgMult,
+          mesh: dome,
+          age: 0,
+          life: 2.1,
+          collapsed: false,
+        });
+        this.spawnShockRing(cx, cy + 0.5, cz, 2.2, colHex);
+        break;
+      }
+
+      case "scrap": {
+        // 13 Grubb Dual Loader — SCRAP CANNON: 6 incendiary arcing scrap bombs raining over area!
+        for (let k = 0; k < 6; k++) {
+          this._scheduleEvent(k * 0.075, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            const sp = (k - 2.5) * 0.14;
+            const aim = this._computeAutoAimAngles(o.x, o.y + 0.7, o.z, o.c.yaw + sp, o.c.pitch, lockT, WEAPONS_DB.mortar);
+            this.spawnProjectile(owner, WEAPONS_DB.mortar, o.x, o.y + 0.7, o.z, aim.yaw + sp * 0.4, aim.pitch, null, 0.75 * dmgMult, aim.vx * (0.85 + k * 0.05), aim.vy + 4, aim.vz * (0.85 + k * 0.05), { ignite: true, isHeavyFinisher: true, specialTag: spInfo.name });
+          });
+        }
+        break;
+      }
+
+      case "timewarp": {
+        // 14 Chrono Stinger — TIME WARP: 34m cyan temporal freeze bubble + speed surge for Chrono Stinger!
+        const bubbleGeo = new THREE.SphereGeometry(1.0, 22, 16);
+        const bubbleMat = new THREE.MeshBasicMaterial({
+          color: 0x00e5ff,
+          transparent: true,
+          opacity: 0.22,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        const bubble = new THREE.Mesh(bubbleGeo, bubbleMat);
+        bubble.userData.noGTAO = true;
+        bubble.position.set(car.x, car.y + 1.5, car.z);
+        this.combatGroup.add(bubble);
+        this.activeSpecialFX.push({
+          kind: "time_bubble",
+          owner,
+          x: car.x,
+          y: car.y,
+          z: car.z,
+          maxRadius: 34,
+          dmgMult,
+          mesh: bubble,
+          age: 0,
+          life: 3.2,
+        });
+        car.vx = (car.vx || 0) + fx * 18;
+        car.vz = (car.vz || 0) + fz * 18;
+        this.spawnShockRing(car.x, car.y + 0.45, car.z, 2.8, colHex);
+        this.applySplashDamage(car.x, car.y + 1.0, car.z, 34.0, 32 * dmgMult, owner, null, "special", true, { slowTarget: true, extraKnockback: 1.2 });
+        break;
+      }
+
+      case "disruptor": {
+        // 15 Vertigo — DISRUPTOR RING: 3 sequential expanding neon sonic rings!
+        for (let k = 0; k < 3; k++) {
+          this._scheduleEvent(k * 0.20, () => {
+            if (!isAliveShooter()) return;
+            const o = getOrigin();
+            this.spawnShockRing(o.c.x, o.c.y + 0.45 + k * 0.35, o.c.z, 2.0 + k * 0.7, colHex);
+            this.applySplashDamage(o.c.x, o.c.y + 1.0, o.c.z, 22.0 + k * 4.0, 24 * dmgMult, owner, null, "special", true, { extraKnockback: 1.8 });
+          });
+        }
+        break;
+      }
+
+      case "railgun": {
+        // 16 Goliath Halftrack — BRIMSTONE RAIL: Hypersonic red railgun slug + physical tank recoil!
+        const aim = this._computeAutoAimAngles(sx, sy + 0.4, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.cannon);
+        const rfx = Math.sin(aim.yaw), rfz = Math.cos(aim.yaw);
+        car.vx = (car.vx || 0) - fx * 14.0;
+        car.vz = (car.vz || 0) - fz * 14.0;
+        this.spawnBeamFX(sx, sy + 0.4, sz, sx + rfx * 75, sy + 0.4, sz + rfz * 75, 0xff3838, 0.24, 0.32);
+        this.spawnProjectile(owner, WEAPONS_DB.cannon, sx, sy + 0.4, sz, aim.yaw, aim.pitch, null, 2.15 * dmgMult, rfx * 210, 2.0, rfz * 210, { extraKnockback: 2.8, ignite: true, isHeavyFinisher: true, specialTag: spInfo.name });
+        this.spawnFlipbook("muzzle_rocket", sx, sy + 0.4, sz, 1.85, { color: colHex });
+        break;
+      }
+
+      case "tomahawk":
+      default: {
+        // 17 Wapiti 4WD — TOMAHAWK BLADE: Twin curving converging high-speed plasma blades!
+        for (const side of [-1, 1]) {
+          const px = sx + rx * side * 1.4, pz = sz + rz * side * 1.4;
+          const bladeYaw = car.yaw + side * 0.42;
+          this.spawnProjectile(owner, WEAPONS_DB.homing, px, sy, pz, bladeYaw, car.pitch, lockT, 1.45 * dmgMult, Math.sin(bladeYaw) * 105, 0, Math.cos(bladeYaw) * 105, { extraKnockback: 1.8, isHeavyFinisher: true, specialTag: spInfo.name });
+          this.spawnBeamFX(px, sy, pz, px + Math.sin(bladeYaw) * 6, sy, pz + Math.cos(bladeYaw) * 6, colHex, 0.16, 0.22);
+        }
+        this.audio?.playWhipCrack(sx, sy, sz, owner === "player");
+        break;
+      }
     }
   }
 
-  spawnMine(owner, x, z, weapon, dmgMult = 1.0) {
+  // Persistent ground hazard pool (Smog Check toxic cloud, Brimstone Oil Slick, Fire Wall)
+  spawnHazardPool(owner, x, z, radius = 8.0, life = 6.0, kind = "oil", colorHex = 0x1a1512, dmgMult = 1.0) {
+    const gy = this.sampleHeight(x, z);
+    const geo = new THREE.CircleGeometry(radius, 24);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: kind === "oil" ? 0.72 : 0.48,
+      blending: kind === "oil" ? THREE.NormalBlending : THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, gy + 0.12, z);
+    mesh.userData.noGTAO = true;
+    this.combatGroup.add(mesh);
+    this.activeSpecialFX.push({
+      kind: "hazard_pool",
+      poolType: kind,
+      owner,
+      x,
+      y: gy,
+      z,
+      radius,
+      dmgMult,
+      mesh,
+      age: 0,
+      life,
+      tickCd: 0,
+    });
+  }
+
+  spawnMine(owner, x, z, weapon, dmgMult = 1.0, opts = {}) {
     const gy = this.sampleHeight(x, z);
     let mesh;
     const blinkFrames = [];
@@ -1933,6 +2869,7 @@ export class ArenaCombatSystem {
     } else {
       mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.28, 10), this.matMetalDebris);
     }
+    if (opts.bearHug) mesh.scale.setScalar(1.35);
     mesh.position.set(x, gy + 0.08, z);
     this.combatGroup.add(mesh);
     this.mines.push({
@@ -1946,7 +2883,9 @@ export class ArenaCombatSystem {
       age: 0,
       life: 36,
       damage: weapon.damage * dmgMult,
-      blast: weapon.blast,
+      blast: opts.bearHug ? weapon.blast * 1.4 : weapon.blast,
+      magnetic: Boolean(opts.magnetic),
+      bearHug: Boolean(opts.bearHug),
     });
   }
 
@@ -2055,6 +2994,13 @@ export class ArenaCombatSystem {
 
     if (owner === "player") {
       this.player.score += Math.round(dmg * 10);
+      this.onHitDamage?.(e.x, e.y + 2.3, e.z, Math.round(dmg), whammyMult > 1.0, false);
+    }
+
+    // Pilar 2: Update progressive chassis charring + launch flying car panels on heavy hits!
+    this._updateChassisDamageVisual(e.pivot, e.hp / Math.max(e.maxHp, 1), e.wreckedTimer > 0);
+    if (dmg >= 18) {
+      this.spawnCarPartBurst(e.x, e.y + 1.0, e.z, dmg >= 34 ? 2 : 1, e.hp < e.maxHp * 0.35);
     }
 
     // Authentic PS1 WRECKED -> TOTAL IT! State Machine!
@@ -2064,6 +3010,9 @@ export class ArenaCombatSystem {
         // Enter WRECKED burning limp-mode for 4.5s ("Total it!")
         e.hp = 8;
         e.wreckedTimer = 4.5;
+        this._updateChassisDamageVisual(e.pivot, 0.08, true);
+        this.spawnCarPartBurst(e.x, e.y + 1.1, e.z, 3, true);
+        this.audio?.playWreckSizzle(e.x, e.y + 1.0, e.z);
         this.spawnExplosion(e.x, e.y + 1.2, e.z, 1.0, false);
         this.spawnSalvageBurst(e.x, e.y + 1.3, e.z, 1);
         if (owner === "player") {
@@ -2196,8 +3145,12 @@ export class ArenaCombatSystem {
     this.player.hp = Math.max(0, this.player.hp - dmg);
     this.player.shake = Math.min(1.3, this.player.shake + 0.35);
     if (opts.ignite) this.player.burnTimer = Math.max(this.player.burnTimer, 3.5);
+    this._updateChassisDamageVisual(this.player.vehicleRoot, this.player.hp / Math.max(this.player.maxHp, 1), false);
 
     const pc = this.getPlayerCar();
+    if (dmg >= 16) {
+      this.spawnCarPartBurst(pc.x, pc.y + 1.0, pc.z, dmg >= 30 ? 2 : 1, this.player.hp < this.player.maxHp * 0.35);
+    }
     const dx = pc.x - srcX;
     const dz = pc.z - srcZ;
     const ln = Math.hypot(dx, dz) || 1;
@@ -2206,6 +3159,7 @@ export class ArenaCombatSystem {
 
     if (this.player.hp <= 0) {
       this.player.deadTimer = 3.2;
+      this.spawnCarPartBurst(pc.x, pc.y + 1.1, pc.z, 5, true);
       this.spawnExplosion(pc.x, pc.y + 1.0, pc.z, 1.95, true);
       this.onPopup("TOTALED! RENASCENDO...", "#ff4757", true);
     }
@@ -2216,8 +3170,11 @@ export class ArenaCombatSystem {
     e.hp = 0;
     e.wreckedTimer = 0;
     e.flipRoll = 0;
-    e.respawnTimer = 8.5;
+    e.respawnTimer = this.quest.active ? 999999 : 8.5;
     e.root.visible = false;
+    if (this.quest.active) {
+      this.quest.enemiesDefeated = Math.min(this.quest.enemiesTotal, this.quest.enemiesDefeated + 1);
+    }
     if (this.manualTarget === e) this.manualTarget = null;
 
     for (let i = 0; i < MAX_WEAPON_SLOTS; i++) {
@@ -2228,6 +3185,7 @@ export class ArenaCombatSystem {
     e.shield = 0;
     if (e.shieldNode) e.shieldNode.visible = false;
 
+    this.spawnCarPartBurst(e.x, e.y + 1.2, e.z, isTotal ? 6 : 4, true);
     this.spawnExplosion(e.x, e.y + 1.2, e.z, isTotal ? 2.15 : 1.75, true);
     // Authentic PS1 Salvage Drop: TRIPLE Yellow Salvage Coins on TOTALED!
     this.spawnSalvageBurst(e.x, e.y + 1.5, e.z, isTotal ? 3 : 1);
@@ -2235,7 +3193,10 @@ export class ArenaCombatSystem {
     if (killer === "player") {
       this.player.kills++;
       this.player.score += isTotal ? 1500 : 1000;
-      if (isTotal) this.audio?.playVehicleKillVoice(this.getPlayerVehicleIndex());
+      if (isTotal) {
+        this.audio?.playVehicleKillVoice(this.getPlayerVehicleIndex());
+        this.onTotaledKillCam?.(e);
+      }
       const msg = isTotal ? `TOTALED! ${e.name.toUpperCase()} (+1500 • 3× SALVAGE)` : `${e.name.toUpperCase()} DESTRUÍDO! (+1000)`;
       this.onPopup(msg, "#ff4757", true);
       this.onKillFeed(`VOCÊ TOTALIZOU ${e.name.toUpperCase()}!`, "#ff4757");
@@ -2340,6 +3301,9 @@ export class ArenaCombatSystem {
     this.player.fireCd = Math.max(0, this.player.fireCd - dt);
     this.player.portalCd = Math.max(0, this.player.portalCd - dt);
     this.player.shake = Math.max(0, this.player.shake - dt * 2.8);
+    if (this.player.vehicleRoot) {
+      this._updateChassisDamageVisual(this.player.vehicleRoot, this.player.hp / Math.max(this.player.maxHp, 1), false);
+    }
 
     // Tick active powerup timers (Double Damage, Radar Jammer, Shield, Burn)
     if (this.player.doubleTimer > 0) {
@@ -2349,6 +3313,13 @@ export class ArenaCombatSystem {
     if (this.player.jammerTimer > 0) {
       this.player.jammerTimer = Math.max(0, this.player.jammerTimer - dt);
       if (this.player.jammerTimer === 0) this.player.hudDirty = true;
+    }
+    if (this.player.hoverTimer > 0) {
+      this.player.hoverTimer = Math.max(0, this.player.hoverTimer - dt);
+      if (this.player.hoverTimer === 0) {
+        this.player.hudDirty = true;
+        this.onPopup("HOVER PODS DESATIVADOS", "#70a1ff");
+      }
     }
     if (this.player.burnTimer > 0 && this.player.deadTimer <= 0) {
       this.player.burnTimer = Math.max(0, this.player.burnTimer - dt);
@@ -2484,7 +3455,9 @@ export class ArenaCombatSystem {
         this.lockState = "wrecked";
         this.lockProgress = 1;
       } else {
-        this.lockProgress = Math.min(1, this.lockProgress + dt * 2.4);
+        const tgtAvd = this.lockedEnemy.vehStats?.avdNorm ?? 0.4;
+        const lockRate = 2.85 - tgtAvd * 1.15; // Agile cars resist target lock longer!
+        this.lockProgress = Math.min(1, this.lockProgress + dt * lockRate);
         this.lockState = this.lockProgress >= 0.85 ? "locked" : "acquiring";
       }
     } else {
@@ -2608,6 +3581,9 @@ export class ArenaCombatSystem {
       const gy = this.sampleHeight(sv.x, sv.z) + 0.95;
       if (sv.y <= gy) {
         sv.y = gy;
+        if (Math.abs(sv.vy) > 4.2) {
+          this.audio?.playDebrisBounce(sv.x, sv.y, sv.z, 0.44);
+        }
         sv.vy = Math.abs(sv.vy) * 0.42;
         sv.vx *= 0.65;
         sv.vz *= 0.65;
@@ -2626,7 +3602,18 @@ export class ArenaCombatSystem {
         this.player.hudDirty = true;
         this.audio?.playPickup("salvage");
         const labels = { speed: "TOP SPEED", accel: "ACCELERATION", armor: "ARMOR", avoid: "AVOIDANCE" };
-        this.onPopup(`+1 SALVAGE POINT (${labels[sv.kind]} UP!)`, "#ffd32a");
+        // Authentic PS1 B5: Collecting 4 Salvage Points in Stock (Lv.1) physically evolves the car to Hotrod (Lv.2)!
+        if (this.player.salvage >= 4 && this.getPlayerVariant?.() === "stock") {
+          this.player.maxHp += 15;
+          this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
+          this.spawnShockRing(pc.x, pc.y + 0.5, pc.z, 2.2, 0xffd32a);
+          this.nextGenVfx?.spawnSparkBurst(pc.x, pc.y + 1.2, pc.z, 34, 15);
+          this.onPopup("★ SALVAGE LV.2: EVOLUÇÃO HOTROD DESBLOQUEADA! ★", "#ffd32a");
+          this.onKillFeed("SEU VEÍCULO EVOLUIU PARA HOTROD (LV.2)!", "#ffd32a");
+          this.onSalvageHotrodEvolve?.();
+        } else {
+          this.onPopup(`+1 SALVAGE POINT (${labels[sv.kind]} UP!)`, "#ffd32a");
+        }
         this.combatGroup.remove(sv.group);
         this.salvageDrops.splice(i, 1);
       }
@@ -2642,8 +3629,9 @@ export class ArenaCombatSystem {
     this.updateProjectiles(dt, meta);
     this.updateMines(dt);
 
-    // 8) Update Authentic ROUTE66.DLL Stage Events (Giant Ant, Rolling Donuts, Police Pursuit, Billboards, Drive-In Screen & Rubble!)
+    // 8) Update Authentic ROUTE66.DLL Stage Events & Route 66 Quest Mode!
     this.events.update(dt, elapsed, meta, renderMode, nightFactor);
+    if (this.quest.active) this.updateQuest(dt, elapsed, meta);
 
     // 9) Update Animated PS1 Flipbooks, Beams, Debris, Shockwaves & Next-Gen Decals/Volumetric VFX
     this.updateVFX(dt, elapsed);
@@ -2694,6 +3682,7 @@ export class ArenaCombatSystem {
           e.x = sp.x; e.z = sp.z; e.y = this.sampleHeight(e.x, e.z);
           e.vx = 0; e.vz = 0; e.vy = 0; e.speed = 0; e.yaw = sp.yaw || 0;
           e.hp = e.maxHp; e.alive = true; e.root.visible = true; e.target = null; e.lastAttacker = null;
+          this._updateChassisDamageVisual(e.pivot, 1.0, false);
           this.syncEnemyTransform(e);
         }
         continue;
@@ -2785,9 +3774,28 @@ export class ArenaCombatSystem {
         }
       }
 
-      const dxP = tx - e.x;
-      const dzP = tz - e.z;
-      const distP = Math.hypot(dxP, dzP) || 1;
+      // Authentic PS1 Road-Following AI Navigation (ROUTE66.EXP 89-node RSEG/JUNC road graph!):
+      // When target is distant (> 52m), follow Route 40 & Crater Rim roads instead of driving blindly into walls!
+      let navX = tx;
+      let navZ = tz;
+      const rawDist = Math.hypot(tx - e.x, tz - e.z) || 1;
+      e.navCd = Math.max(0, (e.navCd || 0) - dt);
+      if (rawDist > 52 && meta.ai_road_graph) {
+        if (e.navCd <= 0 || !e.navWp) {
+          e.navCd = 0.85;
+          e.navWp = this._computeRoadWaypoint(e.x, e.z, tx, tz, meta.ai_road_graph);
+        }
+        if (e.navWp) {
+          navX = e.navWp.x;
+          navZ = e.navWp.z;
+        }
+      } else {
+        e.navWp = null;
+      }
+
+      const dxP = navX - e.x;
+      const dzP = navZ - e.z;
+      const distP = rawDist;
       let desiredYaw = Math.atan2(dxP, dzP);
       if (!seekingPickup && distP < 32) desiredYaw += e.strafeSign * 0.72;
 
@@ -2797,23 +3805,27 @@ export class ArenaCombatSystem {
 
       const fx = Math.sin(e.yaw);
       const fz = Math.cos(e.yaw);
-      const hF = this.sampleHeight(e.x + fx * 1.8, e.z + fz * 1.8);
-      const hB = this.sampleHeight(e.x - fx * 1.8, e.z - fz * 1.8);
+      const hF = this.sampleHeight(e.x + fx * 1.8, e.z + fz * 1.8, e.y);
+      const hB = this.sampleHeight(e.x - fx * 1.8, e.z - fz * 1.8, e.y);
       const slopeSin = Math.max(-0.55, Math.min(0.55, (hF - hB) / 3.6));
 
       const fwdSpeed = e.vx * fx + e.vz * fz;
+      const evs = e.vehStats || getNormalizedVehicleStats(e.rawStats);
       const spdScale = e.wreckedTimer > 0 ? 0.22 : e.slowTimer > 0 ? 0.45 : 1.0;
-      const desiredSpd = (distP > 24 ? 30 : 21) * spdScale;
-      const driveAcc = fwdSpeed < desiredSpd ? 22.5 * spdScale : 4.0;
+      const aiSpdMult = 0.82 + evs.spdNorm * 0.36;
+      const aiAccMult = 0.78 + evs.accNorm * 0.44;
+      const aiTurnMult = 0.84 + evs.avdNorm * 0.36;
+      const desiredSpd = (distP > 24 ? 30 : 21) * aiSpdMult * spdScale;
+      const driveAcc = fwdSpeed < desiredSpd ? 22.5 * aiAccMult * spdScale : 4.0;
       const dragAcc = 0.014 * fwdSpeed * Math.abs(fwdSpeed) + 0.45 * fwdSpeed;
       const slopeAcc = -24.0 * slopeSin;
 
       const newFwd = fwdSpeed + (driveAcc - dragAcc + slopeAcc) * dt;
       const rx = Math.cos(e.yaw);
       const rz = -Math.sin(e.yaw);
-      const latSpeed = (e.vx * rx + e.vz * rz) * Math.exp(-5.2 * dt);
+      const latSpeed = (e.vx * rx + e.vz * rz) * Math.exp(-(4.8 + evs.avdNorm * 1.4) * dt);
 
-      e.yaw += e.steer * 1.82 * Math.min(Math.abs(newFwd) / 8.0, 1.0) * dt;
+      e.yaw += e.steer * 1.82 * aiTurnMult * Math.min(Math.abs(newFwd) / 8.0, 1.0) * dt;
       const nfx = Math.sin(e.yaw), nfz = Math.cos(e.yaw);
       const nrx = Math.cos(e.yaw), nrz = -Math.sin(e.yaw);
       e.vx = nfx * newFwd + nrx * latSpeed;
@@ -2881,9 +3893,9 @@ export class ArenaCombatSystem {
         }
       }
 
-      const gy = this.sampleHeight(e.x, e.z);
-      const hL = this.sampleHeight(e.x + nrx * 1.3, e.z + nrz * 1.3);
-      const hR = this.sampleHeight(e.x - nrx * 1.3, e.z - nrz * 1.3);
+      const gy = this.sampleHeight(e.x, e.z, e.y);
+      const hL = this.sampleHeight(e.x + nrx * 1.3, e.z + nrz * 1.3, e.y);
+      const hR = this.sampleHeight(e.x - nrx * 1.3, e.z - nrz * 1.3, e.y);
       e.vy -= 26.0 * dt;
       e.y += e.vy * dt;
       if (e.y <= gy) { e.y = gy; e.vy = 0; e.grounded = true; }
@@ -3004,18 +4016,35 @@ export class ArenaCombatSystem {
 
           const impact = ((pc.vx || 0) - e.vx) * nx + ((pc.vz || 0) - e.vz) * nz;
           if (impact > 4.0) {
+            const pMass = this.player.vehStats?.mass ?? 1.0;
+            const eMass = e.mass ?? e.vehStats?.mass ?? 1.0;
+            const totalMass = pMass + eMass;
+            const eShare = pMass / totalMass; // heavier player launches lighter enemy!
+            const pShare = eMass / totalMass;
             this.audio?.playCarImpact(0.5 * (pc.x + e.x), pc.y + 1.0, 0.5 * (pc.z + e.z), impact);
-            const impulse = Math.min(24, impact * 0.78);
-            e.vx += nx * impulse; e.vz += nz * impulse;
-            pc.vx = (pc.vx || 0) - nx * impulse * 0.42;
-            pc.vz = (pc.vz || 0) - nz * impulse * 0.42;
-            const ramDmg = Math.round(impact * 0.82);
+            const impulse = Math.min(28, impact * 1.15);
+            e.vx += nx * impulse * (0.45 + eShare * 0.95);
+            e.vz += nz * impulse * (0.45 + eShare * 0.95);
+            pc.vx = (pc.vx || 0) - nx * impulse * (0.20 + pShare * 0.65);
+            pc.vz = (pc.vz || 0) - nz * impulse * (0.20 + pShare * 0.65);
+            const massRatio = Math.max(0.55, Math.min(1.85, pMass / eMass));
+            const ramDmg = Math.round(impact * 0.80 * massRatio);
             if (ramDmg >= 6) {
-              this.player.shake = Math.min(1.1, this.player.shake + 0.35);
+              this.player.shake = Math.min(1.1, this.player.shake + 0.25 + pShare * 0.28);
               this.spawnFlipbook("sparks", 0.5 * (pc.x + e.x), pc.y + 1.2, 0.5 * (pc.z + e.z), 0.72);
               this.nextGenVfx?.spawnSparkBurst(0.5 * (pc.x + e.x), pc.y + 1.1, 0.5 * (pc.z + e.z), Math.min(26, Math.round(impact * 1.4)), 14);
               if (ramDmg >= 14 && e.hp > ramDmg) this.onPopup("RAM WHAMMY!", "#ff8c2b");
               this._applyDamageToEnemy(e, ramDmg, pc.x, pc.z, "player", "ram", ramDmg >= 16 || e.wreckedTimer > 0);
+              // Reciprocal ram damage if a heavy enemy slams a light player!
+              const selfRam = Math.round(impact * 0.34 * (eMass / pMass));
+              if (selfRam >= 7 && pShare > 0.52) {
+                this.damagePlayer(selfRam, e.x, e.z);
+              }
+            }
+          } else {
+            const relTang = Math.hypot((pc.vx || 0) - e.vx, (pc.vz || 0) - e.vz);
+            if (relTang > 6.5) {
+              this.audio?.playCarScrape(0.5 * (pc.x + e.x), pc.y + 0.9, 0.5 * (pc.z + e.z), Math.min(0.7, relTang / 24));
             }
           }
         }
@@ -3040,16 +4069,20 @@ export class ArenaCombatSystem {
           b.x += nx * overlap; b.z += nz * overlap;
           const impact = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
           if (impact > 4.5) {
+            const mA = a.mass ?? a.vehStats?.mass ?? 1.0;
+            const mB = b.mass ?? b.vehStats?.mass ?? 1.0;
+            const mSum = mA + mB;
             this.audio?.playCarImpact(0.5 * (a.x + b.x), a.y + 1.0, 0.5 * (a.z + b.z), impact);
-            const impulse = Math.min(20, impact * 0.65);
-            b.vx += nx * impulse; b.vz += nz * impulse;
-            a.vx -= nx * impulse * 0.65; a.vz -= nz * impulse * 0.65;
-            const ramDmg = Math.round(impact * 0.65);
-            if (ramDmg >= 7) {
+            const impulse = Math.min(24, impact * 1.05);
+            b.vx += nx * impulse * (mA / mSum); b.vz += nz * impulse * (mA / mSum);
+            a.vx -= nx * impulse * (mB / mSum); a.vz -= nz * impulse * (mB / mSum);
+            const ramDmgB = Math.round(impact * 0.65 * Math.max(0.55, Math.min(1.75, mA / mB)));
+            const ramDmgA = Math.round(impact * 0.45 * Math.max(0.55, Math.min(1.75, mB / mA)));
+            if (ramDmgB >= 7 || ramDmgA >= 7) {
               this.spawnFlipbook("sparks", 0.5 * (a.x + b.x), a.y + 1.2, 0.5 * (a.z + b.z), 0.65);
               this.nextGenVfx?.spawnSparkBurst(0.5 * (a.x + b.x), a.y + 1.1, 0.5 * (a.z + b.z), Math.min(20, Math.round(impact * 1.2)), 13);
-              this._applyDamageToEnemy(b, ramDmg, a.x, a.z, a, "ram", ramDmg >= 16);
-              this._applyDamageToEnemy(a, ramDmg * 0.6, b.x, b.z, b, "ram", false);
+              if (ramDmgB >= 7) this._applyDamageToEnemy(b, ramDmgB, a.x, a.z, a, "ram", ramDmgB >= 16);
+              if (ramDmgA >= 7) this._applyDamageToEnemy(a, ramDmgA, b.x, b.z, b, "ram", false);
             }
           }
         }
@@ -3077,7 +4110,11 @@ export class ArenaCombatSystem {
         const dz = tgt.z - p.z;
         const d = Math.hypot(dx, dy, dz) || 1;
         const spd = p.weapon.speed;
-        const k = Math.min(1, dt * 7.6);
+        const tgtAvd =
+          p.target === "player"
+            ? Math.min(1, (this.player.vehStats?.avdNorm ?? 0.4) + (this.player.salvageBonuses?.avoid || 0) * 0.08)
+            : (p.target.vehStats?.avdNorm ?? 0.4);
+        const k = Math.min(1, dt * (8.4 - tgtAvd * 2.5));
         p.vx += ((dx / d) * spd - p.vx) * k;
         p.vy += ((dy / d) * spd - p.vy) * k;
         p.vz += ((dz / d) * spd - p.vz) * k;
@@ -3179,10 +4216,12 @@ export class ArenaCombatSystem {
       }
 
       // Exact 3D height-aware PS1 building/OBB/convex colliders (shots pass cleanly UNDER Billboards & through alleys!)
+      let hitBuilding = false;
       if (!hit) {
         const colHit = pointHitsArenaColliders(p.x, p.y, p.z, meta, this.disabledColliderNodes, 0.22);
         if (colHit.hit) {
           hit = true;
+          hitBuilding = true;
           if (colHit.breakable && colHit.propNode) {
             this.damageBreakableDoor(colHit.propNode, p.damage, p.owner === "player");
           }
@@ -3212,17 +4251,43 @@ export class ArenaCombatSystem {
       }
 
       if (hit) {
+        // Bruiser Ricochet Combo: bounce cleanly across ground/walls before final detonation!
+        if (!hitTarget && p.extra.bouncesLeft > 0) {
+          p.extra.bouncesLeft--;
+          if (hitBuilding) {
+            p.vx = -p.vx * 0.85;
+            p.vz = -p.vz * 0.85;
+          } else {
+            p.y = gy + 0.45;
+            p.vy = Math.max(12.5, Math.abs(p.vy) * 0.72);
+          }
+          this.audio?.playMortarImpact(p.x, p.y, p.z);
+          this.nextGenVfx?.spawnSparkBurst(p.x, p.y, p.z, 12, 11);
+          continue;
+        }
+
         const wepTag = p.extra.specialTag || p.weapon.id;
-        const opts = { ...p.extra, ignite: Boolean(p.weapon.isFlame) };
-        if (p.weapon.blast > 0) {
-          this.spawnExplosion(p.x, Math.max(p.y, gy + 0.4), p.z, p.weapon.blast / 7.5, false);
-          this.applySplashDamage(p.x, p.y, p.z, p.weapon.blast, p.damage, p.owner, hitTarget, wepTag, Boolean(p.extra.isHeavyFinisher), opts);
+        const opts = { ...p.extra, ignite: Boolean(p.weapon.isFlame || p.extra.ignite) };
+        const blastR = p.extra.blastOverride || p.weapon.blast;
+        if (blastR > 0) {
+          if (p.weapon.id === "mortar") {
+            this.audio?.playMortarImpact(p.x, Math.max(p.y, gy + 0.2), p.z);
+          }
+          const expKind = p.weapon.isFlame ? "fire" : "normal";
+          this.spawnExplosion(p.x, Math.max(p.y, gy + 0.4), p.z, blastR / 7.5, false, 0xffaa33, expKind);
+          this.applySplashDamage(p.x, p.y, p.z, blastR, p.damage, p.owner, hitTarget, wepTag, Boolean(p.extra.isHeavyFinisher), opts);
+          if (hitTarget && hitTarget !== "player" && p.owner === "player") {
+            this.audio?.playHitConfirm();
+          }
         } else {
           this.spawnFlipbook("sparks", p.x, p.y, p.z, 0.38, { fps: 28 });
           this.nextGenVfx?.spawnSparkBurst(p.x, p.y, p.z, hitTarget ? 9 : 5, hitTarget ? 12 : 8);
-          // Authentic SLUS_008.68 0x800429E0 MG impact sounds: SHARED[72] metal, SHARED[71] dirt!
-          this.audio?.playShared(hitTarget ? "mg_hit_metal" : "mg_hit_dirt", {
-            mode: "3d", x: p.x, y: p.y, z: p.z, levelMult: 0.62, throttleKey: "bul_hit", minGapMs: 75,
+          const isShielded = hitTarget === "player" ? this.player.shield > 0.5 : Boolean(hitTarget && hitTarget.shield > 0.5);
+          this.audio?.playProjectileHit(p.x, p.y, p.z, {
+            hitTarget: Boolean(hitTarget),
+            shielded: isShielded,
+            isPlayerShooter: p.owner === "player",
+            hitBuilding,
           });
           if (hitTarget === "player") {
             this.damagePlayer(p.damage, p.x, p.z, opts);
@@ -3250,6 +4315,27 @@ export class ArenaCombatSystem {
         for (let k = 0; k < m.blinkFrames.length; k++) if (m.blinkFrames[k]) m.blinkFrames[k].visible = k === fi;
       }
 
+      // Magnetic Mine / Bear Hug: chase nearby enemies along the desert floor!
+      if (m.magnetic && m.armed <= 0) {
+        let near = null, bestD = 26;
+        for (const e of this.enemies) {
+          if (!e.alive || m.owner === e) continue;
+          const d = Math.hypot(e.x - m.x, e.z - m.z);
+          if (d < bestD) { bestD = d; near = e; }
+        }
+        if (m.owner !== "player" && this.player.deadTimer <= 0) {
+          const dp = Math.hypot(pc.x - m.x, pc.z - m.z);
+          if (dp < bestD) { bestD = dp; near = pc; }
+        }
+        if (near && bestD > 0.5) {
+          const pullSpd = m.bearHug ? 16.5 : 13.5;
+          m.x += ((near.x - m.x) / bestD) * pullSpd * dt;
+          m.z += ((near.z - m.z) / bestD) * pullSpd * dt;
+          m.y = this.sampleHeight(m.x, m.z, m.y) + 0.1;
+          m.mesh.position.set(m.x, m.y, m.z);
+        }
+      }
+
       let detonate = m.life <= 0;
       if (!detonate && m.armed <= 0) {
         for (const e of this.enemies) {
@@ -3260,8 +4346,8 @@ export class ArenaCombatSystem {
 
       if (detonate) {
         if (m.life > 0) {
-          this.spawnExplosion(m.x, m.y + 0.5, m.z, 1.55, false);
-          this.applySplashDamage(m.x, m.y, m.z, m.blast, m.damage, m.owner, null, "mines", true);
+          this.spawnExplosion(m.x, m.y + 0.5, m.z, m.bearHug ? 1.85 : 1.55, false, m.bearHug ? 0xff9f43 : 0xffaa33);
+          this.applySplashDamage(m.x, m.y, m.z, m.blast, m.damage, m.owner, null, "mines", true, m.bearHug ? { flipTarget: true, slowTarget: true, extraKnockback: 2.0 } : {});
         }
         this.combatGroup.remove(m.mesh);
         this.mines.splice(i, 1);
@@ -3289,6 +4375,164 @@ export class ArenaCombatSystem {
         continue;
       }
       b.mesh.material.opacity = 0.95 * (1 - b.age / b.life);
+    }
+
+    // Process deterministic cadenced events (Tantrum Gun, Rolling Thunder, Air Strike, Disruptor Rings, etc.)
+    for (let i = this.scheduledEvents.length - 1; i >= 0; i--) {
+      const ev = this.scheduledEvents[i];
+      ev.t -= dt;
+      if (ev.t <= 0) {
+        this.scheduledEvents.splice(i, 1);
+        try { ev.fn(); } catch {}
+      }
+    }
+
+    // Process persistent PS1 Special & Combo 3D Fields (Steel Hook, Tractor Beam, Zero-G Dome, Time Warp, Hazard Pools, Halo Decoy!)
+    const pc = this.getPlayerCar();
+    for (let i = this.activeSpecialFX.length - 1; i >= 0; i--) {
+      const fx = this.activeSpecialFX[i];
+      fx.age += dt;
+      const done = fx.age >= fx.life;
+
+      if (fx.kind === "steel_hook") {
+        const src = fx.owner === "player" ? pc : fx.car;
+        const tgt = fx.targetRef === "player" ? pc : fx.targetRef;
+        if (tgt && (fx.targetRef === "player" ? this.player.deadTimer <= 0 : tgt.alive)) {
+          const dx = tgt.x - src.x, dy = (tgt.y + 1.2) - (src.y + 1.4), dz = tgt.z - src.z;
+          const len = Math.max(0.5, Math.hypot(dx, dy, dz));
+          fx.mesh.position.set(0.5 * (src.x + tgt.x), 0.5 * (src.y + 1.4 + tgt.y + 1.2), 0.5 * (src.z + tgt.z));
+          fx.mesh.scale.set(1, 1, len);
+          fx.mesh.lookAt(tgt.x, tgt.y + 1.2, tgt.z);
+          // Yank rival strongly toward tow truck, then violently fling them skyward at end!
+          if (fx.age < fx.life * 0.65) {
+            tgt.vx = (tgt.vx || 0) - (dx / len) * 58 * dt;
+            tgt.vz = (tgt.vz || 0) - (dz / len) * 58 * dt;
+            tgt.vy = Math.max(tgt.vy || 0, 5.5);
+          } else if (!fx.flung) {
+            fx.flung = true;
+            const flx = -dz / len, flz = dx / len;
+            tgt.vx = (tgt.vx || 0) + flx * 26;
+            tgt.vz = (tgt.vz || 0) + flz * 26;
+            tgt.vy = 18.0;
+            this.spawnExplosion(tgt.x, tgt.y + 1.2, tgt.z, 1.25, false, 0xff9f43);
+            if (fx.targetRef === "player") {
+              this.damagePlayer(42 * fx.dmgMult, src.x, src.z, { extraKnockback: 1.8 });
+            } else {
+              this._applyDamageToEnemy(tgt, 54 * fx.dmgMult, src.x, src.z, fx.owner, "special", true, { flipTarget: true });
+            }
+          }
+        }
+      } else if (fx.kind === "tractor_beam") {
+        const tgt = fx.targetRef === "player" ? pc : fx.targetRef;
+        if (tgt && (fx.targetRef === "player" ? this.player.deadTimer <= 0 : tgt.alive)) {
+          fx.mesh.position.set(tgt.x, tgt.y + 10.5, tgt.z);
+          fx.mesh.rotation.y += dt * 4.2;
+          if (fx.age < fx.life * 0.72) {
+            // Levitate smoothly up to +11m above ground while spinning!
+            const gy = this.sampleHeight(tgt.x, tgt.z);
+            const targetH = gy + 11.0;
+            tgt.vy = Math.max(6.0, (targetH - tgt.y) * 3.2);
+            tgt.vx *= Math.exp(-3.0 * dt);
+            tgt.vz *= Math.exp(-3.0 * dt);
+            tgt.yaw += dt * 3.8;
+            if (tgt.flipRoll !== undefined) tgt.flipRoll += dt * 4.0;
+          } else if (!fx.slammed) {
+            fx.slammed = true;
+            tgt.vy = -34.0;
+            this.spawnExplosion(tgt.x, this.sampleHeight(tgt.x, tgt.z) + 0.8, tgt.z, 1.45, false, 0x39ff88);
+            if (fx.targetRef === "player") {
+              this.damagePlayer(46 * fx.dmgMult, tgt.x, tgt.z, { extraKnockback: 1.5 });
+            } else {
+              this._applyDamageToEnemy(tgt, 58 * fx.dmgMult, tgt.x, tgt.z, fx.owner, "special", true, { flipTarget: true });
+            }
+          }
+        }
+      } else if (fx.kind === "lunar_dome") {
+        fx.mesh.rotation.y += dt * 1.4;
+        const pulse = 1.0 + Math.sin(fx.age * 9) * 0.06;
+        fx.mesh.scale.setScalar(pulse);
+        // Zero-G float every rival inside the lunar crater dome!
+        for (const e of this.enemies) {
+          if (!e.alive || e === fx.owner) continue;
+          if (Math.hypot(e.x - fx.x, e.z - fx.z) < fx.radius) {
+            e.vy += 36.0 * dt; // counter gravity -> floats & spins!
+            e.flipRoll = (e.flipRoll || 0) + dt * 3.2;
+          }
+        }
+        if (fx.owner !== "player" && this.player.deadTimer <= 0 && Math.hypot(pc.x - fx.x, pc.z - fx.z) < fx.radius) {
+          pc.vy = Math.min(12, (pc.vy || 0) + 33.0 * dt);
+        }
+        if (done && !fx.collapsed) {
+          fx.collapsed = true;
+          this.spawnExplosion(fx.x, fx.y + 1.5, fx.z, 1.7, false, 0xc56cf0);
+          this.applySplashDamage(fx.x, fx.y + 1.0, fx.z, fx.radius, 52 * fx.dmgMult, fx.owner, null, "special", true, { extraKnockback: 2.2, flipTarget: true });
+        }
+      } else if (fx.kind === "time_bubble") {
+        const curR = Math.min(fx.maxRadius, fx.age * 68);
+        fx.mesh.scale.setScalar(Math.max(0.5, curR));
+        fx.mesh.material.opacity = 0.22 * (1 - fx.age / fx.life);
+        for (const e of this.enemies) {
+          if (!e.alive || e === fx.owner) continue;
+          if (Math.hypot(e.x - fx.x, e.z - fx.z) < curR) {
+            e.slowTimer = Math.max(e.slowTimer || 0, 1.2);
+          }
+        }
+        // Slow hostile projectiles passing through the time bubble!
+        for (const p of this.projectiles) {
+          if (p.owner === fx.owner) continue;
+          if (Math.hypot(p.x - fx.x, p.z - fx.z) < curR) {
+            p.vx *= Math.exp(-3.5 * dt);
+            p.vz *= Math.exp(-3.5 * dt);
+          }
+        }
+      } else if (fx.kind === "hazard_pool") {
+        fx.tickCd -= dt;
+        fx.mesh.material.opacity = (fx.poolType === "oil" ? 0.72 : 0.45) * Math.min(1, (fx.life - fx.age) * 0.8);
+        if (fx.tickCd <= 0) {
+          fx.tickCd = 0.25;
+          const affectCar = (ref, obj) => {
+            if (Math.hypot(obj.x - fx.x, obj.z - fx.z) >= fx.radius) return;
+            if (fx.poolType === "oil") {
+              // Oil Slick: spin out rival uncontrollably!
+              obj.yaw += (Math.random() < 0.5 ? -1 : 1) * 1.15;
+              if (ref !== "player") obj.slowTimer = Math.max(obj.slowTimer || 0, 1.4);
+            } else {
+              // Smog / Fire hazard: burn & slow!
+              if (ref === "player") this.damagePlayer(5 * fx.dmgMult, fx.x, fx.z, { ignite: true });
+              else this._applyDamageToEnemy(obj, 7 * fx.dmgMult, fx.x, fx.z, fx.owner, "hazard", false, { ignite: true, slowTarget: true });
+            }
+          };
+          for (const e of this.enemies) {
+            if (!e.alive || e === fx.owner) continue;
+            affectCar(e, e);
+          }
+          if (fx.owner !== "player" && this.player.deadTimer <= 0) affectCar("player", pc);
+        }
+      } else if (fx.kind === "halo_decoy") {
+        // Interceptor Halo Decoy: glowing flare orbiting above car that diverts incoming homing missiles!
+        const src = fx.owner === "player" ? pc : fx.car;
+        const ang = fx.age * 7.5;
+        fx.x = src.x + Math.cos(ang) * 4.2;
+        fx.y = src.y + 4.4 + Math.sin(fx.age * 5) * 0.4;
+        fx.z = src.z + Math.sin(ang) * 4.2;
+        fx.mesh.position.set(fx.x, fx.y, fx.z);
+        for (const p of this.projectiles) {
+          if (p.weapon.homing && p.owner !== fx.owner && p.target === fx.owner) {
+            p.target = fx; // Divert incoming homing missile into the glowing flare!
+          }
+        }
+      }
+
+      if (done) {
+        if (fx.mesh) {
+          this.combatGroup.remove(fx.mesh);
+          fx.mesh.traverse?.((o) => {
+            if (o.geometry) o.geometry.dispose();
+            if (o.material) o.material.dispose();
+          });
+        }
+        this.activeSpecialFX.splice(i, 1);
+      }
     }
 
     for (let i = this.flipbooks.length - 1; i >= 0; i--) {
@@ -3577,8 +4821,39 @@ export class ArenaCombatSystem {
       ctx.stroke();
     }
 
-    // 9) Authentic ROUTE66.EXP Crates, Open 3D Weapons & Powerups
     const pulse = 0.5 + 0.5 * Math.sin(now * 6.0);
+
+    // 9b) Active Quest Mode Objectives (4x Q_GasCan gold diamonds & 6x Q_Bomb red-orange diamonds, clamped to radar rim!)
+    if (this.quest.active) {
+      for (const q of this.quest.items) {
+        if (q.collected) continue;
+        let [qx, qy] = worldToRadar(q.x, q.z);
+        const distR = Math.hypot(qx - half, qy - half);
+        if (distR > mapR - 10) {
+          qx = half + ((qx - half) / distR) * (mapR - 10);
+          qy = half + ((qy - half) / distR) * (mapR - 10);
+        }
+        const col = q.kind === "gas" ? "#ffd369" : "#ff4757";
+        const r = 6.2 + pulse * 2.0;
+        ctx.save();
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 9;
+        ctx.fillStyle = col;
+        ctx.strokeStyle = "#180a02";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(qx, qy - r);
+        ctx.lineTo(qx + r * 0.8, qy);
+        ctx.lineTo(qx, qy + r);
+        ctx.lineTo(qx - r * 0.8, qy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 9) Authentic ROUTE66.EXP Crates, Open 3D Weapons & Powerups
     for (const cr of this.crates) {
       if (cr.state === "respawning") continue;
       let [px, py] = worldToRadar(cr.x, cr.z);

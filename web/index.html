@@ -67,8 +67,24 @@
         <div class="tstat"><span>SCORE</span><strong id="hud-score">0</strong></div>
         <div class="tstat-sep"></div>
         <div class="tstat salvage-stat"><span>SALVAGE</span><strong id="hud-salvage">0</strong></div>
+        <div class="tstat-sep"></div>
+        <button id="btn-quest-toggle" class="quest-pill-btn" title="Alternar entre Free-For-All e Modo Quest (Meteor Crater)">
+          ★ QUEST
+        </button>
       </div>
       <div id="kill-feed" class="kill-feed"></div>
+    </div>
+
+    <!-- Authentic PS1 Route 66 Quest Mode Objective Card (visible only in Quest Mode!) -->
+    <div id="quest-card" class="quest-card arena-only hidden">
+      <div class="quest-card-hdr">
+        <span>★ QUEST: METEOR CRATER</span>
+        <strong id="quest-timer">00:00</strong>
+      </div>
+      <div id="quest-obj-gas" class="quest-obj">⛽ Galões (Q_GasCan): <b>0 / 4</b></div>
+      <div id="quest-obj-bombs" class="quest-obj">💣 Bombas (Q_Bomb): <b>0 / 6</b></div>
+      <div id="quest-obj-obs" class="quest-obj">🔭 Observatório: <b>PROTEGIDO</b></div>
+      <div id="quest-obj-enemies" class="quest-obj">💀 Eliminar Rivais: <b>0 / 5</b></div>
     </div>
 
     <!-- Left Sidebar: Vehicle Roster (auto-collapses in Arena; toggle with M) -->
@@ -177,7 +193,25 @@
             <input type="checkbox" id="chk-gtao" checked />
             <span>GTAO (Oclusão Ambiental)</span>
           </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-killcam" checked />
+            <span>Kill-Cam Slow-Mo (TOTALED)</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chk-hitmarkers" checked />
+            <span>Hit-Markers &amp; Dano Flutuante</span>
+          </label>
         </div>
+
+        <div class="section-title" style="margin-top: 12px">QUALIDADE GRÁFICA</div>
+        <div class="preset-row" id="quality-preset-row">
+          <button class="chip active" data-qpreset="high">Alto</button>
+          <button class="chip" data-qpreset="medium">Médio</button>
+          <button class="chip" data-qpreset="low">Desempenho</button>
+        </div>
+
+        <div class="section-title" style="margin-top: 12px">TRILHA SONORA PS1 (16 FAIXAS CD-DA)</div>
+        <select id="sel-ost-track" class="ost-select" title="Selecionar faixa oficial da trilha CD-DA PS1"></select>
       </div>
 
       <div class="card tech-card">
@@ -224,11 +258,15 @@
               <img src="/assets/combat/hud/icon_whammy.png" alt="Radar Jammer" />
               <span id="badge-jammer-val">JAM</span>
             </div>
+            <div id="badge-hover" class="pu-badge hover hidden">
+              <span>✈</span>
+              <span id="badge-hover-val">HOVER</span>
+            </div>
             <div id="hud-combo-hint" class="combo-hint hidden"></div>
           </div>
 
           <div class="weapon-header-row">
-            <span class="wep-tray-label"><kbd>1-5</kbd> ARMAS • <kbd>V</kbd> COMBO • <kbd>TAB</kbd> MIRA • <kbd>X</kbd> SOLTAR</span>
+            <span class="wep-tray-label"><kbd>1-5</kbd> ARMAS • <kbd>V/B/Z</kbd> 3 COMBOS • <kbd>TAB</kbd> MIRA • <kbd>X</kbd> SOLTAR</span>
             <span id="hud-active-wep" class="wep-active-name">MACHINE GUN</span>
           </div>
           <div id="weapon-strip" class="weapon-strip ps1-slots-5"></div>
@@ -249,6 +287,11 @@
         </div>
       </div>
     </div>
+
+    <!-- Pillar 6: Floating Damage Numbers, Hit-Marker & TOTALED Kill-Cam Vignette -->
+    <div id="damage-layer" class="damage-layer arena-only"></div>
+    <div id="hit-marker-x" class="hit-marker-x arena-only"></div>
+    <div id="killcam-vignette" class="killcam-vignette arena-only"></div>
 
     <!-- Authentic PS1 Target Lock-On Reticle (Auto-Lock / Manual Tab / Jammed / Wrecked Total It!) -->
     <div id="lock-reticle" class="lock-reticle arena-only">

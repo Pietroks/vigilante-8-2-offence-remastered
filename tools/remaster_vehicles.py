@@ -1242,7 +1242,14 @@ def read_vehicle_roster_from_exe() -> list[dict]:
     for i in range(18):
         _p_short, p_dll, p_driver, p_veh = struct.unpack_from("<4I", code, 0x8006383C - base + i * 16)
         spec_off = 0x80063A80 - base + i * 48
-        fw, rw, st_spd, st_acc, st_arm, st_avd = struct.unpack_from("<6H", code, spec_off)
+        u = struct.unpack_from("<24H", code, spec_off)
+        fw, rw = u[0], u[1]
+        # Authentic SLUS_008.68 48-byte vehicle spec layout (verified across all 18 vehicles):
+        #   u[22] = Top Speed    (6490 Grubb -> 51400 Tsunami)
+        #   u[09] = Acceleration (5267 Livingston -> 48921 Marathon EV / 47715 Tsunami)
+        #   u[21] = Armor / Mass (2048 Dakota Bike -> 18432 Livingston Semi)
+        #   u[23] = Avoidance    (6564 Goliath Halftrack -> 51237 Marathon EV)
+        #   u[12], u[13] = Internal Stock / Hotrod chassis durability
         slug = re.sub(r"[^a-z0-9]+", "_", read_cstr(p_veh).lower()).strip("_")
         roster.append(
             {
@@ -1254,10 +1261,13 @@ def read_vehicle_roster_from_exe() -> list[dict]:
                 "front_wheel_mesh": fw,
                 "rear_wheel_mesh": rw,
                 "raw_stats": {
-                    "top_speed": st_spd,
-                    "acceleration": st_acc,
-                    "armor": st_arm,
-                    "avoidance": st_avd,
+                    "top_speed": u[22],
+                    "acceleration": u[9],
+                    "armor": u[21],
+                    "avoidance": u[23],
+                    "mass": u[21],
+                    "hp_stock": u[12],
+                    "hp_upgraded": u[13],
                 },
             }
         )
@@ -2008,10 +2018,10 @@ def main() -> None:
     ps1_dir.mkdir(parents=True, exist_ok=True)
     hd_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load existing manifest if doing a partial --only rebuild
+    # Load existing manifest to preserve untouched entries and weapon hardpoints across rebuilds
     manifest_path = OUT_WEB_BASE / "manifest.json"
     existing_by_idx: dict[int, dict] = {}
-    if only_set is not None and manifest_path.exists():
+    if manifest_path.exists():
         prev = json.loads(manifest_path.read_text(encoding="utf-8"))
         for v in prev.get("vehicles", []):
             existing_by_idx[v["index"]] = v
@@ -2116,6 +2126,8 @@ def main() -> None:
                 for k in variants_ps1
             },
         }
+        if vi in existing_by_idx and "hardpoints" in existing_by_idx[vi]:
+            entry["hardpoints"] = existing_by_idx[vi]["hardpoints"]
         manifest_vehicles.append(entry)
 
         u_ps1 = variants_ps1.get("upgraded", variants_ps1["stock"])

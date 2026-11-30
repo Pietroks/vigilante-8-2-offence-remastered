@@ -212,6 +212,22 @@ export class ArenaAudioEngine {
     return tr;
   }
 
+  getMusicTracks() {
+    return this.manifest?.music || [];
+  }
+
+  selectTrackById(trackId) {
+    const list = this.manifest?.music || [];
+    const tr = list.find((t) => t.id === trackId);
+    if (!tr) return null;
+    const arenaTracks = list.filter((t) => t.role === "arena");
+    const aIdx = arenaTracks.findIndex((t) => t.id === trackId);
+    if (aIdx >= 0) this.arenaTrackCursor = aIdx;
+    this.musicEnabled = true;
+    this._playMusicTrack(tr);
+    return tr;
+  }
+
   getActiveTrackTitle() {
     if (!this.manifest?.music?.length || !this.currentTrackId) return "";
     const tr = this.manifest.music.find((t) => t.id === this.currentTrackId);
@@ -682,9 +698,15 @@ export class ArenaAudioEngine {
 
     // 4) 66 Drive-In Projection Booth Hum/Click Loop (ROUTE66.DLL 0x5018 -> R66[6])
     const projMeta = this.manifest.route66?.r66_projector_loop;
-    const thInfo = combat.getArenaMeta?.()?.theatre_info;
-    if (projMeta && ev.projectorAlive && thInfo?.booth_pos) {
-      const [bx, by, bz] = thInfo.booth_pos;
+    const arenaMeta = combat.getArenaMeta?.();
+    const thInfo = arenaMeta?.theatre_info;
+    let boothPos = thInfo?.booth_pos;
+    if (!boothPos && arenaMeta?.destructible_props) {
+      const bp = arenaMeta.destructible_props.find((p) => p.kind === "Projectionbooth");
+      if (bp) boothPos = [bp.x, bp.y + 3.0, bp.z];
+    }
+    if (projMeta && ev.projectorAlive && boothPos) {
+      const [bx, by, bz] = boothPos;
       const sp = this._computePS1Spatial(bx, by, bz, "3d_loud");
       this._updateLoopVoice("r66_projector", `/${projMeta.file}`, sp.atten > 0.05, projMeta.level * 0.45 * sp.atten, 1.0, sp.pan);
     } else {
@@ -786,6 +808,9 @@ export class ArenaAudioEngine {
     } else if (wepId === "flamer") {
       this.playShared("flame_burst", { mode, x, y, z, levelMult: lvl * 0.9, throttleKey: `wep_flm_${isPlayer}`, minGapMs: 120 });
     }
+    if (isCombo) {
+      this.playWhipCrack(x, y, z, isPlayer);
+    }
   }
 
   playVehicleSpecial(vehIdx, x, y, z, isPlayer = false) {
@@ -840,24 +865,95 @@ export class ArenaAudioEngine {
     }
   }
 
-  playExplosion(x, y, z, scale = 1.0, isBigKill = false) {
+  playExplosion(x, y, z, scale = 1.0, isBigKill = false, kind = "normal") {
+    if (kind === "fire") {
+      this.playShared("fire_blast", { mode: "3d", x, y, z, levelMult: Math.min(1.15, 0.78 + scale * 0.22), throttleKey: "exp_fire", minGapMs: 110 });
+      return;
+    }
+    const r = Math.random();
     if (isBigKill || scale >= 1.9) {
       this.playShared("exp_totaled", { mode: "3d_2x", x, y, z, throttleKey: "exp_tot", minGapMs: 140 });
-      this.playShared("exp_large", { mode: "3d", x, y, z, levelMult: 0.85, throttleKey: "exp_lrg_sub", minGapMs: 100 });
+      this.playShared(r < 0.55 ? "blast_huge" : "exp_large", { mode: "3d", x, y, z, levelMult: 0.80, throttleKey: "exp_lrg_sub", minGapMs: 110 });
     } else if (scale >= 1.25) {
-      this.playShared("exp_large", { mode: "3d", x, y, z, throttleKey: "exp_lrg", minGapMs: 75 });
+      this.playShared(r < 0.5 ? "blast_heavy" : "exp_large", { mode: "3d", x, y, z, throttleKey: "exp_lrg", minGapMs: 80 });
     } else if (scale >= 0.85) {
-      this.playShared("exp_medium", { mode: "3d", x, y, z, throttleKey: "exp_med", minGapMs: 65 });
+      const k = r < 0.34 ? "blast_0" : r < 0.67 ? "blast_1" : "exp_medium";
+      this.playShared(k, { mode: "3d", x, y, z, throttleKey: "exp_med", minGapMs: 70 });
     } else {
-      this.playShared("exp_small", { mode: "3d", x, y, z, throttleKey: "exp_sml", minGapMs: 55 });
+      this.playShared("exp_small", { mode: "3d", x, y, z, throttleKey: "exp_sml", minGapMs: 60 });
     }
   }
 
   playCarImpact(x, y, z, impactSpeed = 10) {
-    // Exact SLUS_008.68 0x800106E8 8-tier progressive crash table (SHARED[2..9])!
+    // Exact SLUS_008.68 0x800106E8 8-tier progressive crash table (SHARED[2..9]) + heavy slam layer!
     const tier = Math.max(0, Math.min(7, Math.floor((impactSpeed - 4) / 3.2)));
     const keys = ["impact_0", "impact_1", "impact_2", "impact_3", "impact_4", "impact_5", "impact_heavy_0", "impact_heavy_1"];
     this.playShared(keys[tier], { mode: "3d", x, y, z, throttleKey: "car_impact", minGapMs: 110 });
+    if (impactSpeed >= 18) {
+      this.playShared("heavy_slam", { mode: "3d", x, y, z, levelMult: 0.88, throttleKey: "car_slam", minGapMs: 220 });
+    }
+  }
+
+  playCarScrape(x, y, z, intensity = 0.6) {
+    const k = Math.random() < 0.5 ? "scrape_0" : "scrape_1";
+    this.playShared(k, {
+      mode: "3d",
+      x, y, z,
+      levelMult: Math.max(0.35, Math.min(0.75, intensity)),
+      throttleKey: "car_scrape",
+      minGapMs: 260,
+    });
+  }
+
+  playWreckSizzle(x, y, z) {
+    this.playShared("wreck_sizzle", { mode: "3d", x, y, z, levelMult: 0.92, throttleKey: "wreck_siz", minGapMs: 320 });
+  }
+
+  playProjectileHit(x, y, z, { hitTarget = false, shielded = false, isPlayerShooter = false, hitBuilding = false } = {}) {
+    if (shielded) {
+      this.playShared("ricochet_hit", { mode: "3d", x, y, z, levelMult: 0.72, throttleKey: "bul_ric", minGapMs: 115 });
+    } else if (hitTarget) {
+      const k = Math.random() < 0.5 ? "mg_hit_metal" : "metal_hit";
+      this.playShared(k, { mode: "3d", x, y, z, levelMult: 0.60, throttleKey: "bul_hit", minGapMs: 80 });
+    } else if (hitBuilding) {
+      this.playShared("ricochet_hit", { mode: "3d", x, y, z, levelMult: 0.52, throttleKey: "bul_ric", minGapMs: 120 });
+    } else {
+      this.playShared("mg_hit_dirt", { mode: "3d", x, y, z, levelMult: 0.58, throttleKey: "bul_hit", minGapMs: 80 });
+    }
+    if (hitTarget && isPlayerShooter) {
+      this.playShared("hit_confirm", { mode: "2d", levelMult: 0.38, throttleKey: "hit_ok", minGapMs: 145 });
+    }
+  }
+
+  playHitConfirm() {
+    this.playShared("hit_confirm", { mode: "2d", levelMult: 0.42, throttleKey: "hit_ok", minGapMs: 150 });
+  }
+
+  playMortarImpact(x, y, z) {
+    this.playShared("mortar_bounce", { mode: "3d", x, y, z, levelMult: 0.82, throttleKey: "mrt_imp", minGapMs: 120 });
+  }
+
+  playDebrisBounce(x, y, z, levelMult = 0.52) {
+    this.playShared("debris_bounce", { mode: "3d", x, y, z, levelMult, throttleKey: "deb_bnc", minGapMs: 165 });
+  }
+
+  playWhipCrack(x, y, z, isPlayer = false) {
+    this.playShared("whip_crack", {
+      mode: isPlayer ? "2d" : "3d",
+      x, y, z,
+      levelMult: isPlayer ? 0.68 : 0.62,
+      throttleKey: "whip_crk",
+      minGapMs: 180,
+    });
+  }
+
+  playTireBurnout() {
+    this.playShared("tire_burnout", { mode: "2d", levelMult: 0.62, throttleKey: "tire_brn", minGapMs: 1100 });
+  }
+
+  playWaterSplash(x, y, z, intensity = 1.0) {
+    const k = intensity > 1.2 ? "water_splash_1" : "water_splash_0";
+    this.playShared(k, { mode: "3d", x, y, z, levelMult: Math.min(1.1, 0.72 * intensity), throttleKey: "wtr_spl", minGapMs: 220 });
   }
 
   playLanding(x, y, z, verticalImpact = 8) {
@@ -865,8 +961,11 @@ export class ArenaAudioEngine {
     this.playShared(k, { mode: "3d", x, y, z, levelMult: Math.min(1.15, 0.6 + verticalImpact * 0.04), throttleKey: "car_land", minGapMs: 180 });
   }
 
-  playNitroIgnition() {
+  playNitroIgnition(lowSpeedLaunch = false) {
     this.playShared("nitro_boost", { mode: "2d", levelMult: 0.72, throttleKey: "nitro_ign", minGapMs: 650 });
+    if (lowSpeedLaunch) {
+      this.playTireBurnout();
+    }
   }
 
   playCrateSmash(x, y, z, isGreen = false) {
@@ -902,13 +1001,14 @@ export class ArenaAudioEngine {
   }
 
   playBuildingCollapse(x, y, z, isBig = true) {
-    // Exact ROUTE66.DLL 0x0FFC & 0x12E4 -> SHARED[37], ServiceStation 0x4650 -> SHARED[44]
+    // Exact ROUTE66.DLL 0x0FFC & 0x12E4 -> SHARED[37], ServiceStation 0x4650 -> SHARED[44] + debris clatter
     this.playShared(isBig ? "building_collapse" : "prop_smash", {
       mode: "3d",
       x, y, z,
       throttleKey: isBig ? "bldg_col" : "prop_sm",
       minGapMs: 90,
     });
+    setTimeout(() => this.playDebrisBounce(x, y + 0.5, z, isBig ? 0.64 : 0.48), 115);
   }
 
   playRocketLaunch(x, y, z) {

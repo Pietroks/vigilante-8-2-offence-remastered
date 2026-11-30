@@ -11,6 +11,36 @@ function clamp(v, lo, hi) {
 }
 
 /**
+ * Sample the highest active drivable elevated platform deck (e.g. Route 66 CraterPlatform
+ * Observation Decks at y=+3.62m) beneath (wx, wz) when the vehicle is at or above deck slab level.
+ * Returns -Infinity if no active deck supports (wx, wz).
+ */
+export function sampleDrivableDeckHeight(wx, wz, refY, meta, disabledNodes) {
+  if (!meta || !meta.col_boxes) return -Infinity;
+  let bestY = -Infinity;
+  const boxes = meta.col_boxes;
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    if (!b.drivableDeck) continue;
+    if (b.propNode && disabledNodes && disabledNodes.has(b.propNode)) continue;
+    // Only snap onto top of deck if vehicle is not driving underneath it on the crater wall!
+    if (refY < b.minY - 0.35) continue;
+
+    const dx = wx - b.cx;
+    const dz = wz - b.cz;
+    const maxR = b.br + 0.5;
+    if (dx * dx + dz * dz > maxR * maxR) continue;
+
+    const lx = dx * b.m00 + dz * b.m20;
+    const lz = dx * b.m02 + dz * b.m22;
+    if (Math.abs(lx) <= b.hx + 0.25 && Math.abs(lz) <= b.hz + 0.25) {
+      if (b.maxY > bestY) bestY = b.maxY;
+    }
+  }
+  return bestY;
+}
+
+/**
  * Resolve a moving vehicle (cylinder of radius carR, vertical span [car.y+0.25, car.y+carH])
  * against ALL native PS1 3D OBB boxes and convex half-space hulls.
  *
@@ -30,6 +60,8 @@ export function resolveCarAgainstArenaColliders(car, carR, carH, meta, disabledN
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
     if (b.propNode && disabledNodes && disabledNodes.has(b.propNode)) continue;
+    // Allow driving smoothly onto/off top of drivable observation decks without snagging on the slab lip!
+    if (b.drivableDeck && car.y >= b.maxY - 0.65) continue;
     // Vertical clearance check! Lets cars pass cleanly UNDER Billboards (minY=+5.36m) & ServiceStation Canopy (minY=+6.02m)!
     if (carMaxY <= b.minY || carMinY >= b.maxY) continue;
 

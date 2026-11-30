@@ -7,12 +7,12 @@ import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { ArenaCombatSystem, WEAPONS_DB, MAX_WEAPON_SLOTS } from "./arenaCombat.js";
+import { ArenaCombatSystem, WEAPONS_DB, MAX_WEAPON_SLOTS, getNormalizedVehicleStats } from "./arenaCombat.js";
 import { ArenaAudioEngine } from "./arenaAudio.js";
 import { ArenaDecalSystem } from "./arenaDecals.js";
 import { NextGenVfxSystem } from "./arenaVfxNextGen.js";
 import { ArenaLivingWorldSystem } from "./arenaLivingWorld.js";
-import { resolveCarAgainstArenaColliders } from "./arenaCollision.js";
+import { resolveCarAgainstArenaColliders, sampleDrivableDeckHeight } from "./arenaCollision.js";
 import {
   ARIZONA_SUN_DIR,
   PS3ColorGradeShader,
@@ -338,6 +338,49 @@ arenaGroup.add(arenaCarRoot);
 
 const arenaCarPivot = new THREE.Group();
 arenaCarRoot.add(arenaCarPivot);
+
+// Authentic PS1 I_Hover Pod Thruster Rig (activates whenever player picks up Hover Pods!)
+const hoverPodRig = new THREE.Group();
+hoverPodRig.visible = false;
+hoverPodRig.userData.noGTAO = true;
+const hoverPodUniforms = [];
+for (const [hx, hz] of [[-1.15, 1.35], [1.15, 1.35], [-1.15, -1.35], [1.15, -1.35]]) {
+  const g = new THREE.Group();
+  g.position.set(hx, 0.36, hz);
+  const coneGeo = new THREE.CylinderGeometry(0.28, 0.08, 0.95, 16, 6, true);
+  coneGeo.translate(0, -0.475, 0);
+  const coneMat = new THREE.MeshBasicMaterial({
+    color: 0x38e8ff,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const cone = new THREE.Mesh(coneGeo, coneMat);
+  cone.userData.noGTAO = true;
+  g.add(cone);
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.18, 0.50, 20),
+    new THREE.MeshBasicMaterial({
+      color: 0x80f8ff,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.userData.noGTAO = true;
+  g.add(halo);
+  hoverPodRig.add(g);
+  hoverPodUniforms.push(cone);
+}
+const hoverPodLight = new THREE.PointLight(0x28e8ff, 5.2, 13);
+hoverPodLight.position.set(0, 0.2, 0);
+hoverPodRig.add(hoverPodLight);
+arenaCarRoot.add(hoverPodRig);
 
 const arenaContactShadow = createContactShadow();
 arenaContactShadow.position.y = 0.08;
@@ -902,11 +945,14 @@ function applyRenderMode(reloadModel = true) {
     nextGenVfx.setVisible(false);
     livingWorld.setVisible(false);
   } else {
-    const pr = Math.min(window.devicePixelRatio, 2);
+    const qp = state.qualityPreset || "high";
+    const maxPr = qp === "low" ? 1.0 : qp === "medium" ? 1.25 : 2.0;
+    const pr = Math.min(window.devicePixelRatio, maxPr);
     renderer.setPixelRatio(pr);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = qp !== "low";
     renderer.toneMappingExposure = state.sceneMode === "arena" ? 1.13 : 1.16;
-    gtaoPass.enabled = state.gtaoEnabled;
+    gtaoPass.enabled = qp === "high" && state.gtaoEnabled;
+    bloomPass.enabled = qp !== "low";
     composer.setPixelRatio(pr);
     composer.setSize(window.innerWidth, window.innerHeight);
     bloomPass.resolution.set(window.innerWidth, window.innerHeight);
@@ -1011,7 +1057,7 @@ function updateArenaTelemetryUI() {
 // ---------------------------------------------------------------------------
 // Arena 3D Engine: Meteor Crater (LEVELS/ROUTE66.EXP)
 // ---------------------------------------------------------------------------
-function sampleArenaHeight(wx, wz) {
+function sampleArenaHeight(wx, wz, refY = null) {
   if (!arenaState.meta) return 0;
   const w = arenaState.meta.world;
   const col = Math.max(0, Math.min((w.origin_x - wx) / w.cell_size, w.nx - 1.001));
@@ -1028,76 +1074,19 @@ function sampleArenaHeight(wx, wz) {
   const h01 = h[r1 * w.nx + c0];
   const h11 = h[r1 * w.nx + c1];
   const val = (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
-  return val * w.height_scale_cm;
-}
-
-function buildArizonaSkyDome(skyTex, isPS1) {
-  skyTex.wrapS = THREE.RepeatWrapping;
-  skyTex.wrapT = THREE.ClampToEdgeWrapping;
-  skyTex.colorSpace = THREE.SRGBColorSpace;
-  skyTex.magFilter = isPS1 ? THREE.NearestFilter : THREE.LinearFilter;
-  skyTex.minFilter = isPS1 ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
-  skyTex.needsUpdate = true;
-
-  const geo = new THREE.SphereGeometry(950, 40, 24);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      uPano: { value: skyTex },
-      uZenith: { value: new THREE.Color(isPS1 ? "#5f8dc4" : "#2560a8") },
-      uMidSky: { value: new THREE.Color(isPS1 ? "#b8c7d4" : "#6ea8dc") },
-      uHorizon: { value: new THREE.Color("#f5d39c") },
-      uGround: { value: new THREE.Color("#7e6248") },
-      uSunDir: { value: new THREE.Vector3(0.55, 0.52, 0.65).normalize() },
-      uIsPS1: { value: isPS1 ? 1.0 : 0.0 },
-    },
-    vertexShader: `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform sampler2D uPano;
-      uniform vec3 uZenith, uMidSky, uHorizon, uGround, uSunDir;
-      uniform float uIsPS1;
-      varying vec3 vDir;
-      void main() {
-        vec3 d = normalize(vDir);
-        float h = d.y;
-        // Native XBGM 360-deg horizon panorama mapped around the desert rim
-        float u = fract(atan(d.x, d.z) / 6.2831853 + 0.5) * 3.0;
-        float v = clamp((h + 0.03) / 0.34, 0.0, 1.0);
-        vec3 pano = texture2D(uPano, vec2(u, v)).rgb;
-
-        vec3 skyGrad = mix(uHorizon, uMidSky, smoothstep(0.02, 0.34, h));
-        skyGrad = mix(skyGrad, uZenith, smoothstep(0.28, 0.85, h));
-
-        // Blend native Arizona mesas/clouds seamlessly into sky dome
-        float panoMask = smoothstep(-0.04, 0.02, h) * (1.0 - smoothstep(0.18, 0.33, h));
-        vec3 col = mix(skyGrad, pano * vec3(1.03, 1.0, 0.96), panoMask * 0.88);
-        if (h < 0.0) {
-          col = mix(uHorizon * 0.92, uGround, smoothstep(0.0, -0.22, h));
-        }
-
-        // Warm Arizona sun disc & corona glow (HDR > 1.1 triggers gentle UnrealBloom in HD!)
-        float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
-        float sunHalo = pow(sunDot, 16.0) * 0.42 + pow(sunDot, 240.0) * (uIsPS1 > 0.5 ? 0.5 : 1.6);
-        col += vec3(1.0, 0.92, 0.72) * sunHalo;
-
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-  return new THREE.Mesh(geo, mat);
+  const terrainY = val * w.height_scale_cm;
+  if (refY !== null) {
+    const deckY = sampleDrivableDeckHeight(wx, wz, refY, arenaState.meta, combatSystem?.disabledColliderNodes);
+    if (deckY > terrainY) return deckY;
+  }
+  return terrainY;
 }
 
 const _sunProjVec = new THREE.Vector3();
 const _camFwdVec = new THREE.Vector3();
 const _shockProjVec = new THREE.Vector3();
+const _chaseTargetPos = new THREE.Vector3();
+const _chaseTargetLook = new THREE.Vector3();
 
 function triggerScreenShockwave(wx, wy, wz, scale = 1.0, isBig = false) {
   if (state.renderMode === "ps1" || state.sceneMode !== "arena") return;
@@ -1633,9 +1622,11 @@ function setupVehicleRig(gltfScene) {
     }
   });
 
+  const wheelSusp = [];
   gltfScene.updateMatrixWorld(true);
   for (const wObj of topWheelNodes) {
     wheelNodes.push(wObj);
+    let suspNode = wObj;
     if (wObj.name.startsWith("wheel_fl") || wObj.name.startsWith("wheel_fr")) {
       const wBox = new THREE.Box3().setFromObject(wObj);
       const wCenter = wBox.getCenter(new THREE.Vector3());
@@ -1650,16 +1641,25 @@ function setupVehicleRig(gltfScene) {
         wObj.position.set(-dx, 0, 0);
         steerPivot.add(wObj);
         frontWheelNodes.push(steerPivot);
+        suspNode = steerPivot;
       } else {
         frontWheelNodes.push(wObj);
       }
     }
+    wheelSusp.push({
+      node: suspNode,
+      baseY: suspNode.position.y,
+      lx: suspNode.position.x,
+      lz: suspNode.position.z,
+      travel: 0,
+    });
   }
 
   applyMaterialSettings(gltfScene);
   return {
     wheelNodes,
     frontWheelNodes,
+    wheelSusp,
     animGroups: Array.from(animMap.values()).filter((g) => g.frames.length > 1),
     thrusterNodes,
   };
@@ -1705,6 +1705,56 @@ function triggerPortalWarpFlash() {
   });
 }
 
+// Pilar 6: Hit-Marker Flash + Screen-Projected Floating Damage Numbers & TOTALED Slow-Mo Kill-Cam!
+let _hitMarkerTimeout = null;
+const _dmgProjVec = new THREE.Vector3();
+function triggerHitDamageMarker(wx, wy, wz, dmg, isWhammy = false) {
+  if (state.hitMarkersEnabled === false || state.sceneMode !== "arena") return;
+  const hm = document.getElementById("hit-marker-x");
+  if (hm) {
+    hm.classList.add("flash");
+    clearTimeout(_hitMarkerTimeout);
+    _hitMarkerTimeout = setTimeout(() => hm.classList.remove("flash"), 130);
+  }
+  const layer = document.getElementById("damage-layer");
+  if (!layer || dmg < 2) return;
+  _dmgProjVec.set(wx, wy, wz).project(camera);
+  if (_dmgProjVec.z > 1) return;
+  const sx = (_dmgProjVec.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 28;
+  const sy = (-_dmgProjVec.y * 0.5 + 0.5) * window.innerHeight + (Math.random() - 0.5) * 16;
+  const el = document.createElement("div");
+  el.className = `dmg-num${isWhammy ? " whammy" : ""}`;
+  el.style.left = `${sx}px`;
+  el.style.top = `${sy}px`;
+  el.textContent = isWhammy ? `-${dmg} WHAMMY!` : `-${dmg}`;
+  layer.appendChild(el);
+  while (layer.children.length > 14) layer.firstChild.remove();
+  setTimeout(() => el.remove(), 790);
+}
+
+function triggerTotaledKillCam() {
+  if (state.killCamEnabled === false || state.sceneMode !== "arena") return;
+  arenaState.killCamTimer = 0.68;
+  document.getElementById("killcam-vignette")?.classList.add("active");
+}
+
+function applyQualityPreset(preset, announce = false) {
+  state.qualityPreset = preset;
+  const chkGtao = document.getElementById("chk-gtao");
+  if (chkGtao) {
+    state.gtaoEnabled = preset === "high";
+    chkGtao.checked = state.gtaoEnabled;
+  }
+  document.querySelectorAll(".chip[data-qpreset]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.qpreset === preset);
+  });
+  applyRenderMode(false);
+  if (announce) {
+    const names = { high: "ALTO (GTAO + SOMBRAS + BLOOM)", medium: "MÉDIO (EQUILIBRADO)", low: "DESEMPENHO (60 FPS)" };
+    showActionPopup(`GRÁFICOS: ${names[preset] || preset.toUpperCase()}`, "#27d3c6");
+  }
+}
+
 const audioEngine = new ArenaAudioEngine();
 const arenaDecals = new ArenaDecalSystem(arenaGroup, sampleArenaHeight);
 const nextGenVfx = new NextGenVfxSystem(arenaGroup, sampleArenaHeight, ARIZONA_SUN_DIR);
@@ -1730,6 +1780,15 @@ const combatSystem = new ArenaCombatSystem({
   onPopup: showActionPopup,
   onKillFeed: pushKillFeed,
   onPortalWarp: triggerPortalWarpFlash,
+  onSalvageHotrodEvolve: () => {
+    const veh = state.manifest?.vehicles?.[state.vehicleIdx];
+    if (state.variant === "stock" && veh?.variants?.upgraded) {
+      audioEngine.playUI("ui_upgrade_car");
+      loadVehicle(state.vehicleIdx, "upgraded", false);
+    }
+  },
+  onHitDamage: triggerHitDamageMarker,
+  onTotaledKillCam: triggerTotaledKillCam,
   audio: audioEngine,
   decals: arenaDecals,
   nextGenVfx,
@@ -1811,13 +1870,18 @@ function renderWeaponStripUI() {
     activeEl.style.color = activeWep.color;
   }
 
-  // Combo hint badge when active weapon has enough ammo for its PS1 Secret Combo!
+  // Live HUD badge showing all 3 Authentic PS1 Secret Combos ([V] / [B] / [Z]) for equipped weapon!
   const comboEl = document.getElementById("hud-combo-hint");
   if (comboEl) {
     const slot = (p.activeSlot >= 0 && p.activeSlot < MAX_WEAPON_SLOTS) ? p.slots[p.activeSlot] : null;
-    if (slot && activeWep.comboName && slot.ammo >= activeWep.comboCost) {
-      comboEl.textContent = `⚡ [V] ${activeWep.comboName} (${activeWep.comboCost})`;
-      comboEl.classList.remove("hidden");
+    if (slot && activeWep.combos?.length) {
+      const avail = activeWep.combos.filter((c) => slot.ammo >= c.cost);
+      if (avail.length > 0) {
+        comboEl.textContent = "⚡ " + avail.map((c) => `[${c.key}] ${c.short}(${c.cost})`).join(" • ");
+        comboEl.classList.remove("hidden");
+      } else {
+        comboEl.classList.add("hidden");
+      }
     } else {
       comboEl.classList.add("hidden");
     }
@@ -1870,6 +1934,45 @@ function updateBattleHUD(dt) {
   if (bJm) {
     bJm.classList.toggle("hidden", p.jammerTimer <= 0.1);
     if (p.jammerTimer > 0.1) document.getElementById("badge-jammer-val").textContent = `JAM ${Math.ceil(p.jammerTimer)}s`;
+  }
+  const bHv = document.getElementById("badge-hover");
+  if (bHv) {
+    bHv.classList.toggle("hidden", p.hoverTimer <= 0.1);
+    if (p.hoverTimer > 0.1) document.getElementById("badge-hover-val").textContent = `HOVER ${Math.ceil(p.hoverTimer)}s`;
+  }
+
+  // Update Route 66 Quest Mode Objective Card when active!
+  const qCard = document.getElementById("quest-card");
+  if (qCard) {
+    const q = combatSystem.quest;
+    qCard.classList.toggle("hidden", !q.active);
+    if (q.active) {
+      const mm = String(Math.floor(q.elapsed / 60)).padStart(2, "0");
+      const ss = String(Math.floor(q.elapsed % 60)).padStart(2, "0");
+      const tEl = document.getElementById("quest-timer");
+      if (tEl) tEl.textContent = q.completed ? `✔ ${mm}:${ss}` : `${mm}:${ss}`;
+      const gEl = document.getElementById("quest-obj-gas");
+      if (gEl) {
+        gEl.innerHTML = `⛽ Galões (Q_GasCan): <b>${q.gasCollected} / ${q.gasTotal}</b>`;
+        gEl.classList.toggle("done", q.gasCollected >= q.gasTotal);
+      }
+      const bEl = document.getElementById("quest-obj-bombs");
+      if (bEl) {
+        bEl.innerHTML = `💣 Bombas (Q_Bomb): <b>${q.bombsCollected} / ${q.bombsTotal}</b>`;
+        bEl.classList.toggle("done", q.bombsCollected >= q.bombsTotal);
+      }
+      const oEl = document.getElementById("quest-obj-obs");
+      if (oEl) {
+        oEl.innerHTML = `🔭 Observatório: <b>${q.observatoryAlive ? "PROTEGIDO" : "DANIFICADO"}</b>`;
+        oEl.classList.toggle("done", q.observatoryAlive);
+        oEl.classList.toggle("warn", !q.observatoryAlive);
+      }
+      const eEl = document.getElementById("quest-obj-enemies");
+      if (eEl) {
+        eEl.innerHTML = `💀 Eliminar Rivais: <b>${q.enemiesDefeated} / ${q.enemiesTotal}</b>`;
+        eEl.classList.toggle("done", q.enemiesDefeated >= q.enemiesTotal);
+      }
+    }
   }
 
   if (p.hudDirty) renderWeaponStripUI();
@@ -1947,9 +2050,8 @@ function updateArenaDriving(dt, elapsed) {
   const veh = state.manifest ? state.manifest.vehicles[state.vehicleIdx] : null;
   const alive = combatSystem.player.deadTimer <= 0;
 
-  // Authentic SLUS_008.68 stat scaling -> natural flat equilibrium ~82..108 MPH, NO hard speed cap!
-  const spdBonus = veh ? (veh.raw_stats.top_speed - 3500) / 5500 : 0;
-  const accBonus = veh ? (veh.raw_stats.acceleration - 3500) / 5500 : 0;
+  // Authentic SLUS_008.68 stat scaling -> true per-vehicle Top Speed, Accel & Avoidance!
+  const vStats = getNormalizedVehicleStats(veh?.raw_stats);
 
   const keyThrottle = (k["keyw"] || k["arrowup"] ? 1 : 0) - (k["keys"] || k["arrowdown"] ? 1 : 0);
   const keySteer = (k["keya"] || k["arrowleft"] ? 1 : 0) - (k["keyd"] || k["arrowright"] ? 1 : 0);
@@ -1965,21 +2067,22 @@ function updateArenaDriving(dt, elapsed) {
   const rx = Math.cos(c.yaw);
   const rz = -Math.sin(c.yaw);
 
-  // Sample exact terrain slope beneath wheels for REAL downhill/uphill gravity projection!
-  const hF = sampleArenaHeight(c.x + fx * 1.9, c.z + fz * 1.9);
-  const hB = sampleArenaHeight(c.x - fx * 1.9, c.z - fz * 1.9);
-  const hL = sampleArenaHeight(c.x + rx * 1.3, c.z + rz * 1.3);
-  const hR = sampleArenaHeight(c.x - rx * 1.3, c.z - rz * 1.3);
+  // Sample exact terrain & drivable CraterPlatform deck slope beneath wheels!
+  const hF = sampleArenaHeight(c.x + fx * 1.9, c.z + fz * 1.9, c.y);
+  const hB = sampleArenaHeight(c.x - fx * 1.9, c.z - fz * 1.9, c.y);
+  const hL = sampleArenaHeight(c.x + rx * 1.3, c.z + rz * 1.3, c.y);
+  const hR = sampleArenaHeight(c.x - rx * 1.3, c.z - rz * 1.3, c.y);
   const slopeSin = Math.max(-0.65, Math.min(0.65, (hF - hB) / 3.8));
 
   let fwdSpeed = c.vx * fx + c.vz * fz;
   let latSpeed = c.vx * rx + c.vz * rz;
+  const isHovering = alive && combatSystem.player.hoverTimer > 0;
 
-  if (c.grounded) {
-    // 1) Engine torque curve (+ Salvage Speed/Accel upgrades!) — NO hard wall!
+  if (c.grounded || isHovering) {
+    // 1) Engine torque curve (+ Salvage Speed/Accel upgrades!) — true SLUS_008.68 per-vehicle curves!
     const sb = combatSystem.player.salvageBonuses;
-    const flatEqSpd = 40.0 + Math.max(-5, Math.min(8, spdBonus * 12)) + (sb.speed || 0) * 2.2;
-    const baseThrust = 34.0 + Math.max(-4, Math.min(8, accBonus * 10)) + (sb.accel || 0) * 2.4;
+    const flatEqSpd = (32.5 + vStats.spdNorm * 16.5 + (sb.speed || 0) * 2.0) * (isHovering ? 1.18 : 1.0);
+    const baseThrust = (23.0 + vStats.accNorm * 22.0 + (sb.accel || 0) * 2.2) * (isHovering ? 1.15 : 1.0);
     let engineAcc = 0;
     if (throttle > 0) {
       // Torque tapers smoothly above flatEqSpd instead of clamping — downhill gravity keeps accelerating!
@@ -1991,20 +2094,20 @@ function updateArenaDriving(dt, elapsed) {
     }
 
     // 2) Quadratic aerodynamic drag + rolling resistance (natural racing-game top speed equilibrium!)
-    const aeroDrag = 0.0088 * fwdSpeed * Math.abs(fwdSpeed);
-    const rollDrag = (handbrake ? 3.2 : Math.abs(throttle) < 0.05 ? 0.55 : 0.14) * fwdSpeed;
+    const aeroDrag = (isHovering ? 0.0068 : 0.0088) * fwdSpeed * Math.abs(fwdSpeed);
+    const rollDrag = (isHovering ? 0.24 : handbrake ? 3.2 : Math.abs(throttle) < 0.05 ? 0.55 : 0.14) * fwdSpeed;
 
-    // 3) REAL downhill / uphill gravity along slope (-g * sin(theta)):
-    //    Diving down the Meteor Crater rim accelerates you cleanly to 125-155+ MPH!
-    const slopeGravityAcc = -28.0 * slopeSin;
+    // 3) REAL downhill / uphill gravity along slope (-g * sin(theta)); zero slope drag when hovering!
+    const slopeGravityAcc = isHovering ? 0.0 : -28.0 * slopeSin;
 
     fwdSpeed += (engineAcc - aeroDrag - rollDrag + slopeGravityAcc) * dt;
-    if (Math.abs(throttle) < 0.05 && Math.abs(fwdSpeed) < 0.12 && Math.abs(slopeSin) < 0.04) {
+    if (Math.abs(throttle) < 0.05 && Math.abs(fwdSpeed) < 0.12 && (isHovering || Math.abs(slopeSin) < 0.04)) {
       fwdSpeed = 0;
     }
 
-    // 4) Realistic lateral tire grip (high grip normally, smooth powerslide drift when holding Space!)
-    const latGrip = handbrake ? 1.8 : 6.4;
+    // 4) Realistic lateral tire grip scaled by Avoidance agility (air-cushion glide when hovering!)
+    const avoidScale = 0.88 + vStats.avdNorm * 0.28 + (sb.avoid || 0) * 0.03;
+    const latGrip = (isHovering ? 3.1 : handbrake ? 1.8 : 6.2) * avoidScale;
     latSpeed *= Math.exp(-latGrip * dt);
   } else {
     // Airborne gentle air drag
@@ -2012,13 +2115,15 @@ function updateArenaDriving(dt, elapsed) {
     latSpeed *= Math.exp(-0.25 * dt);
   }
 
-  // Smooth speed-sensitive steering (responsive at low speed, stable & controlled at 130+ MPH!)
-  const targetSteer = steerIn * (handbrake ? 1.32 : 1.0);
-  c.steer += (targetSteer - c.steer) * Math.min(1, dt * 10.0);
-  const lowSpeedFactor = Math.min(Math.abs(fwdSpeed) / 7.5, 1.0);
+  // Smooth speed-sensitive steering scaled by SLUS_008.68 Avoidance agility!
+  const sbAvoid = combatSystem.player.salvageBonuses?.avoid || 0;
+  const agilityMult = 0.84 + vStats.avdNorm * 0.38 + sbAvoid * 0.04;
+  const targetSteer = steerIn * (handbrake && !isHovering ? 1.32 : 1.0);
+  c.steer += (targetSteer - c.steer) * Math.min(1, dt * (8.8 + vStats.avdNorm * 3.0));
+  const lowSpeedFactor = isHovering ? 1.0 : Math.min(Math.abs(fwdSpeed) / 7.5, 1.0);
   const highSpeedStability = 1.0 / (1.0 + Math.abs(fwdSpeed) * 0.011);
   const revSign = fwdSpeed >= -0.2 ? 1 : -1;
-  const turnRate = (handbrake ? 2.55 : 2.05) * lowSpeedFactor * highSpeedStability;
+  const turnRate = (handbrake && !isHovering ? 2.55 : isHovering ? 2.25 : 2.05) * agilityMult * lowSpeedFactor * highSpeedStability;
   c.yaw += c.steer * turnRate * revSign * dt;
 
   // Reconstruct world velocity (preserving momentum into drifts!)
@@ -2054,48 +2159,128 @@ function updateArenaDriving(dt, elapsed) {
   if (wallImpact > 6.5) {
     audioEngine.playCarImpact(c.x, c.y + 1.0, c.z, wallImpact);
     nextGenVfx.spawnSparkBurst(c.x, c.y + 0.95, c.z, Math.min(24, Math.round(wallImpact * 1.5)), 13);
+  } else if (wallImpact > 1.8 && preColSpd > 6.0) {
+    audioEngine.playCarScrape(c.x, c.y + 0.85, c.z, Math.min(0.68, wallImpact / 7.5));
+    nextGenVfx.spawnSparkBurst(c.x, c.y + 0.85, c.z, 5, 9);
   }
   for (const dn of hitDoors) {
     combatSystem.breakDoor(dn, true, false);
   }
 
-  // Gravity + terrain landing & launch off Crater crests!
+  // Gravity + terrain landing OR Authentic PS1 I_Hover Pod Flight (hold Space to ascend up to +19m!)
   const wasGrounded = c.grounded;
   const prevVy = c.vy;
-  const groundY = sampleArenaHeight(c.x, c.z);
-  c.vy -= 26.0 * dt;
-  c.y += c.vy * dt;
-  if (c.y <= groundY) {
-    if (c.grounded && fwdSpeed > 22 && slopeSin < -0.22 && c.y < groundY - 0.14) {
-      c.grounded = false;
+  const groundY = sampleArenaHeight(c.x, c.z, c.y);
+  if (isHovering) {
+    const hoverCeiling = groundY + 19.0;
+    const hoverCruise = groundY + 2.4 + Math.sin(elapsed * 4.2) * 0.24;
+    if (handbrake) {
+      // Holding Space thrusts cleanly upward to fly over Meteor Crater & reach elevated Mesa pickups!
+      c.vy += (c.y < hoverCeiling ? 24.0 : -8.0) * dt;
+      c.vy = Math.max(-6.0, Math.min(13.5, c.vy));
+    } else if (c.y > hoverCruise + 0.8) {
+      // Gentle controlled glide descent when releasing Space
+      c.vy -= 9.5 * dt;
+      c.vy = Math.max(-7.5, c.vy);
     } else {
-      c.y = groundY;
-      if (!wasGrounded && prevVy < -5.5) {
-        audioEngine.playLanding(c.x, c.y, c.z, -prevVy);
-      }
-      c.vy = Math.max(0, slopeSin * Math.max(fwdSpeed, 0) * 0.38);
-      c.grounded = true;
+      // Smooth spring-damped hover cushion at cruise height above terrain
+      c.vy += ((hoverCruise - c.y) * 14.0 - c.vy * 5.2) * dt;
     }
-  } else if (c.y > groundY + 0.38) {
+    c.y += c.vy * dt;
+    if (c.y < groundY + 0.7) {
+      c.y = groundY + 0.7;
+      if (c.vy < 0) c.vy = 0;
+    }
     c.grounded = false;
+  } else {
+    c.vy -= 26.0 * dt;
+    c.y += c.vy * dt;
+      if (c.y <= groundY) {
+        if (c.grounded && fwdSpeed > 22 && slopeSin < -0.22 && c.y < groundY - 0.14) {
+          c.grounded = false;
+        } else {
+          c.y = groundY;
+          if (!wasGrounded && prevVy < -3.0) {
+            // Pilar 1: Real weight-scaled landing suspension compression!
+            c.suspVel = (c.suspVel || 0) + Math.max(-5.8, prevVy * (0.22 + vStats.mass * 0.08));
+          }
+          if (!wasGrounded && prevVy < -5.5) {
+            audioEngine.playLanding(c.x, c.y, c.z, -prevVy);
+          }
+          c.vy = Math.max(0, slopeSin * Math.max(fwdSpeed, 0) * 0.38);
+          c.grounded = true;
+        }
+      } else if (c.y > groundY + 0.38) {
+        c.grounded = false;
+      }
   }
 
-  // Dynamic body pitch/roll (including acceleration squat & cornering body roll!)
-  const bodySquat = throttle > 0 ? -0.025 * (boost ? 1.8 : 1.0) : throttle < 0 && fwdSpeed > 2 ? 0.035 : 0;
-  const cornerRoll = -c.steer * Math.min(Math.abs(fwdSpeed) / 30, 1.0) * 0.075;
-  const targetPitch = (c.grounded ? -Math.atan2(hF - hB, 3.8) : Math.max(-0.45, Math.min(0.45, -c.vy * 0.025))) + bodySquat;
-  const targetRoll = (c.grounded ? Math.atan2(hL - hR, 2.6) : 0) + cornerRoll;
-  const alignRate = Math.min(1, dt * (c.grounded ? 11.0 : 3.5));
+  // Pilar 1: Mass-scaled chassis spring-damper + independent per-wheel suspension travel!
+  const massFactor = 0.72 + vStats.mass * 0.34; // 0.90 (Dakota) .. 1.40 (Livingston Semi)
+  const springK = 68.0 / massFactor;
+  const damperC = 11.2 / Math.sqrt(massFactor);
+  c.suspY = c.suspY || 0;
+  c.suspVel = c.suspVel || 0;
+  const offroadBump = c.grounded && !isHovering && Math.abs(fwdSpeed) > 6
+    ? Math.sin(elapsed * 21.0 + c.x * 0.35 + c.z * 0.35) * Math.min(0.035, Math.abs(fwdSpeed) * 0.0011)
+    : 0;
+  if (isHovering) {
+    c.suspY *= Math.exp(-8.0 * dt);
+    c.suspVel = 0;
+  } else {
+    const suspAcc = -springK * (c.suspY - offroadBump) - damperC * c.suspVel;
+    c.suspVel += suspAcc * dt;
+    c.suspY = Math.max(-0.30, Math.min(0.24, c.suspY + c.suspVel * dt));
+  }
+  arenaCarPivot.position.y = c.suspY;
+
+  // Dynamic body pitch/roll scaled by real vehicle mass (heavier trucks/buses lean & squat more!)
+  const bodySquat = (throttle > 0 ? -0.024 * (boost ? 1.8 : 1.0) : throttle < 0 && fwdSpeed > 2 ? 0.036 : 0) * massFactor;
+  const cornerRoll = -c.steer * Math.min(Math.abs(fwdSpeed) / 30, 1.0) * (isHovering ? 0.22 : 0.072 * massFactor);
+  const targetPitch = isHovering
+    ? Math.max(-0.26, Math.min(0.26, -c.vy * 0.022 + throttle * 0.06))
+    : (c.grounded ? -Math.atan2(hF - hB, 3.8) : Math.max(-0.45, Math.min(0.45, -c.vy * 0.025))) + bodySquat;
+  const targetRoll = (c.grounded && !isHovering ? Math.atan2(hL - hR, 2.6) : 0) + cornerRoll;
+  const alignRate = Math.min(1, dt * (c.grounded ? 11.0 / Math.sqrt(massFactor) : isHovering ? 6.5 : 3.5));
   c.pitch += (targetPitch - c.pitch) * alignRate;
   c.roll += (targetRoll - c.roll) * alignRate;
 
-  // Spin wheels strictly around their local X axle + steer front knuckles strictly around Y!
-  const wheelSpin = (fwdSpeed * dt) / 0.52;
+  // Spin wheels around X + steer front knuckles around Y + smooth V8:2O Hover-Pod fold + independent wheel strut travel!
+  arenaState.hoverFold = (arenaState.hoverFold || 0) + ((isHovering ? 1 : 0) - (arenaState.hoverFold || 0)) * Math.min(1, dt * 8.0);
+  const wheelSpin = isHovering ? 0 : (fwdSpeed * dt) / 0.52;
   for (const wn of state.wheelNodes) {
     wn.rotation.x += wheelSpin;
+    const foldSign = wn.position.x >= 0 ? -1 : 1;
+    wn.rotation.z = foldSign * arenaState.hoverFold * (Math.PI * 0.48);
   }
   for (const fw of state.frontWheelNodes) {
-    fw.rotation.y = c.steer * 0.42;
+    fw.rotation.y = c.steer * (isHovering ? 0.15 : 0.42);
+  }
+  // Per-wheel independent strut compression/rebound against terrain/deck height beneath each wheel!
+  const suspLerp = Math.min(1, dt * 16.0);
+  for (const ws of state.wheelSusp || []) {
+    let targetTravel = 0;
+    if (isHovering) {
+      targetTravel = 0;
+    } else if (!c.grounded) {
+      // Airborne realistic suspension droop (wheels hang downward on extended struts!)
+      targetTravel = -0.18;
+    } else {
+      const wWorldX = c.x + nrx * ws.lx + nfx * ws.lz;
+      const wWorldZ = c.z + nrz * ws.lx + nfz * ws.lz;
+      const wGround = sampleArenaHeight(wWorldX, wWorldZ, c.y);
+      // Local wheel plane offset compensating for chassis pitch/roll + chassis spring compression
+      const chassisPlaneY = c.y + c.suspY - ws.lz * Math.sin(c.pitch) + ws.lx * Math.sin(c.roll);
+      targetTravel = Math.max(-0.22, Math.min(0.22, wGround - chassisPlaneY));
+    }
+    ws.travel += (targetTravel - ws.travel) * suspLerp;
+    ws.node.position.y = ws.baseY + ws.travel;
+  }
+  hoverPodRig.visible = isHovering && state.sceneMode === "arena";
+  if (hoverPodRig.visible) {
+    const pulse = 0.85 + Math.sin(elapsed * 24) * 0.18 + (handbrake ? 0.45 : 0);
+    for (const cone of hoverPodUniforms) cone.scale.set(1, pulse, 1);
+    hoverPodLight.intensity = 4.2 + (handbrake ? 2.5 : 0) + Math.sin(elapsed * 20) * 0.6;
   }
 
   // Desert tire dust & drift smoke trails + Persistent Tire Skidmark Decals!
@@ -2162,9 +2347,9 @@ function updateArenaDriving(dt, elapsed) {
   );
   updateBattleHUD(dt);
 
-  // Authentic PS1 4-Gear Engine RPM, Tire Skid, Nitro, Shield, Fire & Spatial Stage Loops!
+  // Authentic PS1 4-Gear Engine RPM, Tire Skid, Nitro, Burnout, Shield, Fire & Spatial Stage Loops!
   if (boost && throttle > 0.1 && !arenaState.prevBoost) {
-    audioEngine.playNitroIgnition();
+    audioEngine.playNitroIgnition(c.grounded && absSpd < 16);
   }
   arenaState.prevBoost = boost && throttle > 0.1;
   audioEngine.updatePlayerDriving(dt, {
@@ -2176,7 +2361,7 @@ function updateArenaDriving(dt, elapsed) {
     handbrake,
     latSpeed,
     alive,
-    hasThrusters: state.hasThrusters,
+    hasThrusters: state.hasThrusters || isHovering,
     burning: combatSystem.player.burnTimer > 0 || combatSystem.player.hp < 30,
     shieldActive: combatSystem.player.shield > 0.5,
     repairing: combatSystem.player.repairing,
@@ -2208,8 +2393,8 @@ function updateArenaDriving(dt, elapsed) {
     } else {
       const kPos = 1 - Math.exp(-8.5 * dt);
       const kLook = 1 - Math.exp(-13.0 * dt);
-      arenaState.chasePos.lerp(new THREE.Vector3(tx, ty, tz), kPos);
-      arenaState.chaseLook.lerp(new THREE.Vector3(lx, ly, lz), kLook);
+      arenaState.chasePos.lerp(_chaseTargetPos.set(tx, ty, tz), kPos);
+      arenaState.chaseLook.lerp(_chaseTargetLook.set(lx, ly, lz), kLook);
     }
 
     // Subtle off-road speed rumble + combat explosion camera shake
@@ -2266,6 +2451,7 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
   state.currentRoot = gltfScene;
   state.wheelNodes = [];
   state.frontWheelNodes = [];
+  state.wheelSusp = [];
   state.animGroups = [];
   state.thrusterUniforms = [];
   state.thrusterSparks = [];
@@ -2277,6 +2463,7 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
   const rig = setupVehicleRig(gltfScene);
   state.wheelNodes = rig.wheelNodes;
   state.frontWheelNodes = rig.frontWheelNodes;
+  state.wheelSusp = rig.wheelSusp;
   state.animGroups = rig.animGroups;
   const thrusterNodes = rig.thrusterNodes;
 
@@ -2299,6 +2486,57 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
     glowLight.position.set(0, 0.45, 0);
     activeParent.add(glowLight);
     state.thrusterLight = glowLight;
+  } else if (state.vehicleIdx === 10 && state.renderMode === "remaster") {
+    // #10 Tsunami: authentic PS1 front dual hover/ski pods (0x8000 / 0x8001) + single rear drive wheel!
+    const isUp = state.variant === "upgraded";
+    const podX = isUp ? 1.18 : 1.24;
+    const podY = isUp ? 0.28 : 0.16;
+    const podZ = isUp ? 1.66 : 1.98;
+    for (const side of [-1, 1]) {
+      const podNode = new THREE.Group();
+      podNode.position.set(side * podX, podY, podZ);
+      const coneH = isUp ? 0.24 : 0.14;
+      const plumeGeo = new THREE.CylinderGeometry(0.24, 0.14, coneH, 20, 6, true);
+      plumeGeo.translate(0, -coneH * 0.5, 0);
+      const plumeMat = createPlasmaPlumeMaterial("cyan");
+      state.thrusterUniforms.push(plumeMat.uniforms.uTime);
+      podNode.add(new THREE.Mesh(plumeGeo, plumeMat));
+
+      // Ground-level cyan hover cushion halo right beneath each front ski pod
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.16, 0.46, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0x38eeff,
+          transparent: true,
+          opacity: 0.58,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -(podY - 0.05);
+      podNode.add(ring);
+
+      const core = new THREE.Mesh(
+        new THREE.CircleGeometry(0.20, 18),
+        new THREE.MeshBasicMaterial({
+          color: 0xd8ffff,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      core.rotation.x = Math.PI / 2;
+      podNode.add(core);
+      gltfScene.add(podNode);
+    }
+    const hoverLight = new THREE.PointLight(0x28e8ff, 3.2, 8.5);
+    hoverLight.position.set(0, 0.36, podZ);
+    activeParent.add(hoverLight);
+    state.thrusterLight = hoverLight;
   }
 
   // Fit contact shadow & vehicle headlights/taillights cleanly in both Garage & Arena
@@ -2343,6 +2581,16 @@ function wireUI() {
     const open = document.body.classList.toggle("arena-menu-open");
     document.getElementById("btn-arena-menu")?.classList.toggle("active", open);
   });
+  document.getElementById("btn-quest-toggle")?.addEventListener("click", () => {
+    const nextMode = combatSystem.gameMode === "quest" ? "ffa" : "quest";
+    combatSystem.setGameMode(nextMode);
+    const btn = document.getElementById("btn-quest-toggle");
+    if (btn) {
+      btn.classList.toggle("active", nextMode === "quest");
+      btn.textContent = nextMode === "quest" ? "★ QUEST ON" : "★ QUEST";
+    }
+    audioEngine.playUI("ui_toggle_mode");
+  });
 
   document.getElementById("btn-mode-remaster").addEventListener("click", () => {
     state.renderMode = "remaster";
@@ -2384,6 +2632,13 @@ function wireUI() {
   document.getElementById("btn-audio-track")?.addEventListener("click", () => {
     const tr = audioEngine.cycleArenaTrack();
     syncAudioButtons();
+    const sel = document.getElementById("sel-ost-track");
+    if (sel && tr) sel.value = tr.id;
+    if (tr) showActionPopup(`♫ ${tr.title.toUpperCase()}`, "#27d3c6");
+  });
+  document.getElementById("sel-ost-track")?.addEventListener("change", (e) => {
+    const tr = audioEngine.selectTrackById(e.target.value);
+    syncAudioButtons();
     if (tr) showActionPopup(`♫ ${tr.title.toUpperCase()}`, "#27d3c6");
   });
 
@@ -2413,6 +2668,18 @@ function wireUI() {
   document.getElementById("chk-gtao")?.addEventListener("change", (e) => {
     state.gtaoEnabled = e.target.checked;
     gtaoPass.enabled = state.renderMode === "remaster" && state.gtaoEnabled;
+  });
+  document.getElementById("chk-killcam")?.addEventListener("change", (e) => {
+    state.killCamEnabled = e.target.checked;
+  });
+  document.getElementById("chk-hitmarkers")?.addEventListener("change", (e) => {
+    state.hitMarkersEnabled = e.target.checked;
+  });
+  document.querySelectorAll(".chip[data-qpreset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyQualityPreset(btn.dataset.qpreset, true);
+      audioEngine.playUI("ui_click");
+    });
   });
 
   document.querySelectorAll(".chip[data-env]").forEach((btn) => {
@@ -2457,7 +2724,11 @@ function wireUI() {
       } else if (code === "tab" || kl === "t") {
         combatSystem.cycleLockedTarget();
       } else if (kl === "v") {
-        combatSystem.firePlayerWeapon(false, true);
+        combatSystem.firePlayerWeapon(false, true, 0);
+      } else if (kl === "b") {
+        combatSystem.firePlayerWeapon(false, true, 1);
+      } else if (kl === "z") {
+        combatSystem.firePlayerWeapon(false, true, 2);
       } else if (kl === "q") {
         combatSystem.cycleWeapon(-1);
       } else if (kl === "e") {
@@ -2583,6 +2854,22 @@ async function boot() {
     setTimeOfDay(params.get("tod"), false);
   }
 
+  // Populate full 16-track PS1 Redbook CD-DA OST selector!
+  fetch("/assets/audio/audio_manifest.json")
+    .then((r) => r.json())
+    .then((am) => {
+      const sel = document.getElementById("sel-ost-track");
+      if (!sel || !am?.music) return;
+      sel.innerHTML = "";
+      for (const tr of am.music) {
+        const opt = document.createElement("option");
+        opt.value = tr.id;
+        opt.textContent = tr.title;
+        sel.appendChild(opt);
+      }
+    })
+    .catch(() => {});
+
   if (params.get("mode") === "arena") {
     await setSceneMode("arena");
     const tp = params.get("tp");
@@ -2601,6 +2888,7 @@ async function boot() {
     setTimeOfDay,
     loadVehicle,
     setSceneMode,
+    applyQualityPreset,
   };
 }
 
@@ -2613,7 +2901,15 @@ let fxPhase = 0;
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = Math.min(clock.getDelta(), 0.05);
+  let dt = rawDt;
+  if (arenaState.killCamTimer > 0) {
+    arenaState.killCamTimer = Math.max(0, arenaState.killCamTimer - rawDt);
+    dt = rawDt * 0.28; // Cinematic TOTALED slow-motion pulse!
+    if (arenaState.killCamTimer <= 0) {
+      document.getElementById("killcam-vignette")?.classList.remove("active");
+    }
+  }
   const elapsed = clock.elapsedTime;
 
   if (state.sceneMode === "garage") {

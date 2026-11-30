@@ -919,6 +919,7 @@ CLEAR_COL_ON_DESTROY_NAMES = {
     "BoxOffice",
     "Projectionbooth",
     "Theatre",
+    "CraterPlatform",
 }
 
 # Smashable small props (shatter into splinters when rammed or shot!)
@@ -1647,7 +1648,10 @@ def build_props_glb(
                 else:
                     p_node = None
                     is_brk = False
-                col_boxes.append(make_world_obb(name, lx0, lx1, ly0, ly1, lz0, lz1, wx, wy, wz, rot_m, p_node, is_brk))
+                obb = make_world_obb(name, lx0, lx1, ly0, ly1, lz0, lz1, wx, wy, wz, rot_m, p_node, is_brk)
+                if name == "CraterPlatform" and obb["minY"] > 2.0 and obb["maxY"] < 4.0 and obb["hx"] >= 6.0:
+                    obb["drivableDeck"] = True
+                col_boxes.append(obb)
 
             for tc in t_convex:
                 mx0, mx1, my0, ly_max, mz0, mz1 = tc["bounds"]
@@ -2059,6 +2063,9 @@ def main() -> None:
     billboard_nodes = []
     destructible_props = []
     theatre_info: dict = {}
+    quest_gas_cans = []
+    quest_bombs = []
+    quest_meteors = []
 
     for oi, obj in enumerate(lvl["objs"]):
         wx, wy, wz = frame.ps1_cell_to_world(*obj["pos_cells"])
@@ -2067,6 +2074,13 @@ def main() -> None:
         fwd_w = rv.transform_dir(rot_m, (0.0, 0.0, 1.0))
         yaw = math.atan2(fwd_w[0], fwd_w[2])
         nm = obj["name"]
+
+        if nm == "Q_GasCan":
+            quest_gas_cans.append({"oid": obj["id"], "x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)})
+        elif nm == "Q_Bomb":
+            quest_bombs.append({"oid": obj["id"], "x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)})
+        elif nm == "Meteor_small":
+            quest_meteors.append({"oid": obj["id"], "x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2)})
 
         if nm == "Placeholder":
             spawns.append({"x": round(wx, 2), "y": round(gy, 2), "z": round(wz, 2), "yaw": round(yaw, 4)})
@@ -2314,6 +2328,7 @@ def main() -> None:
             })
         elif nm == "Projectionbooth":
             theatre_info["projectionbooth_node"] = f"obj_{nm}_{oi}"
+            theatre_info["booth_pos"] = [round(wx, 2), round(gy + 3.0, 2), round(wz, 2)]
         elif nm == "Police":
             police_spawns.append({
                 "oid": obj["id"],
@@ -2439,6 +2454,40 @@ def main() -> None:
             return f"#{r:02x}{g:02x}{b:02x}"
         return fallback
 
+    # Build connected AI road navigation graph from the 25 exact PS1 RSEG road splines
+    ai_road_nodes: list[dict] = []
+    ai_road_adj: list[list[int]] = []
+
+    def _find_or_add_road_node(rx: float, rz: float) -> int:
+        for idx, nd in enumerate(ai_road_nodes):
+            if math.hypot(nd["x"] - rx, nd["z"] - rz) < 4.5:
+                return idx
+        idx = len(ai_road_nodes)
+        ai_road_nodes.append({"x": round(rx, 2), "z": round(rz, 2)})
+        ai_road_adj.append([])
+        return idx
+
+    for r_entry in minimap_roads:
+        pts = r_entry.get("pts", r_entry) if isinstance(r_entry, dict) else r_entry
+        if not pts or len(pts) < 2:
+            continue
+        prev_id = _find_or_add_road_node(pts[0][0], pts[0][1])
+        acc_d = 0.0
+        lx, lz = pts[0][0], pts[0][1]
+        for k in range(1, len(pts)):
+            px, pz = pts[k][0], pts[k][1]
+            acc_d += math.hypot(px - lx, pz - lz)
+            lx, lz = px, pz
+            if acc_d >= 32.0 or k == len(pts) - 1:
+                nid = _find_or_add_road_node(px, pz)
+                if nid != prev_id:
+                    if nid not in ai_road_adj[prev_id]:
+                        ai_road_adj[prev_id].append(nid)
+                    if prev_id not in ai_road_adj[nid]:
+                        ai_road_adj[nid].append(prev_id)
+                prev_id = nid
+                acc_d = 0.0
+
     arena_meta = {
         "slug": slug,
         "title": lvl["title"],
@@ -2480,7 +2529,15 @@ def main() -> None:
         "col_convex": col_convex,
         "minimap_roads": minimap_roads,
         "minimap_buildings": minimap_buildings,
-        "colliders": [],
+        "quest_objects": {
+            "gas_cans": quest_gas_cans,
+            "bombs": quest_bombs,
+            "meteors": quest_meteors,
+        },
+        "ai_road_graph": {
+            "nodes": ai_road_nodes,
+            "adj": ai_road_adj,
+        },
         "assets": {
             "ps1": {
                 "terrain": f"assets/arenas/{slug}/terrain_ps1.glb",

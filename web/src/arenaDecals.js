@@ -179,7 +179,7 @@ export class ArenaDecalSystem {
       const k = `${entityKey}_${side < 0 ? "R" : "L"}`;
       const wx = car.x - fx * rearOffset + rx * side * halfTrack;
       const wz = car.z - fz * rearOffset + rz * side * halfTrack;
-      const wy = this.sampleHeight(wx, wz) + 0.055;
+      const wy = this.sampleHeight(wx, wz, car.y) + 0.055;
 
       const prev = this.prevWheelPos.get(k);
       if (!prev) {
