@@ -352,8 +352,12 @@ function createMuzzleFlashTexture() {
 }
 
 export class NextGenVfxSystem {
-  constructor(parentGroup, sampleHeight, sunDirRef) {
+  constructor(parentGroup, sampleHeight, sunDirRef, viewPosition = null) {
     this.sampleHeight = sampleHeight;
+    this.viewPosition = viewPosition;
+    this.lightBudget = MAX_LIGHTS;
+    this.particleScale = 1;
+    this.smokeEmission = 0;
     this.group = new THREE.Group();
     this.group.name = "arena_nextgen_vfx";
     parentGroup.add(this.group);
@@ -607,12 +611,26 @@ export class NextGenVfxSystem {
       slot.intensity = 0;
       slot.baseIntensity = 0;
       slot.light.intensity = 0;
-      slot.light.visible = false;
+      slot.light.visible = this.lightPool.indexOf(slot) < this.lightBudget;
     }
   }
 
   setVisible(visible) {
     this.group.visible = visible;
+  }
+
+  setQuality({ lights = 1, particles = 0.6 }) {
+    this.lightBudget = Math.max(0, Math.min(MAX_LIGHTS, lights));
+    this.particleScale = particles;
+    this.lightPool.forEach((slot, index) => {
+      // A constant light count avoids compiling a new shader variant on each blast.
+      slot.light.visible = index < this.lightBudget;
+      if (index >= this.lightBudget) { slot.light.intensity = 0; slot.baseIntensity = 0; }
+    });
+  }
+
+  _nearView(x, z) {
+    return !this.viewPosition || Math.hypot(this.viewPosition.x - x, this.viewPosition.z - z) < 180;
   }
 
   syncLighting(sunDir, sunColorHex, nightFactor) {
@@ -622,9 +640,9 @@ export class NextGenVfxSystem {
   }
 
   flashLight(x, y, z, colorHex = 0xff8c2b, intensity = 38, distance = 74, decay = 8.0, flicker = false) {
-    if (!this.group.visible) return;
-    const slot = this.lightPool[this.lightCursor];
-    this.lightCursor = (this.lightCursor + 1) % this.lightPool.length;
+    if (!this.group.visible || !this.lightBudget || !this._nearView(x, z)) return;
+    const slot = this.lightPool[this.lightCursor % this.lightBudget];
+    this.lightCursor = (this.lightCursor + 1) % this.lightBudget;
     slot.light.position.set(x, y, z);
     slot.light.color.setHex(colorHex);
     slot.light.distance = distance;
@@ -657,7 +675,10 @@ export class NextGenVfxSystem {
   }
 
   spawnSmokePlume(x, y, z, opts = {}) {
-    if (!this.group.visible) return;
+    if (!this.group.visible || !this._nearView(x, z)) return;
+    this.smokeEmission += this.particleScale;
+    if (this.smokeEmission < 1) return;
+    this.smokeEmission -= 1;
     const sm = this.smokes[this.smokeCursor];
     this.smokeCursor = (this.smokeCursor + 1) % MAX_SMOKE;
     sm.active = true;
@@ -683,7 +704,8 @@ export class NextGenVfxSystem {
   }
 
   spawnSparkBurst(x, y, z, count = 28, speed = 18, colorHot = 0xfff2ba, colorCool = 0xff5208) {
-    if (!this.group.visible) return;
+    if (!this.group.visible || !this._nearView(x, z)) return;
+    count = Math.max(1, Math.round(count * this.particleScale));
     for (let i = 0; i < count; i++) {
       const sp = this.sparks[this.sparkCursor];
       this.sparkCursor = (this.sparkCursor + 1) % MAX_SPARKS;
@@ -705,7 +727,8 @@ export class NextGenVfxSystem {
   }
 
   spawnEmberBurst(x, y, z, count = 20, scale = 1.0, colorHex = 0xff9a28) {
-    if (!this.group.visible) return;
+    if (!this.group.visible || !this._nearView(x, z)) return;
+    count = Math.max(1, Math.round(count * this.particleScale));
     for (let i = 0; i < count; i++) {
       const em = this.embers[this.emberCursor];
       this.emberCursor = (this.emberCursor + 1) % MAX_EMBERS;
@@ -728,7 +751,8 @@ export class NextGenVfxSystem {
   }
 
   spawnShrapnelBurst(x, y, z, count = 8, scale = 1.0) {
-    if (!this.group.visible) return;
+    if (!this.group.visible || !this._nearView(x, z)) return;
+    count = Math.max(1, Math.round(count * this.particleScale));
     for (let i = 0; i < count; i++) {
       const sh = this.shrapnels[this.shrapCursor];
       this.shrapCursor = (this.shrapCursor + 1) % MAX_SHRAPNEL;
@@ -926,7 +950,7 @@ export class NextGenVfxSystem {
         slot.baseIntensity = 0;
         slot.intensity = 0;
         slot.light.intensity = 0;
-        slot.light.visible = false;
+        // Leave budgeted lights registered at zero intensity for stable shaders.
       }
     }
 
@@ -1167,6 +1191,10 @@ export class NextGenVfxSystem {
       this.smokeGeo.attributes.aParams.needsUpdate = true;
       this.smokeGeo.attributes.aTint.needsUpdate = true;
     }
+    this.sparkMesh.visible = this.sparks.some((p) => p.active);
+    this.emberMesh.visible = this.embers.some((p) => p.active);
+    this.shrapMesh.visible = this.shrapnels.some((p) => p.active);
+    this.smokeMesh.visible = this.smokes.some((p) => p.active);
 
     // 8) Update 3D Volumetric HDR Muzzle Flashes
     for (const mz of this.muzzles) {

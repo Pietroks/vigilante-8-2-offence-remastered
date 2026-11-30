@@ -43,8 +43,8 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import remaster_vehicles as rv
 
-OUT_COMBAT = Path(r"F:\engenharia_reversa\web\public\assets\combat")
-VEH_MANIFEST = Path(r"F:\engenharia_reversa\web\public\assets\vehicles\manifest.json")
+OUT_COMBAT = Path(__file__).resolve().parents[1] / 'web' / 'public' / 'assets' / 'combat'
+VEH_MANIFEST = Path(__file__).resolve().parents[1] / 'web' / 'public' / 'assets' / 'vehicles' / 'manifest.json'
 
 
 # ---------------------------------------------------------------------------
@@ -873,6 +873,12 @@ def main() -> None:
         "jammer":  (2, 0.55, False, False),  # Native 3D Yellow Zig-Zag Radar Jammer (PU_RadarJammer)
         "double":  (3, 0.55, False, False),  # Native 3D Blue/Cyan 'X' 2x Damage (PU_WeaponUpgrade)
         "shield":  (4, 0.52, False, False),  # Native 3D Green Diamond Shield (PU_Shield)
+        "hover":   (8, 0.56, False, False),  # Native 3D Blue Hover Pod Upgrade (I_Hover, x1[8])
+    }
+    x1_quest_spec = {
+        "briefcase": (20, 0.56, False, False), # Native 3D Quest Briefcase (x1[20], 0x10014)
+        "gascan":    (21, 0.58, False, False), # Native 3D Quest Gas Can (x1[21], 0x10015)
+        "bomb":      (22, 0.58, False, False), # Native 3D Quest Booby-Trap Bomb (x1[22], 0x10016)
     }
     x1_weapon_pickups_spec = {
         "homing":  (10, 0.56, False, False), # Native 3D Interceptor Missile pickup
@@ -894,6 +900,7 @@ def main() -> None:
         "projectiles": {},
         "crates": {},
         "powerups": {},
+        "quest_items": {},
         "weapon_pickups": {},
         "salvage": {},
         "fx": {},
@@ -948,11 +955,17 @@ def main() -> None:
             _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
             manifest_out["crates"].setdefault(cid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
 
-        # 100% Native PS1 3D Powerups (Chrome Wrench, Yellow Radar Jammer, Blue X 2x Damage, Green Diamond Shield)
+        # 100% Native PS1 3D Powerups (Chrome Wrench, Yellow Radar Jammer, Blue X 2x Damage, Green Diamond Shield, Blue Hover Pod)
         for puid, (pi, sc, gy, sub) in x1_powerups_spec.items():
             fname = f"pickup_{puid}.glb"
             _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
             manifest_out["powerups"].setdefault(puid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
+
+        # 100% Native PS1 3D Quest Objectives (Briefcase, Gas Can, Booby-Trap Bomb from ROUTE66 XOBF[1] p[20..22])
+        for qid, (pi, sc, gy, sub) in x1_quest_spec.items():
+            fname = f"quest_{qid}.glb"
+            _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
+            manifest_out["quest_items"].setdefault(qid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
 
         # 100% Native PS1 3D Floating Weapon Pickups (higher-res XOBF[1] textures!)
         for wpid, (pi, sc, gy, sub) in x1_weapon_pickups_spec.items():

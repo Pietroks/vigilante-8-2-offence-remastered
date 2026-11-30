@@ -17,10 +17,8 @@ SECTOR_RAW = 2352
 USER_OFFSET_M2F1 = 24  # 12 sync + 4 header + 8 subheader
 USER_SIZE_M2F1 = 2048
 
-DEFAULT_BIN = Path(
-    r"F:\engenharia_reversa\Vigilante 8 - 2nd Offense (USA)\Vigilante 8 - 2nd Offense (USA) (Track 01).bin"
-)
-DEFAULT_OUT = Path(r"F:\engenharia_reversa\extracted")
+DEFAULT_BIN = Path(__file__).resolve().parents[1] / 'Vigilante 8 - 2nd Offense (USA)' / 'Vigilante 8 - 2nd Offense (USA) (Track 01).bin'
+DEFAULT_OUT = Path(__file__).resolve().parents[1] / 'extracted'
 
 
 def read_sector_m2f1(f, lba: int) -> bytes:

@@ -15,7 +15,7 @@ from remaster_vehicles import (
     read_vehicle_roster_from_exe,
 )
 
-ROOT = Path(r"F:\engenharia_reversa\extracted")
+ROOT = Path(__file__).resolve().parents[1] / 'extracted'
 
 
 def main() -> None:

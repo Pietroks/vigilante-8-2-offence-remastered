@@ -119,6 +119,24 @@
     "shield": {
       "ps1": "assets/combat/ps1/pickup_shield.glb",
       "hd": "assets/combat/hd/pickup_shield.glb"
+    },
+    "hover": {
+      "ps1": "assets/combat/ps1/pickup_hover.glb",
+      "hd": "assets/combat/hd/pickup_hover.glb"
+    }
+  },
+  "quest_items": {
+    "briefcase": {
+      "ps1": "assets/combat/ps1/quest_briefcase.glb",
+      "hd": "assets/combat/hd/quest_briefcase.glb"
+    },
+    "gascan": {
+      "ps1": "assets/combat/ps1/quest_gascan.glb",
+      "hd": "assets/combat/hd/quest_gascan.glb"
+    },
+    "bomb": {
+      "ps1": "assets/combat/ps1/quest_bomb.glb",
+      "hd": "assets/combat/hd/quest_bomb.glb"
     }
   },
   "weapon_pickups": {

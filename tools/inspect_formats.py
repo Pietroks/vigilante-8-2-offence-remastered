@@ -9,7 +9,7 @@ import re
 import struct
 from pathlib import Path
 
-ROOT = Path(r"F:\engenharia_reversa\extracted")
+ROOT = Path(__file__).resolve().parents[1] / 'extracted'
 
 
 def entropy(data: bytes) -> float:

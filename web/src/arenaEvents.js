@@ -719,6 +719,11 @@ export class Route66EventsSystem {
       fireCd: 1.0,
       respawnTimer: 0,
       dustCd: 0,
+      unstuckTimer: 0,
+      stuckCheckTimer: 0,
+      stuckCheckX: sp.x,
+      stuckCheckZ: sp.z,
+      disengageTimer: 0,
     });
   }
 
@@ -865,22 +870,59 @@ export class Route66EventsSystem {
         continue;
       }
 
-      // Aggressive Police Pursuit steering & acceleration!
+      // Aggressive Police Pursuit steering, active braking, ram-disengage & reverse unstuck!
       const dx = tgtObj.x - pol.x;
       const dz = tgtObj.z - pol.z;
       const dist = Math.hypot(dx, dz) || 1;
+      const tgtSpd = Math.hypot(tgtObj.vx || 0, tgtObj.vz || 0);
       const aimYaw = Math.atan2(dx, dz);
       const err = wrapAngle(aimYaw - pol.yaw);
-      pol.steer += (Math.max(-1, Math.min(1, err * 2.3)) - pol.steer) * Math.min(1, dt * 8.0);
+
+      pol.unstuckTimer = Math.max(0, (pol.unstuckTimer || 0) - dt);
+      pol.disengageTimer = Math.max(0, (pol.disengageTimer || 0) - dt);
+      pol.stuckCheckTimer = (pol.stuckCheckTimer || 0) + dt;
+      if (pol.stuckCheckTimer >= 0.65) {
+        const moved = Math.hypot(pol.x - (pol.stuckCheckX ?? pol.x), pol.z - (pol.stuckCheckZ ?? pol.z));
+        pol.stuckCheckX = pol.x;
+        pol.stuckCheckZ = pol.z;
+        pol.stuckCheckTimer = 0;
+        if (pol.unstuckTimer <= 0 && moved < 1.1 && (dist > 26 || Math.abs(err) > 0.4)) {
+          pol.unstuckTimer = 0.9;
+        }
+      }
 
       const fx = Math.sin(pol.yaw), fz = Math.cos(pol.yaw);
       const fwdSpd = pol.vx * fx + pol.vz * fz;
-      const targetSpd = 35.0; // Fast pursuit cruiser (~78 MPH)!
-      const newFwd = fwdSpd + ((fwdSpd < targetSpd ? 27.0 : 2.0) - 0.012 * fwdSpd * Math.abs(fwdSpd)) * dt;
+      let targetSpd = 35.0; // Fast pursuit cruiser (~78 MPH)!
+      let desiredSteer = Math.max(-1, Math.min(1, err * 2.3));
+
+      if (pol.unstuckTimer > 0) {
+        targetSpd = -11.5;
+        desiredSteer = pol.idx % 2 === 0 ? 1 : -1;
+      } else if (pol.disengageTimer > 0) {
+        const awayErr = wrapAngle(aimYaw + Math.PI + (pol.idx % 2 === 0 ? 0.35 : -0.35) - pol.yaw);
+        desiredSteer = Math.max(-1, Math.min(1, awayErr * 2.2));
+        targetSpd = 27.0;
+      } else if (tgtSpd < 4.5 && dist < 24 && Math.abs(err) < 0.38) {
+        // Stationary suspect in range: brake smoothly to open fire or charge if close!
+        targetSpd = dist < 14 ? 32.0 : 4.0;
+      } else if (Math.abs(err) > 1.25) {
+        targetSpd = 14.0;
+      }
+
+      pol.steer += (desiredSteer - pol.steer) * Math.min(1, dt * 8.5);
+      let acc = 0;
+      if (targetSpd >= 0) {
+        acc = fwdSpd < targetSpd - 0.8 ? 27.0 : (fwdSpd > targetSpd + 1.5 ? -32.0 : (targetSpd - fwdSpd) * 4.0);
+      } else {
+        acc = fwdSpd > 1.0 ? -36.0 : (fwdSpd > targetSpd ? -18.5 : 0);
+      }
+      const newFwd = fwdSpd + (acc - 0.012 * fwdSpd * Math.abs(fwdSpd) - 0.45 * fwdSpd) * dt;
       const rx = Math.cos(pol.yaw), rz = -Math.sin(pol.yaw);
       const lat = (pol.vx * rx + pol.vz * rz) * Math.exp(-5.8 * dt);
 
-      pol.yaw += pol.steer * 2.1 * Math.min(Math.abs(newFwd) / 7.5, 1.0) * dt;
+      const steerDir = newFwd >= -0.35 ? 1 : -1;
+      pol.yaw += pol.steer * steerDir * 2.15 * Math.min(Math.abs(newFwd) / 6.5, 1.0) * dt;
       const nfx = Math.sin(pol.yaw), nfz = Math.cos(pol.yaw);
       const nrx = Math.cos(pol.yaw), nrz = -Math.sin(pol.yaw);
       pol.vx = nfx * newFwd + nrx * lat;
@@ -925,6 +967,7 @@ export class Route66EventsSystem {
           this.combat._applyDamageToEnemy(pol.target, 14, pol.x, pol.z, null, "police", false);
         }
         pol.vx -= nx * 10; pol.vz -= nz * 10;
+        pol.disengageTimer = 1.6;
       }
 
       pol.fireCd -= dt;

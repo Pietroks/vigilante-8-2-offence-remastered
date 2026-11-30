@@ -997,8 +997,9 @@ export function createVehicleLightingRig() {
     const beamInt = h * 98.0;
     spotL.intensity = beamInt;
     spotR.intensity = beamInt;
-    spotL.visible = h > 0.04;
-    spotR.visible = h > 0.04;
+    // Keep the shader's spotlight count stable across day/night transitions.
+    spotL.visible = true;
+    spotR.visible = true;
 
     headMat.opacity = h * 0.88;
     headL.visible = h > 0.05;

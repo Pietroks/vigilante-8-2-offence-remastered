@@ -22,9 +22,9 @@ from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(r"F:\engenharia_reversa\extracted")
-OUT_WEB_ASSETS = Path(r"F:\engenharia_reversa\web\public\assets\vehicles")
-OUT_TEXTURES = Path(r"F:\engenharia_reversa\assets_extracted\vehicles")
+ROOT = Path(__file__).resolve().parents[1] / 'extracted'
+OUT_WEB_ASSETS = Path(__file__).resolve().parents[1] / 'web' / 'public' / 'assets' / 'vehicles'
+OUT_TEXTURES = Path(__file__).resolve().parents[1] / 'assets_extracted' / 'vehicles'
 
 # Verified from SLUS_008.68 @ 0x8006B044
 FACE_SIZES = [12, 32, 20, 32, 12, 24, 12, 24, 16, 28, 12, 28, 24, 24, 0, 24]

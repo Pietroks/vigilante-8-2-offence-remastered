@@ -7,7 +7,7 @@ import re
 import struct
 from pathlib import Path
 
-ROOT = Path(r"F:\engenharia_reversa\extracted")
+ROOT = Path(__file__).resolve().parents[1] / 'extracted'
 
 
 def hexdump(data: bytes, base: int = 0, limit: int = 128) -> str:

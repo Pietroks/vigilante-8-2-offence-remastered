@@ -10,6 +10,40 @@ function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+const colliderCache = new WeakMap();
+const deckCache = new WeakMap();
+function pointCandidates(meta, field, x, z, pad) {
+  const source = meta[field];
+  if (!source?.length) return [];
+  let cache = colliderCache.get(source);
+  if (!cache || cache.length !== source.length) {
+    const cells = new Map();
+    source.forEach((shape, index) => {
+      for (let gx = Math.floor((shape.cx - shape.br) / 32); gx <= Math.floor((shape.cx + shape.br) / 32); gx++) {
+        for (let gz = Math.floor((shape.cz - shape.br) / 32); gz <= Math.floor((shape.cz + shape.br) / 32); gz++) {
+          const key = `${gx},${gz}`;
+          if (!cells.has(key)) cells.set(key, []);
+          cells.get(key).push(index);
+        }
+      }
+    });
+    cache = { cells, queries: new Map(), length: source.length };
+    colliderCache.set(source, cache);
+  }
+  const minX = Math.floor((x - pad) / 32), maxX = Math.floor((x + pad) / 32);
+  const minZ = Math.floor((z - pad) / 32), maxZ = Math.floor((z + pad) / 32);
+  const key = `${minX},${minZ},${maxX},${maxZ}`;
+  if (!cache.queries.has(key)) {
+    const found = new Set();
+    for (let gx = minX; gx <= maxX; gx++) for (let gz = minZ; gz <= maxZ; gz++) {
+      for (const index of cache.cells.get(`${gx},${gz}`) || []) found.add(index);
+    }
+    if (cache.queries.size >= 512) cache.queries.clear();
+    cache.queries.set(key, [...found].sort((a, b) => a - b).map((i) => source[i]));
+  }
+  return cache.queries.get(key);
+}
+
 /**
  * Sample the highest active drivable elevated platform deck (e.g. Route 66 CraterPlatform
  * Observation Decks at y=+3.62m) beneath (wx, wz) when the vehicle is at or above deck slab level.
@@ -18,7 +52,8 @@ function clamp(v, lo, hi) {
 export function sampleDrivableDeckHeight(wx, wz, refY, meta, disabledNodes) {
   if (!meta || !meta.col_boxes) return -Infinity;
   let bestY = -Infinity;
-  const boxes = meta.col_boxes;
+  let boxes = deckCache.get(meta.col_boxes);
+  if (!boxes) { boxes = meta.col_boxes.filter((b) => b.drivableDeck); deckCache.set(meta.col_boxes, boxes); }
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
     if (!b.drivableDeck) continue;
@@ -208,7 +243,7 @@ export function resolveCarAgainstArenaColliders(car, carR, carH, meta, disabledN
 export function pointHitsArenaColliders(x, y, z, meta, disabledNodes, pad = 0.22) {
   if (!meta) return { hit: false, propNode: null, breakable: false };
 
-  const boxes = meta.col_boxes || [];
+  const boxes = pointCandidates(meta, 'col_boxes', x, z, pad);
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i];
     if (b.propNode && disabledNodes && disabledNodes.has(b.propNode)) continue;
@@ -226,7 +261,7 @@ export function pointHitsArenaColliders(x, y, z, meta, disabledNodes, pad = 0.22
     }
   }
 
-  const convexes = meta.col_convex || [];
+  const convexes = pointCandidates(meta, 'col_convex', x, z, pad);
   for (let i = 0; i < convexes.length; i++) {
     const cv = convexes[i];
     if (cv.propNode && disabledNodes && disabledNodes.has(cv.propNode)) continue;

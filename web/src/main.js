@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import { FrameTiming } from "./frameTiming.js";
+import { PerformanceMonitor } from "./performanceMonitor.js";
+import { getQualitySettings, getRenderPixelRatio, AdaptiveResolution } from "./graphicsQuality.js";
+import { ArenaPropBatch } from "./arenaPropBatch.js";
+import { cloneAssetInstance } from "./assetInstances.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -7,6 +12,7 @@ import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { FXAAShader } from "three/examples/jsm/shaders/FXAAShader.js";
 import { ArenaCombatSystem, WEAPONS_DB, MAX_WEAPON_SLOTS, getNormalizedVehicleStats } from "./arenaCombat.js";
 import { ArenaAudioEngine } from "./arenaAudio.js";
 import { ArenaDecalSystem } from "./arenaDecals.js";
@@ -39,10 +45,12 @@ const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerH
 camera.position.set(5.4, 2.7, 6.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+renderer.info.autoReset = false;
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -110,6 +118,8 @@ const ps3GradePass = new ShaderPass(PS3ColorGradeShader);
 composer.addPass(ps3GradePass);
 const outputPass = new OutputPass();
 composer.addPass(outputPass);
+const fxaaPass = new ShaderPass(FXAAShader);
+composer.addPass(fxaaPass);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -520,7 +530,7 @@ const state = {
   timeOfDay: "golden", // "golden" | "sunset" | "night" | "cycle"
   todCyclePhase: 0.0,
   gtaoEnabled: false,
-  qualityPreset: "high", // "ultra" | "high" | "medium" | "low"
+  qualityPreset: "balanced",
   turntable: true,
   spinWheels: true,
   wireframe: false,
@@ -818,7 +828,7 @@ function applyMaterialSettings(root, isArenaWorld = false) {
   root.traverse((obj) => {
     if (!obj.isMesh) return;
 
-    if (!isPS1) {
+    if (!isPS1 && !isArenaWorld) {
       if (Array.isArray(obj.material)) {
         obj.material = obj.material.map(upgradeToPhysicalMaterial);
       } else {
@@ -905,12 +915,12 @@ function applyMaterialSettings(root, isArenaWorld = false) {
       for (const texKey of ["map", "normalMap", "roughnessMap", "metalnessMap"]) {
         const tex = mat[texKey];
         if (!tex) continue;
-        if (texKey === "map") {
-          tex.magFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter;
-          tex.minFilter = nearest ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
+        const magFilter = texKey === 'map' ? (nearest ? THREE.NearestFilter : THREE.LinearFilter) : tex.magFilter;
+        const minFilter = texKey === 'map' ? (nearest ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter) : tex.minFilter;
+        const anisotropy = nearest ? 1 : Math.min(maxAniso, getQualitySettings(state.qualityPreset).anisotropy);
+        if (tex.anisotropy !== anisotropy || tex.magFilter !== magFilter || tex.minFilter !== minFilter) {
+          tex.anisotropy = anisotropy; tex.magFilter = magFilter; tex.minFilter = minFilter; tex.needsUpdate = true;
         }
-        tex.anisotropy = nearest ? 1 : Math.min(maxAniso, 16);
-        tex.needsUpdate = true;
       }
       mat.needsUpdate = true;
     }
@@ -929,6 +939,7 @@ function applyMaterialSettings(root, isArenaWorld = false) {
 }
 
 function applyRenderMode(reloadModel = true) {
+  renderer.shadowMap.needsUpdate = true;
   const isPS1 = state.renderMode === "ps1";
   container.classList.toggle("ps1-pixelated", isPS1);
   if (isPS1) {
@@ -943,22 +954,19 @@ function applyRenderMode(reloadModel = true) {
     nextGenVfx.setVisible(false);
     livingWorld.setVisible(false);
   } else {
-    const qp = state.qualityPreset || "high";
-    const maxPr = qp === "low" ? 0.85 : qp === "medium" ? 1.0 : qp === "high" ? 1.25 : 1.75;
-    const pr = Math.min(window.devicePixelRatio, maxPr);
-    renderer.setPixelRatio(pr);
-    renderer.shadowMap.enabled = qp !== "low";
+    const qp = state.qualityPreset;
+    const quality = getQualitySettings(qp);
+    applyResolutionSettings();
+    renderer.shadowMap.enabled = quality.shadows;
     renderer.toneMappingExposure = state.sceneMode === "arena" ? 1.13 : 1.16;
     gtaoPass.enabled = state.gtaoEnabled;
-    bloomPass.enabled = qp !== "low";
-    composer.setPixelRatio(pr);
-    composer.setSize(window.innerWidth, window.innerHeight);
-    bloomPass.resolution.set(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5));
+    bloomPass.enabled = quality.bloom;
     contactShadow.visible = true;
     arenaContactShadow.visible = true;
     arenaDecals.setVisible(true);
     nextGenVfx.setVisible(true);
     livingWorld.setVisible(true);
+    nextGenVfx.setQuality(quality);
   }
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   applyEnvironment(currentEnv);
@@ -969,7 +977,7 @@ function applyRenderMode(reloadModel = true) {
   if (reloadModel && state.manifest) {
     loadVehicle(state.vehicleIdx, state.variant, state.sceneMode === "garage");
     if (state.sceneMode === "arena") {
-      loadArenaAssets();
+      loadArenaAssets().catch(showLoadError);
     }
   } else {
     applyMaterialSettings(state.currentRoot);
@@ -977,6 +985,16 @@ function applyRenderMode(reloadModel = true) {
       applyMaterialSettings(arenaWorldGroup, true);
     }
   }
+}
+
+function applyResolutionSettings() {
+  const pr = getRenderPixelRatio(state.qualityPreset, window.innerWidth, window.innerHeight, window.devicePixelRatio, adaptiveResolution.scale);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  composer.setPixelRatio(pr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.setSize(Math.floor(window.innerWidth * pr * 0.5), Math.floor(window.innerHeight * pr * 0.5));
+  fxaaPass.uniforms.resolution.value.set(1 / Math.max(1, Math.floor(window.innerWidth * pr)), 1 / Math.max(1, Math.floor(window.innerHeight * pr)));
 }
 
 function updateVehicleUI(veh, varBundle) {
@@ -1274,9 +1292,46 @@ function applyArenaEnvironment() {
 }
 
 let arenaLoadSeq = 0;
+let arenaPropBatch = null;
+
+let arenaLoading = false;
+let questChanging = false;
+
+function showLoadError(error) {
+  console.error(error);
+  loadingEl.textContent = `Não foi possível carregar o jogo: ${error.message}. Recarregue a página para tentar novamente.`;
+  loadingEl.classList.add("visible");
+}
+
+async function changeQuestMode(enabled) {
+  if (questChanging || arenaLoading) return;
+  questChanging = true;
+  try {
+    combatSystem.setGameMode("ffa");
+    await loadArenaAssets();
+    if (state.sceneMode === "arena") combatSystem.setGameMode(enabled ? "quest" : "ffa");
+    arenaState.chaseInit = false;
+    audioEngine.playUI("ui_toggle_mode");
+  } finally {
+    questChanging = false;
+  }
+}
 
 async function loadArenaAssets() {
-  const mySeq = ++arenaLoadSeq;
+  const sequence = ++arenaLoadSeq;
+  arenaLoading = true;
+  for (const id of ['btn-quest-toggle', 'btn-quest-restart']) document.getElementById(id).disabled = true;
+  try {
+    await loadArenaAssetsInternal(sequence);
+  } finally {
+    if (sequence === arenaLoadSeq) {
+      arenaLoading = false;
+      for (const id of ['btn-quest-toggle', 'btn-quest-restart']) document.getElementById(id).disabled = false;
+    }
+  }
+}
+
+async function loadArenaAssetsInternal(mySeq) {
   const q = state.renderMode === "ps1" ? "ps1" : "hd";
 
   loadingEl.textContent = "Carregando Arena Meteor Crater (Route 40)...";
@@ -1293,10 +1348,10 @@ async function loadArenaAssets() {
   const a = arenaState.meta.assets[q];
   const loadCachedGlb = async (relUrl) => {
     const url = `/${relUrl}`;
-    if (arenaAssetCache.has(url)) return arenaAssetCache.get(url).clone(true);
+    if (arenaAssetCache.has(url)) return cloneAssetInstance(arenaAssetCache.get(url));
     const gltf = await loader.loadAsync(url);
     arenaAssetCache.set(url, gltf.scene);
-    return gltf.scene.clone(true);
+    return cloneAssetInstance(gltf.scene);
   };
 
   const loadCachedTex = (relUrl) =>
@@ -1334,6 +1389,8 @@ async function loadArenaAssets() {
 
   if (mySeq !== arenaLoadSeq) return;
 
+  arenaPropBatch?.dispose();
+  arenaPropBatch = null;
   while (arenaWorldGroup.children.length) {
     arenaWorldGroup.remove(arenaWorldGroup.children[0]);
   }
@@ -1398,9 +1455,11 @@ async function loadArenaAssets() {
   // Build Pillar 4 High-Poly Living Landmarks (Opening Observatory Dome, Chain-Exploding Gas Pumps,
   // Reflective Diner/Station Interiors, 66 Drive-In Projector Beam & GPU-Instanced Desert Flora/Rocks)!
   livingWorld.buildForArena(arenaState.meta, propsScn, state.renderMode === "ps1");
+  arenaPropBatch = new ArenaPropBatch(propsScn, arenaWorldGroup);
   if (state.currentRoot) {
     combatSystem.attachPlayerVehicle(state.currentRoot, state.vehicleIdx, state.variant, state.renderMode);
   }
+  if (combatSystem.gameMode === "quest") combatSystem.setGameMode("quest");
   renderWeaponStripUI();
 
   loadingEl.classList.remove("visible");
@@ -1531,7 +1590,7 @@ async function setSceneMode(mode) {
     ? "Free-For-All Meteor Crater • Caixas Marrons (?) & Caixas Verdes (Especial) • 3 Túneis Portal"
     : "Arraste para orbitar • Scroll para zoom • Botão direito para mover";
   document.getElementById("hint-right").innerHTML = isArena
-    ? "<kbd>WASD</kbd> Dirigir • <kbd>F</kbd>/Clique Atirar • <kbd>V</kbd> Combo • <kbd>G</kbd> Especial • <kbd>TAB</kbd> Mira • <kbd>L</kbd> Clima • <kbd>K</kbd> Buzina • <kbd>M</kbd> Menu"
+    ? "<kbd>WASD</kbd> Dirigir • <kbd>F</kbd>/Clique Atirar • <kbd>V/B/Z</kbd> Combos • <kbd>G</kbd> Especial • <kbd>C</kbd> Retrovisor • <kbd>TAB</kbd> Mira • <kbd>L</kbd> Clima • <kbd>M</kbd> Menu"
     : "<kbd>←</kbd> <kbd>→</kbd> Veículo • <kbd>U</kbd> Stock/Hotrod • <kbd>R</kbd> Remaster/PS1 • <kbd>N</kbd> Som • <kbd>H</kbd> HUD";
 
   audioEngine.syncMusicForMode(mode);
@@ -1543,6 +1602,7 @@ async function setSceneMode(mode) {
     syncArenaCarTransform();
     applyRenderMode(false);
   } else {
+    if (combatSystem.gameMode === "quest") combatSystem.setGameMode("ffa");
     audioEngine.stopAllArenaLoops();
     combatSystem.attachPlayerVehicle(null, state.vehicleIdx, state.variant, state.renderMode);
     controls.enabled = true;
@@ -1747,7 +1807,9 @@ function triggerTotaledKillCam() {
 }
 
 function applyQualityPreset(preset, announce = false) {
-  state.qualityPreset = preset;
+  state.qualityPreset = getQualitySettings(preset) === getQualitySettings('balanced') ? 'balanced' : preset;
+  adaptiveResolution.reset();
+  performanceMonitor.reset();
   const chkGtao = document.getElementById("chk-gtao");
   if (chkGtao) {
     state.gtaoEnabled = preset === "ultra";
@@ -1760,6 +1822,7 @@ function applyQualityPreset(preset, announce = false) {
   if (state.sceneMode === "arena") applyArenaEnvironment();
   if (announce) {
     const names = {
+      balanced: "EQUILIBRADO (RESOLUÇÃO AUTOMÁTICA)",
       ultra: "ULTRA (GTAO + DUAL SHADOWS)",
       high: "ALTO (OTIMIZADO • SOMBRAS + BLOOM)",
       medium: "MÉDIO (1× DPR • LEVE)",
@@ -1771,7 +1834,7 @@ function applyQualityPreset(preset, announce = false) {
 
 const audioEngine = new ArenaAudioEngine();
 const arenaDecals = new ArenaDecalSystem(arenaGroup, sampleArenaHeight);
-const nextGenVfx = new NextGenVfxSystem(arenaGroup, sampleArenaHeight, ARIZONA_SUN_DIR);
+const nextGenVfx = new NextGenVfxSystem(arenaGroup, sampleArenaHeight, ARIZONA_SUN_DIR, arenaState.car);
 
 const combatSystem = new ArenaCombatSystem({
   arenaGroup,
@@ -1779,10 +1842,10 @@ const combatSystem = new ArenaCombatSystem({
   getArenaMeta: () => arenaState.meta,
   getManifest: () => state.manifest,
   loadGlbClone: async (url) => {
-    if (modelCache.has(url)) return modelCache.get(url).clone(true);
+    if (modelCache.has(url)) return cloneAssetInstance(modelCache.get(url));
     const gltf = await loader.loadAsync(url);
     modelCache.set(url, gltf.scene);
-    return gltf.scene.clone(true);
+    return cloneAssetInstance(gltf.scene);
   },
   prepareVehicleRoot: setupVehicleRig,
   applyMaterials: applyMaterialSettings,
@@ -1889,13 +1952,15 @@ function renderWeaponStripUI() {
   if (comboEl) {
     const slot = (p.activeSlot >= 0 && p.activeSlot < MAX_WEAPON_SLOTS) ? p.slots[p.activeSlot] : null;
     if (slot && activeWep.combos?.length) {
-      const avail = activeWep.combos.filter((c) => slot.ammo >= c.cost);
-      if (avail.length > 0) {
-        comboEl.textContent = "⚡ " + avail.map((c) => `[${c.key}] ${c.short}(${c.cost})`).join(" • ");
-        comboEl.classList.remove("hidden");
-      } else {
-        comboEl.classList.add("hidden");
-      }
+      comboEl.innerHTML =
+        "⚡ " +
+        activeWep.combos
+          .map((c) => {
+            const ok = slot.ammo >= c.cost;
+            return `<span class="combo-item${ok ? "" : " dim"}">[${c.key}] ${c.name} (${c.cost})</span>`;
+          })
+          .join(" • ");
+      comboEl.classList.remove("hidden");
     } else {
       comboEl.classList.add("hidden");
     }
@@ -1904,7 +1969,17 @@ function renderWeaponStripUI() {
 }
 
 const _projVec = new THREE.Vector3();
+let hudAccum = 0;
+function setHudText(id, value) {
+  const element = document.getElementById(id);
+  const text = String(value);
+  if (element && element.textContent !== text) element.textContent = text;
+}
 function updateBattleHUD(dt) {
+  hudAccum += dt;
+  if (hudAccum < 1 / 30 && !combatSystem.player.hudDirty) return;
+  dt = hudAccum;
+  hudAccum = 0;
   if (popupTimer > 0) {
     popupTimer -= dt;
     if (popupTimer <= 0) document.getElementById("action-popup")?.classList.remove("visible");
@@ -1928,8 +2003,16 @@ function updateBattleHUD(dt) {
     armorVal.style.color = hpRatio > 0.55 ? "#51ff9a" : hpRatio > 0.25 ? "#ffd32a" : "#ff4757";
   }
 
-  document.getElementById("hud-kills").textContent = String(p.kills);
-  document.getElementById("hud-score").textContent = p.score.toLocaleString("pt-BR");
+  setHudText("hud-kills", String(p.kills));
+  const aliveEl = document.getElementById("hud-alive");
+  if (aliveEl) {
+    const totalRivals = combatSystem.enemies.length;
+    let aliveRivals = 0;
+    for (const en of combatSystem.enemies) if (en.alive) aliveRivals++;
+    aliveEl.textContent = `${aliveRivals}/${totalRivals}`;
+    aliveEl.style.color = aliveRivals === 0 ? "#51ff9a" : aliveRivals <= 1 ? "#ffd32a" : "#ff8c6b";
+  }
+  setHudText("hud-score", p.score.toLocaleString("pt-BR"));
   const salvEl = document.getElementById("hud-salvage");
   if (salvEl) salvEl.textContent = String(p.salvage);
 
@@ -1937,22 +2020,22 @@ function updateBattleHUD(dt) {
   const bSh = document.getElementById("badge-shield");
   if (bSh) {
     bSh.classList.toggle("hidden", p.shield <= 0.5);
-    if (p.shield > 0.5) document.getElementById("badge-shield-val").textContent = String(Math.ceil(p.shield));
+    if (p.shield > 0.5) setHudText("badge-shield-val", String(Math.ceil(p.shield)));
   }
   const bDb = document.getElementById("badge-double");
   if (bDb) {
     bDb.classList.toggle("hidden", p.doubleTimer <= 0.1);
-    if (p.doubleTimer > 0.1) document.getElementById("badge-double-val").textContent = `2× ${Math.ceil(p.doubleTimer)}s`;
+    if (p.doubleTimer > 0.1) setHudText("badge-double-val", `2× ${Math.ceil(p.doubleTimer)}s`);
   }
   const bJm = document.getElementById("badge-jammer");
   if (bJm) {
     bJm.classList.toggle("hidden", p.jammerTimer <= 0.1);
-    if (p.jammerTimer > 0.1) document.getElementById("badge-jammer-val").textContent = `JAM ${Math.ceil(p.jammerTimer)}s`;
+    if (p.jammerTimer > 0.1) setHudText("badge-jammer-val", `JAM ${Math.ceil(p.jammerTimer)}s`);
   }
   const bHv = document.getElementById("badge-hover");
   if (bHv) {
     bHv.classList.toggle("hidden", p.hoverTimer <= 0.1);
-    if (p.hoverTimer > 0.1) document.getElementById("badge-hover-val").textContent = `HOVER ${Math.ceil(p.hoverTimer)}s`;
+    if (p.hoverTimer > 0.1) setHudText("badge-hover-val", `HOVER ${Math.ceil(p.hoverTimer)}s`);
   }
 
   // Update Route 66 Quest Mode Objective Card when active!
@@ -1964,31 +2047,38 @@ function updateBattleHUD(dt) {
       const mm = String(Math.floor(q.elapsed / 60)).padStart(2, "0");
       const ss = String(Math.floor(q.elapsed % 60)).padStart(2, "0");
       const tEl = document.getElementById("quest-timer");
-      if (tEl) tEl.textContent = q.completed ? `✔ ${mm}:${ss}` : `${mm}:${ss}`;
-      const gEl = document.getElementById("quest-obj-gas");
-      if (gEl) {
-        gEl.innerHTML = `⛽ Galões (Q_GasCan): <b>${q.gasCollected} / ${q.gasTotal}</b>`;
-        gEl.classList.toggle("done", q.gasCollected >= q.gasTotal);
-      }
-      const bEl = document.getElementById("quest-obj-bombs");
-      if (bEl) {
-        bEl.innerHTML = `💣 Bombas (Q_Bomb): <b>${q.bombsCollected} / ${q.bombsTotal}</b>`;
-        bEl.classList.toggle("done", q.bombsCollected >= q.bombsTotal);
-      }
-      const oEl = document.getElementById("quest-obj-obs");
-      if (oEl) {
-        oEl.innerHTML = `🔭 Observatório: <b>${q.observatoryAlive ? "PROTEGIDO" : "DANIFICADO"}</b>`;
-        oEl.classList.toggle("done", q.observatoryAlive);
-        oEl.classList.toggle("warn", !q.observatoryAlive);
-      }
+      if (tEl) tEl.textContent = `${q.completed ? "✔ " : q.failed ? "✖ " : ""}${mm}:${ss}`;
+      setHudText("quest-faction", `★ QUEST: ${q.faction}`);
+      setHudText("quest-briefing", q.briefing);
+      setHudText("quest-original-objectives", q.objectives);
+      const itemNames = { briefcase: "💼 Maletas", bomb: "💣 Bombas", gas: "⛽ Galões" };
+      const itemsEl = document.getElementById("quest-obj-items");
+      itemsEl.textContent = `${itemNames[q.kind]}: ${q.collected} / ${q.required}`;
+      itemsEl.classList.toggle("done", q.collected >= q.required);
+      const factionEl = document.getElementById("quest-obj-faction");
+      factionEl.textContent = q.kind === "briefcase"
+        ? `🔭 Observatório: ${q.observatoryAlive ? "PROTEGIDO" : "DESTRUÍDO"}`
+        : q.kind === "bomb" ? `⛽ Postos destruídos: ${q.stationsDestroyed} / ${q.stationsTotal}`
+        : `🚓 Polícia: ${q.policeEvaded ? "SEM PERSEGUIÇÃO" : "DESPISTE AS VIATURAS"}`;
+      factionEl.classList.toggle("done", q.kind === "briefcase" ? q.observatoryAlive
+        : q.kind === "bomb" ? q.stationsDestroyed >= q.stationsTotal : q.policeEvaded);
+      factionEl.classList.toggle("warn", q.failed);
+      const resultEl = document.getElementById("quest-result");
+      resultEl.textContent = q.completed ? `VITÓRIA! ${p.score} PTS • ${mm}:${ss}`
+        : q.failed ? `DERROTA: ${q.failureReason}` : "";
+      resultEl.dataset.result = q.completed ? "completed" : q.failed ? "failed" : "active";
       const eEl = document.getElementById("quest-obj-enemies");
       if (eEl) {
-        eEl.innerHTML = `💀 Eliminar Rivais: <b>${q.enemiesDefeated} / ${q.enemiesTotal}</b>`;
+        const value = `💀 Eliminar Rivais: <b>${q.enemiesDefeated} / ${q.enemiesTotal}</b>`;
+        if (eEl.innerHTML !== value) eEl.innerHTML = value;
         eEl.classList.toggle("done", q.enemiesDefeated >= q.enemiesTotal);
       }
     }
   }
 
+  const questButton = document.getElementById("btn-quest-toggle");
+  questButton.classList.toggle("active", combatSystem.quest.active);
+  questButton.textContent = combatSystem.quest.active ? "★ QUEST ON" : "★ QUEST";
   if (p.hudDirty) renderWeaponStripUI();
 
   // Draw rotating PS1 Radar at 20 Hz (cuts 2D Canvas CPU cost by 66% with identical smoothness!)
@@ -2020,7 +2110,7 @@ function updateBattleHUD(dt) {
           combatSystem.lockState === "locked"  ? `LOCKED • ${distM}m` :
           `TRACKING • ${distM}m`;
       }
-      document.getElementById("lock-label").textContent = le.name.toUpperCase();
+      setHudText("lock-label", le.name.toUpperCase());
       document.getElementById("lock-hp-fill").style.width = `${Math.max(0, (le.hp / le.maxHp) * 100)}%`;
     } else {
       retEl.classList.remove("visible");
@@ -2057,11 +2147,15 @@ function pollGamepad() {
     fire: Boolean(gp.buttons[0]?.pressed),
     handbrake: Boolean(gp.buttons[1]?.pressed),
     boost: Boolean(gp.buttons[2]?.pressed),
+    lookBack: Boolean(gp.buttons[11]?.pressed || gp.buttons[8]?.pressed),
   };
 }
 
 function updateArenaDriving(dt, elapsed) {
-  if (!arenaState.meta) return;
+  if (!arenaState.meta || arenaLoading) return;
+  if (combatSystem.quest.active && (combatSystem.quest.completed || combatSystem.quest.failed)) {
+    return;
+  }
   const c = arenaState.car;
   const k = arenaState.keys;
   const gp = pollGamepad();
@@ -2362,7 +2456,6 @@ function updateArenaDriving(dt, elapsed) {
     state.renderMode === "ps1",
     arenaState.meta
   );
-  updateBattleHUD(dt);
 
   // Authentic PS1 4-Gear Engine RPM, Tire Skid, Nitro, Burnout, Shield, Fire & Spatial Stage Loops!
   if (boost && throttle > 0.1 && !arenaState.prevBoost) {
@@ -2383,9 +2476,14 @@ function updateArenaDriving(dt, elapsed) {
     shieldActive: combatSystem.player.shield > 0.5,
     repairing: combatSystem.player.repairing,
   });
-  audioEngine.updateArenaSpatialLoops(combatSystem);
+  if (combatSystem.quest.active && (combatSystem.quest.completed || combatSystem.quest.failed)) audioEngine.stopAllArenaLoops();
+  else audioEngine.updateArenaSpatialLoops(combatSystem);
 
-  // Smooth spring-damped Chase Camera with racing-style dynamic FOV punch + speed rumble + blast shake!
+  // Smooth spring-damped Chase Camera with racing-style dynamic FOV punch + Look-Back Rearview ([C]) + blast shake!
+  const lookBack = Boolean(k["keyc"] || gp?.lookBack);
+  const rvBadge = document.getElementById("rearview-badge");
+  if (rvBadge) rvBadge.classList.toggle("hidden", !lookBack || arenaState.cameraMode !== "chase");
+
   if (arenaState.cameraMode === "chase") {
     const desiredFov = 44 + Math.min(18, absSpd * 0.28) + (boost && absSpd > 8 ? 5 : 0);
     if (Math.abs(camera.fov - desiredFov) > 0.05) {
@@ -2394,16 +2492,20 @@ function updateArenaDriving(dt, elapsed) {
     }
     const camDist = 11.2 + Math.min(4.2, absSpd * 0.075);
     const camHeight = 4.45;
-    const tx = c.x - nfx * camDist;
-    const tz = c.z - nfz * camDist;
+    const dirSign = lookBack ? -1 : 1;
+    const tx = c.x - nfx * camDist * dirSign;
+    const tz = c.z - nfz * camDist * dirSign;
     const minCamY = sampleArenaHeight(tx, tz) + 1.8;
     const ty = Math.max(c.y + camHeight, minCamY);
 
-    const lx = c.x + nfx * 7.5;
+    const lx = c.x + nfx * 7.5 * dirSign;
     const ly = c.y + 1.85;
-    const lz = c.z + nfz * 7.5;
+    const lz = c.z + nfz * 7.5 * dirSign;
 
-    if (!arenaState.chaseInit) {
+    const toggledLookBack = lookBack !== Boolean(arenaState.prevLookBack);
+    arenaState.prevLookBack = lookBack;
+
+    if (!arenaState.chaseInit || toggledLookBack) {
       arenaState.chasePos.set(tx, ty, tz);
       arenaState.chaseLook.set(lx, ly, lz);
       arenaState.chaseInit = true;
@@ -2433,8 +2535,10 @@ let loadSeq = 0;
 async function loadVehicle(index, variant = state.variant, reframeCamera = true) {
   if (!state.manifest) return;
   const mySeq = ++loadSeq;
+  const previousVehicle = state.vehicleIdx;
   const total = state.manifest.vehicles.length;
   state.vehicleIdx = ((index % total) + total) % total;
+  if (previousVehicle !== state.vehicleIdx && combatSystem.quest.active) combatSystem.setGameMode("ffa");
   const veh = state.manifest.vehicles[state.vehicleIdx];
 
   if (!veh.variants[variant]) {
@@ -2452,11 +2556,11 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
 
   let gltfScene;
   if (modelCache.has(url)) {
-    gltfScene = modelCache.get(url).clone(true);
+    gltfScene = cloneAssetInstance(modelCache.get(url));
   } else {
     const gltf = await loader.loadAsync(url);
     modelCache.set(url, gltf.scene);
-    gltfScene = gltf.scene.clone(true);
+    gltfScene = cloneAssetInstance(gltf.scene);
   }
 
   if (mySeq !== loadSeq) return; // superseded by newer selection
@@ -2592,6 +2696,10 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
 // Initialize UI & Event Listeners
 // ---------------------------------------------------------------------------
 function wireUI() {
+  audioEngine.onTrackChanged = (track) => {
+    const select = document.getElementById('sel-ost-track');
+    if (select) select.value = track.id;
+  };
   document.getElementById("btn-view-garage").addEventListener("click", () => setSceneMode("garage"));
   document.getElementById("btn-view-arena").addEventListener("click", () => setSceneMode("arena"));
   document.getElementById("btn-arena-menu")?.addEventListener("click", () => {
@@ -2599,14 +2707,13 @@ function wireUI() {
     document.getElementById("btn-arena-menu")?.classList.toggle("active", open);
   });
   document.getElementById("btn-quest-toggle")?.addEventListener("click", () => {
-    const nextMode = combatSystem.gameMode === "quest" ? "ffa" : "quest";
-    combatSystem.setGameMode(nextMode);
-    const btn = document.getElementById("btn-quest-toggle");
-    if (btn) {
-      btn.classList.toggle("active", nextMode === "quest");
-      btn.textContent = nextMode === "quest" ? "★ QUEST ON" : "★ QUEST";
-    }
-    audioEngine.playUI("ui_toggle_mode");
+    changeQuestMode(combatSystem.gameMode !== "quest").catch(showLoadError);
+  });
+  document.getElementById("btn-quest-restart").addEventListener("click", () => {
+    changeQuestMode(true).catch(showLoadError);
+  });
+  document.getElementById("btn-quest-garage").addEventListener("click", () => {
+    setSceneMode("garage").catch(showLoadError);
   });
 
   document.getElementById("btn-mode-remaster").addEventListener("click", () => {
@@ -2857,6 +2964,7 @@ async function boot() {
 
   // Support direct link to Vehicle & Arena mode (?veh=12&mode=arena&tp=portal|observatory|billboard|...)
   const params = new URLSearchParams(window.location.search);
+  if (params.has('quality')) applyQualityPreset(params.get('quality'));
   const startVeh = params.has("veh") ? Number(params.get("veh")) || 0 : 0;
   const startVar = params.get("var") === "stock" ? "stock" : "upgraded";
   await loadVehicle(startVeh, startVar);
@@ -2884,6 +2992,7 @@ async function boot() {
         opt.textContent = tr.title;
         sel.appendChild(opt);
       }
+      if (audioEngine.currentTrackId) sel.value = audioEngine.currentTrackId;
     })
     .catch(() => {});
 
@@ -2906,6 +3015,16 @@ async function boot() {
     loadVehicle,
     setSceneMode,
     applyQualityPreset,
+    getPerformanceSnapshot: () => ({
+      fps: frameTiming.fps,
+      drawCalls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      programs: renderer.info.programs.length,
+      mode: state.renderMode,
+      quality: state.qualityPreset,
+    }),
   };
 }
 
@@ -2915,34 +3034,13 @@ async function boot() {
 const clock = new THREE.Clock();
 let treadPhase = 0;
 let fxPhase = 0;
-let _fpsFrames = 0;
-let _fpsAccum = 0;
+const frameTiming = new FrameTiming();
+let shadowSeconds = 0;
+const adaptiveResolution = new AdaptiveResolution();
+const performanceMonitor = new PerformanceMonitor();
+let metricsSeconds = 0;
 
-function animate() {
-  requestAnimationFrame(animate);
-  const rawDt = Math.min(clock.getDelta(), 0.05);
-  _fpsFrames++;
-  _fpsAccum += rawDt;
-  if (_fpsAccum >= 0.45) {
-    const fps = Math.round(_fpsFrames / _fpsAccum);
-    const fpsEl = document.getElementById("hud-fps");
-    if (fpsEl) {
-      fpsEl.textContent = String(fps);
-      fpsEl.style.color = fps >= 50 ? "#51ff9a" : fps >= 30 ? "#ffd166" : "#ff4757";
-    }
-    _fpsFrames = 0;
-    _fpsAccum = 0;
-  }
-  let dt = rawDt;
-  if (arenaState.killCamTimer > 0) {
-    arenaState.killCamTimer = Math.max(0, arenaState.killCamTimer - rawDt);
-    dt = rawDt * 0.28; // Cinematic TOTALED slow-motion pulse!
-    if (arenaState.killCamTimer <= 0) {
-      document.getElementById("killcam-vignette")?.classList.remove("active");
-    }
-  }
-  const elapsed = clock.elapsedTime;
-
+function simulateFrame(dt, elapsed) {
   if (state.sceneMode === "garage") {
     if (state.turntable) {
       turntableGroup.rotation.y += dt * 0.28;
@@ -3009,16 +3107,68 @@ function animate() {
     }
   }
 
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const cpuStart = performance.now();
+  const realDelta = clock.getDelta();
+  if (document.hidden) { frameTiming.reset(); return; }
+  const scale = arenaState.killCamTimer > 0 ? 0.28 : 1;
+  if (arenaState.killCamTimer > 0) {
+    arenaState.killCamTimer = Math.max(0, arenaState.killCamTimer - realDelta);
+    if (arenaState.killCamTimer === 0) document.getElementById("killcam-vignette")?.classList.remove("active");
+  }
+  frameTiming.advance(realDelta, scale, simulateFrame);
+  if (state.sceneMode === 'arena' && !arenaLoading) {
+    const visualDelta = Math.min(realDelta, 0.25) * scale;
+    updateBattleHUD(visualDelta);
+    arenaDecals.update(visualDelta);
+    nextGenVfx.update(visualDelta, frameTiming.elapsed);
+    arenaPropBatch?.update();
+    if (state.renderMode === 'remaster' && state.qualityPreset === 'balanced' &&
+        !arenaState.killCamTimer && adaptiveResolution.sample(realDelta)) applyResolutionSettings();
+  }
+  if (frameTiming.fps !== null) {
+    const fpsEl = document.getElementById("hud-fps");
+    fpsEl.textContent = String(frameTiming.fps);
+    fpsEl.style.color = frameTiming.fps >= 50 ? "#51ff9a" : frameTiming.fps >= 30 ? "#ffd166" : "#ff4757";
+  }
   if (controls.enabled) {
     controls.update();
   }
   audioEngine.updateListener(camera);
+  shadowSeconds += realDelta;
+  const shadowHz = state.sceneMode === 'garage' ? 30
+    : state.qualityPreset === 'balanced' || state.qualityPreset === 'medium' ? 20 : 60;
+  if (shadowSeconds >= 1 / shadowHz) {
+    renderer.shadowMap.needsUpdate = true;
+    shadowSeconds %= 1 / shadowHz;
+  }
+  renderer.info.reset();
   if (state.renderMode === "remaster") {
     composer.render();
   } else {
     renderer.render(scene, camera);
   }
+  if (state.sceneMode === 'arena' && !arenaLoading) {
+    performanceMonitor.record(realDelta, performance.now() - cpuStart, renderer.info.render.calls, renderer.info.render.triangles);
+    metricsSeconds += realDelta;
+    if (metricsSeconds >= 0.5) {
+      metricsSeconds = 0;
+      document.getElementById('performance-stats').textContent = JSON.stringify({
+        ...performanceMonitor.summary(), preset: state.qualityPreset,
+        resolution: `${renderer.domElement.width}×${renderer.domElement.height}`,
+        textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries,
+      });
+    }
+  }
 }
 
-boot();
+document.addEventListener("visibilitychange", () => {
+  clock.getDelta();
+  frameTiming.reset();
+  performanceMonitor.reset();
+});
+boot().catch(showLoadError);
 animate();

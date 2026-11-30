@@ -36,12 +36,13 @@ from PIL import Image, ImageFilter
 # Reuse verified TIM/LZSS, XOBF parser, PN-Triangle subdivision, PBR generator & GlbBuilder
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import remaster_vehicles as rv
+from extract_quests import extract_route66_quests
 
 ROOT = rv.ROOT
-OUT_WEB_ARENAS = Path(r"F:\engenharia_reversa\web\public\assets\arenas")
-OUT_RAW_ARENAS = Path(r"F:\engenharia_reversa\assets_extracted\arenas")
-OUT_HD_ARENAS = Path(r"F:\engenharia_reversa\assets_remastered\arenas")
-AI_ARENA_DIR = Path(r"F:\engenharia_reversa\assets_remastered\ai_overrides\arenas")
+OUT_WEB_ARENAS = Path(__file__).resolve().parents[1] / 'web' / 'public' / 'assets' / 'arenas'
+OUT_RAW_ARENAS = Path(__file__).resolve().parents[1] / 'assets_extracted' / 'arenas'
+OUT_HD_ARENAS = Path(__file__).resolve().parents[1] / 'assets_remastered' / 'arenas'
+AI_ARENA_DIR = Path(__file__).resolve().parents[1] / 'assets_remastered' / 'ai_overrides' / 'arenas'
 
 CELL_SIZE = 4.0      # 65536 PS1 units * WORLD_SCALE (1/16384) = 4.0 meters per terrain cell
 HEIGHT_SCALE = 0.125 # (h / 32.0) * 4.0m = h * 0.125m
@@ -2534,6 +2535,7 @@ def main() -> None:
             "bombs": quest_bombs,
             "meteors": quest_meteors,
         },
+        **({"quest_definitions": extract_route66_quests()} if slug == "route66" else {}),
         "ai_road_graph": {
             "nodes": ai_road_nodes,
             "adj": ai_road_adj,

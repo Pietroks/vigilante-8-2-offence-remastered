@@ -64,6 +64,8 @@
           <strong id="hud-kills">0</strong>
         </div>
         <div class="tstat-sep"></div>
+        <div class="tstat" title="Rivais vivos na arena"><span>VIVOS</span><strong id="hud-alive">4/4</strong></div>
+        <div class="tstat-sep"></div>
         <div class="tstat"><span>SCORE</span><strong id="hud-score">0</strong></div>
         <div class="tstat-sep"></div>
         <div class="tstat salvage-stat"><span>SALVAGE</span><strong id="hud-salvage">0</strong></div>
@@ -75,18 +77,22 @@
         </button>
       </div>
       <div id="kill-feed" class="kill-feed"></div>
+      <div id="rearview-badge" class="rearview-badge hidden">◀ RETROVISOR [C] ▶</div>
     </div>
 
     <!-- Authentic PS1 Route 66 Quest Mode Objective Card (visible only in Quest Mode!) -->
     <div id="quest-card" class="quest-card arena-only hidden">
       <div class="quest-card-hdr">
-        <span>★ QUEST: METEOR CRATER</span>
+        <span id="quest-faction">★ QUEST: METEOR CRATER</span>
         <strong id="quest-timer">00:00</strong>
       </div>
-      <div id="quest-obj-gas" class="quest-obj">⛽ Galões (Q_GasCan): <b>0 / 4</b></div>
-      <div id="quest-obj-bombs" class="quest-obj">💣 Bombas (Q_Bomb): <b>0 / 6</b></div>
-      <div id="quest-obj-obs" class="quest-obj">🔭 Observatório: <b>PROTEGIDO</b></div>
+      <details class="quest-briefing"><summary>Briefing do piloto</summary><p id="quest-briefing"></p><p id="quest-original-objectives"></p></details>
+      <div id="quest-obj-items" class="quest-obj"></div>
+      <div id="quest-obj-faction" class="quest-obj"></div>
       <div id="quest-obj-enemies" class="quest-obj">💀 Eliminar Rivais: <b>0 / 5</b></div>
+      <div id="quest-result" role="status" aria-live="polite"></div>
+      <button id="btn-quest-restart" class="chip">Reiniciar missão</button>
+      <button id="btn-quest-garage" class="chip">Garagem</button>
     </div>
 
     <!-- Left Sidebar: Vehicle Roster (auto-collapses in Arena; toggle with M) -->
@@ -207,12 +213,14 @@
 
         <div class="section-title" style="margin-top: 12px">QUALIDADE GRÁFICA</div>
         <div class="preset-row" id="quality-preset-row">
+          <button class="chip active" data-qpreset="balanced">Equilibrado</button>
           <button class="chip" data-qpreset="ultra">Ultra</button>
-          <button class="chip active" data-qpreset="high">Alto</button>
+          <button class="chip" data-qpreset="high">Alto</button>
           <button class="chip" data-qpreset="medium">Médio</button>
           <button class="chip" data-qpreset="low">Leve</button>
         </div>
 
+        <details class="performance-details"><summary>Diagnóstico de desempenho</summary><output id="performance-stats">Aguardando amostras…</output></details>
         <div class="section-title" style="margin-top: 12px">TRILHA SONORA PS1 (16 FAIXAS CD-DA)</div>
         <select id="sel-ost-track" class="ost-select" title="Selecionar faixa oficial da trilha CD-DA PS1"></select>
       </div>

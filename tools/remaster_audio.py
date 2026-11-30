@@ -35,7 +35,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(r"F:\engenharia_reversa")
+ROOT = Path(__file__).resolve().parents[1]
 EXTRACTED = ROOT / "extracted"
 DISC_DIR = ROOT / "Vigilante 8 - 2nd Offense (USA)"
 OUT_AUDIO = ROOT / "web" / "public" / "assets" / "audio"

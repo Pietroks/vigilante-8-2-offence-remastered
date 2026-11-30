@@ -1,8 +1,34 @@
 # Auditoria Técnica & Roadmap — Vigilante 8: 2nd Offense Remake
 
-> **Commit base auditado:** `9b1a12b` (`main`) — **Fase A aplicada e verificada**  
-> **Fontes originais PS1 comparadas:** `extracted/SLUS_008.68` (USA), `extracted/SHELL/VEHICLES.EXP`, `extracted/LEVELS/ROUTE66.EXP`, `extracted/LEVELS/ROUTE66.DLL`, `extracted/SHARED/*.DLL`  
-> **Status do Build & Runtime:** `npm run build` limpo (`0` erros), `0` erros de console/WebGL/HTTP na verificação ao vivo em `http://127.0.0.1:5173/`, `0` nós/assets ausentes.
+> **Meta do projeto:** **Arena Única — Meteor Crater (Route 66, Arizona)** com todas as mecânicas, itens, eventos, modos de jogo, carros, vozes e identidade do PS1 original. Outras arenas não serão implementadas; a paridade integral permanece uma meta a validar.
+> **Fontes originais PS1 comparadas:** `extracted/SLUS_008.68` (USA), `extracted/QUEST.BIN`, `extracted/SHELL/VEHICLES.EXP`, `extracted/SHELL/POSES.TBL`, `extracted/LEVELS/ROUTE66.EXP`, `extracted/LEVELS/ROUTE66.DLL`, `extracted/SHARED/*.DLL`, `SHARED/*.XA`
+> **Validação histórica:** os resultados de build/runtime nas fases abaixo descrevem verificações anteriores. Não constituem prova de paridade integral com o PS1; consulte a revisão atual abaixo.
+
+## Revisão corretiva — 30/11/2026
+
+- Quest extraída para `arenaQuest.js`: objetivos por facção e IDs de objetos lidos de `QUEST.BIN`; 15 briefings oficiais e três pilotos bônus sem briefing.
+- Vigilantes: duas maletas (IDs 10002/10003), proteção do Observatório e eliminação dos rivais. Coyotes: três bombas (IDs 10004/10005/10006), destruição dos dois postos e eliminação dos rivais. Drifters: dois galões (IDs 10000/10001), eliminação dos rivais e ausência de perseguição policial ativa ao concluir.
+- Derrota por destruição do jogador; para Vigilantes, também por perda do Observatório. Vitória/derrota encerram a simulação da missão, sem respawn do jogador. Reinício reconstrói cenário e rivais; FFA mantém respawn.
+- `frameTiming.js`: passo fixo de 1/60 s, FPS medido pelo tempo real, recuperação limitada a 250 ms em travamentos longos e pausa em abas ocultas.
+- Materiais isolados por instância impedem dano/reparo de alterar templates em cache. Bloom redimensiona os render targets reais.
+- Scripts resolvem caminhos a partir de `__file__`; dependências Python declaradas em `tools/requirements.txt`.
+- 77 GLBs HD comprimidos sem perda: **107,13 → 84,52 MiB**. Conferência de 74 GLBs rastreados contra o Git confirmou 2.583 imagens com pixels idênticos e geometria, hierarquia e materiais preservados. Compressão reduz download/disco, não a memória de texturas descomprimidas na GPU.
+- JavaScript da aplicação separado das bibliotecas Three.js. O núcleo Three.js ainda possui chunk de aproximadamente 550 kB minificado, acima do aviso padrão de 500 kB do Vite.
+- Música da arena: playlist embaralhada, avanço automático ao terminar a faixa, sem repetição até completar o ciclo e seletor sincronizado. A garagem mantém tema próprio em loop.
+- Verificações atuais: 33 testes Node de regressão, cinco testes Python de pipeline e inspeção de garagem/arena no navegador. Medidas de FPS dependem da máquina, preset e carga de combate.
+
+### Equilíbrio gráfico para navegador — 30/11/2026
+
+- Padrão **Equilibrado**: resolução interna adaptativa entre 82% e 100% do limite do preset, teto de 2,07 milhões de pixels; HUD na resolução da tela. FXAA suaviza serrilhados. Recuperação gradual e margem entre redução/aumento evitam oscilação constante.
+- Sombras próximas mantidas a 20 Hz no Equilibrado/Médio; Bloom preservado, GTAO e segunda cascata reservados ao Ultra. Veículos mantêm materiais físicos; cenário nativo usa PBR Standard.
+- Props opacos repetidos são renderizados com instancing; transparências permanecem individuais. Visibilidade, movimentação, destruição e respawn continuam vinculados aos nós originais.
+- Luzes de explosão têm orçamento por preset e quantidade estável. Faróis mantêm registro estável de dia/noite, evitando novas variantes de shaders a cada transição. Emissões cosméticas distantes são limitadas e densidade depende do preset.
+- Partículas cosméticas/decalques atualizam uma vez por quadro; HUD até 30 Hz e radar 20 Hz. Física/regras continuam a 60 Hz. Consultas de projéteis usam índice espacial; decks elevados são filtrados em cache.
+- Equivalência das colisões otimizada/original conferida em **9.840 consultas** de altura, posição, padding e objetos desabilitados. Testes também cobrem destruição/respawn dos props instanciados e limites da resolução adaptativa.
+- Perfil no navegador: amostra inicial Alto em 1280×720 apresentou 27 FPS e cerca de 626 chamadas/quadro; uma amostra de produção Equilibrado apresentou 32 FPS, cerca de 488 chamadas e render interno 1049×590. São amostras indicativas de combate variável, não benchmark determinístico nem garantia universal de desempenho. Um limite inicial de escala mais baixo foi rejeitado por suavizar demais a imagem.
+- Painel **Menu / Mapa → Diagnóstico de desempenho** expõe médias, p95, chamadas e resolução interna. `cpuMs` mede tempo decorrido do trabalho/submissão no frame, não tempo puro de GPU. Para comparar, fixe viewport, piloto e preset e aguarde a compilação inicial dos shaders.
+
+Os itens históricos de Quest genérica na Fase B foram substituídos pelas regras acima. Permanecem no roadmap os outros modos de partida, persistência de progresso e retratos/vozes; esta revisão não os declara concluídos.
 
 ---
 
@@ -18,6 +44,8 @@
 - [x] **Fase B (B1–B5 + B6 OST Completo 16 Faixas CD-DA)** — *concluída e verificada em navegador (`0` erros) + `npm run build`!*
 - [x] **Fase C — Pilares Next-Gen Restantes (Pilares 1, 2 e 6)** — *suspensão independente nas 4/6 rodas, dano progressivo + peças voando, kill-cam slow-mo, hit-markers/dano flutuante, presets gráficos e seletor das 16 faixas CD-DA concluídos e verificados!*
 - [x] **Otimização de Performance GPU/CPU (Pacote 1)** — *redução de ~40 para ≤6 luzes dinâmicas, sombra única `1024²` otimizada, GTAO opcional (off por padrão), Bloom meia-resolução, `MeshStandardMaterial` nos marcos, Radar 20 Hz e contador de FPS ao vivo!*
+- [x] **IA Tática dos Inimigos & Viaturas** — *máquina de estados de 6 estados (`pursue`, `standoff`, `ram_charge`, `attack_run`, `disengage`, `unstuck`), 3 arquétipos (`brawler`, `skirmisher`, `gunner`), freio/ré reais, sensores de obstáculos, LoS e Roadkill Mines!*
+- [ ] **Fase D — Meta Definitiva Meteor Crater 100% Completa (Blocos 1, 2 e 3)** — *próxima meta ativa abaixo!*
 
 ---
 
@@ -67,7 +95,7 @@
 
 ---
 
-## 🟡 Fase B — Fidelidade ao PS1 Original (B1–B5 CONCLUÍDOS • B6 Expansão de Disco Pendente)
+## ✅ Fase B — Fidelidade ao PS1 Original (CONCLUÍDA PARA METEOR CRATER)
 
 Recursos autênticos de *Vigilante 8: 2nd Offense* extraídos de `SLUS_008.68`, `ROUTE66.EXP`, `QUEST.BIN` e `SHARED/*.DLL`:
 
@@ -90,8 +118,7 @@ Recursos autênticos de *Vigilante 8: 2nd Offense* extraídos de `SLUS_008.68`, 
 - [x] **B5. Evolução visual em tempo real via Salvage (Stock Lv.1 → Hotrod Lv.2):**
   - Ao jogar com veículo `Stock (Lv.1)` e coletar **4 moedas amarelas de Salvage**, `onSalvageHotrodEvolve` em `arenaCombat.js` + `main.js` troca o chassi 3D ao vivo para **Hotrod (Lv.2)** com onda de choque dourada, faíscas, som `ui_upgrade_car` e `+15 HP max` sem perder posição, velocidade ou armas!
 - [x] **B6 (Parte 1 — Trilha Sonora Completa do Disco Original):** Extraídas e masterizadas **todas as 13 faixas CD-DA restantes (`Track 04..16`)** em `tools/remaster_audio.py` → `web/public/assets/audio/music/` + `audio_manifest.json`, totalizando **todas as 16 faixas oficiais da trilha PS1** selecionáveis ao vivo pelo menu da arena (`#sel-ost-track`) ou botão `⏭`.
-- [ ] **B6 (Parte 2 — Expansão Multi-Arenas Futura):**
-  - Extração e remasterização das outras **17 arenas** presentes em `extracted/LEVELS/` (7 arenas restantes de V8:2O + 10 arenas clássicas de V8 1998) + falas `.XA` de cutscenes.
+- *(Nota de Escopo: as outras 17 arenas de `extracted/LEVELS/` ficam **fora de escopo** por decisão do projeto — todo o esforço foca em tornar **Meteor Crater / Route 66** 100% completa na **Fase D** abaixo.)*
 
 ### Verificação Final da Fase B (B1–B5 + B6 OST)
 - **Build de produção (`npm run build`):** `✓ built` com `0` erros.
@@ -137,6 +164,68 @@ Recursos autênticos de *Vigilante 8: 2nd Offense* extraídos de `SLUS_008.68`, 
   - Trocados `9` `MeshPhysicalMaterial` de marcos em `arenaLivingWorld.js` por `MeshStandardMaterial`.
   - Radar 2D (`drawRadar`) reduzido de 60 Hz → **20 Hz** + contador de **FPS ao vivo (`#hud-fps`)** + 4 presets (**Ultra / Alto / Médio / Leve**) no menu da arena.
 - [ ] **Pacote 2 (Opcional Futuro — Tamanho de Download & VRAM):** recomprimir texturas PNG 4× dentro dos GLBs HD (`props_hd.glb` 22 MB, `terrain_hd.glb` 14 MB, `roads_hd.glb` 6 MB, carros) para WebP/JPEG otimizado (~75% menores).
+
+---
+
+## ✅ IA Tática dos Inimigos & Viaturas Policiais (CONCLUÍDO)
+
+- [x] **Fim do bug de orbitar em círculos ao redor de alvos parados (`arenaCombat.js`):**
+  - Removido o offset fixo `±0.72 rad` que prendia as IAs em órbita circular de ~16 m fora do próprio cone de tiro (`0.48 rad`) quando o jogador parava.
+  - Corrigido bug em `_computeAutoAimAngles()` onde `target === "player"` (string) gerava `NaN` na mira balística (morteiros/canhões das IAs agora compensam gravidade, elevação e velocidade real do jogador).
+- [x] **Máquina de Estados Tática (6 estados) + 3 Arquétipos baseados no `SLUS_008.68`:**
+  - Arquétipos derivados dos stats reais do carro: **`brawler`** (armadura/massa alta — investidas de colisão + combate próximo), **`skirmisher`** (velocidade/agilidade alta — ataques em movimento e flanqueamento) e **`gunner`** (combate tático balanceado).
+  - Estados: **`pursue`** (interceptação preditiva + grafo de estradas 89 nós), **`standoff`** (freia na distância ideal `19.5–36.5 m`, dá ré se ficar perto demais ou manobra de 3 pontos se estiver de costas e descarrega armas direto no alvo parado), **`ram_charge`** (investida reta em velocidade máxima com dano de colisão corrigido para o agressor, seguido de break-off), **`attack_run`** (perseguição em movimento com lead preditivo dentro do cone de tiro), **`disengage`** (afastamento limpo + meia-volta para nova passagem) e **`unstuck`** (marcha ré automática com volante invertido ao travar em paredes/pedras).
+- [x] **Física de Freio/Ré, Sensores de Obstáculos, Linha de Visão & Minas:**
+  - Adicionada física real de frenagem ativa (`-32 m/s²`), marcha ré (`-11.5 m/s`), polaridade correta de esterço em ré e brilho de luz de freio nas lanternas traseiras das IAs.
+  - Sensores frontais (`_probeAIObstacles` a 10 Hz) para desviar de prédios/rochas/penhascos, separação anti-aglomeração entre IAs, verificação de linha de visão (`_hasLineOfSight`, com Morteiro disparando por cima de paredes), escolha de arma por alcance e uso real de **Roadkill Mines** (`_tryDropAIMine`) em perseguições e recuos.
+  - Viaturas da Highway Patrol (`arenaEvents.js`) também receberam freio ativo, recuo pós-colisão (`disengageTimer`) e ré automática (`unstuckTimer`).
+- [x] **Verificação ao vivo:** `npm run build` (`✓ built in 9.36s`, `0` erros) e teste com carro parado em `http://127.0.0.1:5173/?veh=0&mode=arena` (`0` erros de console/WebGL/HTTP; Thunderbolt fechou a `27 m` de frente na Route 40, freou alinhado e explodiu o jogador de `ARMOR 100 → 63` em ~14 s com `30 FPS`).
+
+---
+
+## 🎯 Fase D — Meta Definitiva: Meteor Crater (Route 66) 100% Completa (PRÓXIMA META)
+
+> **Diretriz:** Não adicionar outras arenas — concentrar 100% do polimento e fidelidade nesta única fase (**Meteor Crater / Route 40, Arizona**), cobrindo todos os modos de jogo, regras de inimigos, itens/eventos de `ROUTE66.EXP`, missões de `QUEST.BIN`, progressão e identidade PS1 original.
+
+### Bloco 1 — Modos de Jogo Completos, Regras de Partida & Memory Card (`localStorage`)
+- [ ] **D1. Menu Pré-Partida / Configuração da Arena (`web/index.html`, `main.js`, `arenaCombat.js`):**
+  - Escolher **Modo de Jogo**:
+    1. **Arcade — Last Man Standing** *(modo padrão oficial do PS1)*: sem respawn infinito — vence quem sobreviver por último!
+    2. **Quest da Facção (`QUEST.BIN` — Arizona / Meteor Crater)**: missão autêntica da facção do carro escolhido (Vigilantes, Coyotes ou Drifters) com briefing oficial do piloto.
+    3. **Survival Mode**: ondas crescentes e contínuas de inimigos sem vida extra gratuita, registrando **Ondas / Kills / Recorde**.
+    4. **Free-For-All Infinito**: arena livre com respawn contínuo (modo treino/combate livre).
+  - Escolher **Número de Inimigos CPU (`1` a `5`)**, respeitando os `8` pontos de spawn (`Placeholder[0..7]`) de `ROUTE66.EXP` (até 6 carros simultâneos como no PS1).
+  - Escolher **Rivais** (*Aleatório* ou *Seleção Manual* dentre os 18 carros).
+  - Escolher **Dificuldade (`Fácil` / `Normal` / `Difícil`)** ajustando agressividade, precisão, cadência e uso de especiais da IA.
+  - Opção **Team / Faction Mode (Vigilantes vs. Coyotes vs. Drifters)**: aliados da mesma facção não atacam nem travam mira no jogador.
+- [ ] **D2. As 3 Quests Oficiais de Arizona decodificadas de `extracted/QUEST.BIN`:**
+  - **Vigilantes** (`#00`–`#05`: Sheila, Torque, Trio, Houston, Convoy, Dave): **A.** Coletar `2 Maletas` (*Locate enemy documents*) • **B.** *Protect Meteor Observatory* • **C.** *Destroy All Enemies*.
+  - **Coyotes** (`#06`–`#11`: Dallas 13, Nina, Molo, Clyde, Obake, Boogie): **A.** Coletar `3 Bombas` (*Locate extra explosives*) • **B.** *Destroy Gas Stations* (destruir `ServiceStation #1` e `#2`) • **C.** *Destroy All Enemies*.
+  - **Drifters** (`#12`–`#17`: Bob O., Garbage Man, Chase, Chassey, Padre, Dusty): **A.** Coletar `2 Galões de Combustível` (*Obtain extra fuel*) • **B.** *Evade Police* (evitar radares 55 MPH / despistar viaturas) • **C.** *Destroy All Enemies*.
+  - Exibir briefing oficial de história do piloto extraído de `QUEST.BIN` ao iniciar a Quest.
+- [ ] **D3. Tela Pós-Partida (Vitória / Derrota / Placar Final):**
+  - Exibir resumo ao terminar *Last Man Standing*, *Quest* ou *Survival*: resultado (`VICTORY!` / `TOTALED!`), Kills, Totaleds, Whammies, Salvage ganho, tempo da partida e botões **Jogar Novamente** / **Garagem**.
+- [ ] **D4. Memory Card no Navegador (`localStorage`):**
+  - Salvar permanentemente por veículo (todos os 18 carros): **Salvage Points** (`Speed`, `Accel`, `Armor`, `Avoidance`) e desbloqueio **Hotrod (Lv.2)**, além de Quests concluídas e recordes de **Survival** (com botão opcional para resetar save).
+
+### ✅ Bloco 2 — Fidelidade Cirúrgica de Itens, Eventos Route 66 & Combate (CONCLUÍDO)
+- [x] **D5. Posto de Gasolina Destruído Para de Reparar (`arenaCombat.js`):**
+  - Implementado `_isServiceStationDestroyed(st)` vinculando cada baia de reparo (`serviceStations`) ao respectivo `ServiceStation` em `events.destructibles`: quando destruído, o pad verde apaga, some do radar e deixa de curar jogador e IAs.
+- [x] **D6. Drop Secreto do `Meteor_Ant` (`oid 0x0121`):**
+  - Ao quebrar o meteoro gigante no centro da cratera (`_damageInteractiveProp`), além de liberar a Formiga Gigante, agora dropa a **Chave Inglesa (Wrench)** autêntica definida por `f1 = 0x0041` no `ROUTE66.EXP`.
+- [x] **D7. Malhas 3D Reais dos Pickups de Quest & Hover Pod (`ROUTE66.EXP -> XOBF[1]`):**
+  - Extraídos e remasterizados (PS1 + 4× HD PBR) em `tools/remaster_combat_assets.py` → `combat_manifest.json` os modelos 3D nativos de **`Hover Pod` (`x1[8]` → `pickup_hover.glb`)**, **`Q_Briefcase` (`x1[20]` → `quest_briefcase.glb`)**, **`Q_GasCan` (`x1[21]` → `quest_gascan.glb`)** e **`Q_Bomb` (`x1[22]` → `quest_bomb.glb`)**, substituindo o clone do Shield e geometrias procedurais.
+  - Bots IA agora também buscam, coletam e ativam **Hover Pods** (`hoverTimer`, dobra das rodas `rotation.z`, 4 jatos ciano `hoverRig` e voo elevado sobre obstáculos/cratera).
+- [x] **D8. Câmera Olhar para Trás (`C` / Gamepad) + HUD de Combos & Vivos (`index.html`, `style.css`, `main.js`):**
+  - Segurar `C` (ou botão R3/Select no controle) inverte instantaneamente a câmera chase para trás sem giro enjoativo + badge `◀ RETROVISOR [C] ▶` (`#rearview-badge`).
+  - Barra de combos `#hud-combo-hint` exibe os **3 nomes completos dos combos secretos (`[V] / [B] / [Z]`)** da arma equipada (esmaecendo os que faltam munição) + contador **`VIVOS X/Y`** (`#hud-alive`) no topo da arena.
+- [x] **Verificação Bloco 2:** `npm run build` (`✓ built in 14.10s`, `0` erros) e validação ao vivo em `http://127.0.0.1:5173/?veh=0&mode=arena` (`0` erros de console/WebGL/HTTP; HTTP 200 nos 4 novos GLBs; `VIVOS 4/4`, `★ QUEST ON` e `◀ RETROVISOR [C] ▶` verificados).
+
+### Bloco 3 — Identidade PS1 Original na Garagem (Retratos & Vozes dos 18 Pilotos)
+- [ ] **D9. Extrair Retratos 2D Oficiais dos 18 Pilotos (`extracted/SHELL/POSES.TBL`):**
+  - Decodificar as poses/retratos oficiais de `SHELL/POSES.TBL` (PS1 + upscale limpo) e exibir na Garagem, seleção de rivais, briefing de Quest e tela de vitória, junto com a **Facção** (Vigilantes / Coyotes / Drifters) e progresso de **Salvage salvo**.
+- [ ] **D10. Extrair & Tocar Vozes `.XA` dos 18 Pilotos (`SHARED/*.XA` no Track 01):**
+  - Extrair os 18 arquivos `SHARED/*.XA` (`SHEILA.XA`, `TORQUE.XA`, `CONVOY.XA`, `MOLO.XA`, `OBAKE.XA`, `PADRE.XA`, etc.) e tocá-los ao selecionar o piloto na Garagem, iniciar a partida e vencer!
 
 ---
 

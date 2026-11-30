@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { MusicPlaylist } from "./musicPlaylist.js";
 
 // ---------------------------------------------------------------------------
 // Vigilante 8: 2nd Offense — Authentic PS1 3D Spatial Web Audio Engine
@@ -48,6 +49,9 @@ export class ArenaAudioEngine {
     this.currentTrackId = null;
     this.currentSceneMode = "garage";
     this.arenaTrackCursor = 0;
+    this.arenaPlaylist = null;
+    this.selectedArenaTrackId = null;
+    this.onTrackChanged = null;
     this.skidCd = 0;
     this.prevLockState = "none";
     this.prevLockedRef = null;
@@ -178,6 +182,9 @@ export class ArenaAudioEngine {
     }
     if (this.musicEl) {
       this.musicEl.muted = this.muted || !this.musicEnabled;
+      if (!this.muted && this.musicEnabled && this.unlocked && this.musicEl.paused) {
+        this.musicEl.play().catch(() => {});
+      }
     }
   }
 
@@ -204,10 +211,9 @@ export class ArenaAudioEngine {
   cycleArenaTrack() {
     this.unlock();
     if (!this.manifest?.music?.length) return null;
-    const arenaTracks = this.manifest.music.filter((t) => t.role === "arena");
-    if (!arenaTracks.length) return null;
-    this.arenaTrackCursor = (this.arenaTrackCursor + 1) % arenaTracks.length;
-    const tr = arenaTracks[this.arenaTrackCursor];
+    const tr = this._getArenaPlaylist().next();
+    if (!tr) return null;
+    this.selectedArenaTrackId = tr.id;
     this._playMusicTrack(tr);
     return tr;
   }
@@ -224,6 +230,7 @@ export class ArenaAudioEngine {
     const aIdx = arenaTracks.findIndex((t) => t.id === trackId);
     if (aIdx >= 0) this.arenaTrackCursor = aIdx;
     this.musicEnabled = true;
+    if (this.currentSceneMode === "arena") this.selectedArenaTrackId = tr.id;
     this._playMusicTrack(tr);
     return tr;
   }
@@ -234,12 +241,23 @@ export class ArenaAudioEngine {
     return tr ? tr.title : "";
   }
 
+  _getArenaPlaylist() {
+    if (!this.arenaPlaylist) {
+      let previousId = null;
+      try { previousId = window.localStorage.getItem('v8.lastArenaTrack'); } catch {}
+      this.arenaPlaylist = new MusicPlaylist(this.manifest.music.filter((t) => t.role === 'arena'), { previousId });
+    }
+    return this.arenaPlaylist;
+  }
+
   syncMusicForMode(sceneMode) {
     this.currentSceneMode = sceneMode;
+    if (this.musicEl) this.musicEl.loop = sceneMode !== 'arena';
     if (!this.manifest?.music?.length || !this.unlocked) return;
     if (sceneMode === "arena") {
-      const arenaTracks = this.manifest.music.filter((t) => t.role === "arena");
-      const tr = arenaTracks[this.arenaTrackCursor % Math.max(1, arenaTracks.length)] || this.manifest.music[0];
+      const tr = this.manifest.music.find((t) => t.id === this.selectedArenaTrackId)
+        || this._getArenaPlaylist().next() || this.manifest.music[0];
+      this.selectedArenaTrackId = tr.id;
       if (tr && this.currentTrackId !== tr.id) this._playMusicTrack(tr);
     } else {
       const tr = this.manifest.music.find((t) => t.role === "garage") || this.manifest.music[0];
@@ -252,8 +270,15 @@ export class ArenaAudioEngine {
     this.currentTrackId = tr.id;
     if (!this.musicEl) {
       this.musicEl = new Audio();
-      this.musicEl.loop = true;
       this.musicEl.preload = "auto";
+      this.musicEl.onended = () => {
+        if (this.currentSceneMode === 'arena') this.cycleArenaTrack();
+      };
+    }
+    this.musicEl.loop = this.currentSceneMode !== 'arena';
+    if (tr.role === 'arena') {
+      this._getArenaPlaylist().select(tr.id);
+      try { window.localStorage.setItem('v8.lastArenaTrack', tr.id); } catch {}
     }
     const targetSrc = `/${tr.file}`;
     if (!this.musicEl.src.endsWith(targetSrc)) {
@@ -261,6 +286,7 @@ export class ArenaAudioEngine {
     }
     this.musicEl.volume = Math.max(0, Math.min(1, this.musicVolume * (tr.level / 0.44)));
     this.musicEl.muted = this.muted || !this.musicEnabled;
+    this.onTrackChanged?.(tr);
     if (this.musicEnabled && !this.muted) {
       this.musicEl.play().catch(() => {});
     }

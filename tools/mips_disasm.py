@@ -107,7 +107,7 @@ def disasm_range(code: bytes, base: int, start_addr: int, count: int) -> None:
 
 
 def main() -> None:
-    exe = Path(r"F:\engenharia_reversa\extracted\SLUS_008.68").read_bytes()
+    exe = Path(__file__).resolve().parents[1] / 'extracted' / 'SLUS_008.68'.read_bytes()
     code = exe[0x800:]
     base = 0x80010000
     if len(sys.argv) >= 3:

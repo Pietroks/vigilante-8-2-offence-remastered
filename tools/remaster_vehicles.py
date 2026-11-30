@@ -38,12 +38,13 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
+from optimize_glb import optimize_glb_bytes
 
-ROOT = Path(r"F:\engenharia_reversa\extracted")
-OUT_WEB_BASE = Path(r"F:\engenharia_reversa\web\public\assets\vehicles")
-OUT_RAW_TEX = Path(r"F:\engenharia_reversa\assets_extracted\vehicles")
-OUT_HD_TEX = Path(r"F:\engenharia_reversa\assets_remastered\vehicles")
-AI_OVERRIDE_DIR = Path(r"F:\engenharia_reversa\assets_remastered\ai_overrides")
+ROOT = Path(__file__).resolve().parents[1] / 'extracted'
+OUT_WEB_BASE = Path(__file__).resolve().parents[1] / 'web' / 'public' / 'assets' / 'vehicles'
+OUT_RAW_TEX = Path(__file__).resolve().parents[1] / 'assets_extracted' / 'vehicles'
+OUT_HD_TEX = Path(__file__).resolve().parents[1] / 'assets_remastered' / 'vehicles'
+AI_OVERRIDE_DIR = Path(__file__).resolve().parents[1] / 'assets_remastered' / 'ai_overrides'
 
 # Verified from SLUS_008.68 @ 0x8006B044
 FACE_SIZES = [12, 32, 20, 32, 12, 24, 12, 24, 16, 28, 12, 28, 24, 24, 0, 24]
@@ -1222,7 +1223,7 @@ class GlbBuilder:
         out.extend(struct.pack("<II", len(self.bin_chunks), 0x004E4942))
         out.extend(self.bin_chunks)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_bytes(bytes(out))
+        out_path.write_bytes(optimize_glb_bytes(bytes(out)) if self.hd_mode else bytes(out))
 
 
 # ---------------------------------------------------------------------------
