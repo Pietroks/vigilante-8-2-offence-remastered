@@ -17,12 +17,19 @@ test('adaptive resolution ignores warmup/stalls, lowers gradually and has a boun
   const a = new AdaptiveResolution();
   for (let i = 0; i < 60; i++) a.sample(1 / 30);
   assert.equal(a.scale, 1);
-  for (let i = 0; i < 900; i++) a.sample(1 / 30);
-  assert.equal(a.scale, 0.82);
-  a.sample(60); assert.equal(a.scale, 0.82);
+  for (let i = 0; i < 900; i++) a.sample(1 / 20);
+  assert.equal(a.scale, 0.9);
+  a.sample(60); assert.equal(a.scale, 0.9);
   for (let i = 0; i < 2000; i++) a.sample(1 / 60);
-  assert.ok(a.scale > 0.82 && a.scale <= 1);
+  assert.ok(a.scale > 0.9 && a.scale <= 1);
   a.reset(); assert.equal(a.scale, 1);
+});
+test('balanced quality preserves clarity at 30 FPS instead of chasing 60 FPS', () => {
+  const a = new AdaptiveResolution();
+  for (let i = 0; i < 1200; i++) a.sample(1 / 30);
+  assert.equal(a.scale, 1);
+  assert.equal(getRenderPixelRatio('balanced', 1280, 720, 2, 1), 1);
+  assert.equal(getRenderPixelRatio('balanced', 1280, 720, 1, 0.1), 0.9);
 });
 test('fixed quality presets ignore adaptive scale', () => {
   for (const q of ['ultra', 'high', 'medium', 'low']) {

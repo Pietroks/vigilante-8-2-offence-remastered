@@ -93,7 +93,7 @@ export class ArenaAudioEngine {
       if (!AudioCtx) return false;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : 1.0;
+      this.masterGain.gain.value = this.muted || this.mediaMix === 'video' ? 0 : 1.0;
 
       // Subtle PS3-era broadcast dynamics compressor so intense 4-car battles + explosions stay punchy and never clip!
       this.compressor = this.ctx.createDynamicsCompressor();
@@ -178,13 +178,26 @@ export class ArenaAudioEngine {
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 1.0, this.ctx.currentTime, 0.03);
+      this.masterGain.gain.setTargetAtTime(this.muted || this.mediaMix === 'video' ? 0 : 1.0, this.ctx.currentTime, 0.03);
     }
     if (this.musicEl) {
-      this.musicEl.muted = this.muted || !this.musicEnabled;
+      this.musicEl.muted = this.muted || !this.musicEnabled || this.mediaMix === 'video';
       if (!this.muted && this.musicEnabled && this.unlocked && this.musicEl.paused) {
         this.musicEl.play().catch(() => {});
       }
+    }
+    this.onMuteChanged?.();
+  }
+
+  setMediaMix(kind) {
+    this.mediaMix = kind;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted || kind === 'video' ? 0 : 1, this.ctx.currentTime, 0.03);
+    }
+    if (this.musicEl) {
+      const track = this.manifest?.music.find((t) => t.id === this.currentTrackId);
+      this.musicEl.volume = Math.max(0, Math.min(1, this.musicVolume * ((track?.level ?? 0.44) / 0.44) * (kind === 'voice' ? 0.18 : 1)));
+      this.musicEl.muted = this.muted || !this.musicEnabled || kind === 'video';
     }
   }
 
@@ -198,7 +211,7 @@ export class ArenaAudioEngine {
     this.unlock();
     this.musicEnabled = Boolean(enabled);
     if (this.musicEl) {
-      this.musicEl.muted = this.muted || !this.musicEnabled;
+      this.musicEl.muted = this.muted || !this.musicEnabled || this.mediaMix === 'video';
       if (this.musicEnabled && this.musicEl.paused && this.unlocked) {
         this.musicEl.play().catch(() => {});
       }
@@ -284,8 +297,8 @@ export class ArenaAudioEngine {
     if (!this.musicEl.src.endsWith(targetSrc)) {
       this.musicEl.src = targetSrc;
     }
-    this.musicEl.volume = Math.max(0, Math.min(1, this.musicVolume * (tr.level / 0.44)));
-    this.musicEl.muted = this.muted || !this.musicEnabled;
+    this.musicEl.volume = Math.max(0, Math.min(1, this.musicVolume * (tr.level / 0.44) * (this.mediaMix === 'voice' ? 0.18 : 1)));
+    this.musicEl.muted = this.muted || !this.musicEnabled || this.mediaMix === 'video';
     this.onTrackChanged?.(tr);
     if (this.musicEnabled && !this.muted) {
       this.musicEl.play().catch(() => {});
@@ -858,8 +871,24 @@ export class ArenaAudioEngine {
       });
     }
 
-    // 2) Authentic Per-Vehicle DLL Special Weapon SFX (VEH[3..6] + exact companion SHARED SFX!)
+    // Direct native launch calls only. Flight/collision sounds belong to later
+    // callbacks and must not all play when the trigger is pressed.
     const recipe = v.special_recipe || { veh_sfx: [3], shared_sfx: [], loud: false };
+    if (Array.isArray(recipe.fire_samples)) {
+      for (const call of recipe.fire_samples) {
+        const sample = v.samples?.[String(call.id)];
+        if (!sample?.file) continue;
+        this._playUrl(`/${sample.file}`, {
+          level: sample.level * (isPlayer ? 0.98 : 0.85),
+          mode: call.mode,
+          jitter: call.jitter,
+          x, y, z, important: true,
+          throttleKey: `veh_spec_${vehIdx}_${call.id}_${isPlayer}`, minGapMs: 140,
+        });
+      }
+      return;
+    }
+    // Compatibility with an older generated manifest.
     const mode = isPlayer ? "2d" : recipe.loud ? "3d_2x" : "3d";
     const lvlMult = (isPlayer ? 0.98 : 0.85) * (recipe.loud ? 1.25 : 1.0);
 
@@ -888,6 +917,18 @@ export class ArenaAudioEngine {
         throttleKey: `veh_spec_sh_${vehIdx}_${shKey}`,
         minGapMs: 150,
       });
+    }
+  }
+
+  playWheelFortuneImpact(rare, x, y, z) {
+    // TBOLT.DLL 0xEC..0x180: rare variant uses vehicle sample 4;
+    // regular variant uses SHARED[65]. Both occur on impact, not at launch.
+    if (rare) {
+      const sample = this.manifest?.vehicles?.[1]?.samples?.['4'];
+      if (sample) this._playUrl(`/${sample.file}`, { level: sample.level, mode: '3d', jitter: true,
+        x, y, z, throttleKey: 'wheel_fortune_impact', minGapMs: 100 });
+    } else {
+      this.playShared('missile_whoosh', { mode: '3d', x, y, z, throttleKey: 'wheel_fortune_impact', minGapMs: 100 });
     }
   }
 

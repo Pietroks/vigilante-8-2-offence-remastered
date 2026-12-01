@@ -91,6 +91,206 @@
     "mine": {
       "ps1": "assets/combat/ps1/proj_mine.glb",
       "hd": "assets/combat/hd/proj_mine.glb"
+    },
+    "wheel_fortune_stock_regular": {
+      "ps1": "assets/combat/ps1/proj_wheel_fortune_stock_regular.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 1,
+      "root_part": 3,
+      "tris": 16,
+      "hd": "assets/combat/hd/proj_wheel_fortune_stock_regular.glb"
+    },
+    "wheel_fortune_stock_rare": {
+      "ps1": "assets/combat/ps1/proj_wheel_fortune_stock_rare.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 1,
+      "root_part": 2,
+      "tris": 16,
+      "hd": "assets/combat/hd/proj_wheel_fortune_stock_rare.glb"
+    },
+    "wheel_fortune_upgraded_regular": {
+      "ps1": "assets/combat/ps1/proj_wheel_fortune_upgraded_regular.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 1,
+      "root_part": 3,
+      "tris": 16,
+      "hd": "assets/combat/hd/proj_wheel_fortune_upgraded_regular.glb"
+    },
+    "wheel_fortune_upgraded_rare": {
+      "ps1": "assets/combat/ps1/proj_wheel_fortune_upgraded_rare.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 1,
+      "root_part": 2,
+      "tris": 16,
+      "hd": "assets/combat/hd/proj_wheel_fortune_upgraded_rare.glb"
+    },
+    "tantrum_stock": {
+      "ps1": "assets/combat/ps1/proj_tantrum_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 0,
+      "root_part": 2,
+      "tris": 8,
+      "hd": "assets/combat/hd/proj_tantrum_stock.glb"
+    },
+    "rolling_thunder_stock": {
+      "ps1": "assets/combat/ps1/proj_rolling_thunder_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 4,
+      "root_part": 1,
+      "tris": 48,
+      "hd": "assets/combat/hd/proj_rolling_thunder_stock.glb"
+    },
+    "invasion_ufo_stock": {
+      "ps1": "assets/combat/ps1/proj_invasion_ufo_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 5,
+      "root_part": 3,
+      "tris": 48,
+      "hd": "assets/combat/hd/proj_invasion_ufo_stock.glb"
+    },
+    "disco_ball_stock": {
+      "ps1": "assets/combat/ps1/proj_disco_ball_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 11,
+      "root_part": 4,
+      "tris": 208,
+      "hd": "assets/combat/hd/proj_disco_ball_stock.glb"
+    },
+    "disco_ray_0_stock": {
+      "ps1": "assets/combat/ps1/proj_disco_ray_0_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 11,
+      "root_part": 3,
+      "tris": 2,
+      "hd": "assets/combat/hd/proj_disco_ray_0_stock.glb"
+    },
+    "disco_ray_1_stock": {
+      "ps1": "assets/combat/ps1/proj_disco_ray_1_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 11,
+      "root_part": 1,
+      "tris": 2,
+      "hd": "assets/combat/hd/proj_disco_ray_1_stock.glb"
+    },
+    "disco_ray_2_stock": {
+      "ps1": "assets/combat/ps1/proj_disco_ray_2_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 11,
+      "root_part": 2,
+      "tris": 2,
+      "hd": "assets/combat/hd/proj_disco_ray_2_stock.glb"
+    },
+    "tantrum_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tantrum_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 0,
+      "root_part": 2,
+      "tris": 8,
+      "hd": "assets/combat/hd/proj_tantrum_upgraded.glb"
+    },
+    "rolling_thunder_upgraded": {
+      "ps1": "assets/combat/ps1/proj_rolling_thunder_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 4,
+      "root_part": 1,
+      "tris": 48,
+      "hd": "assets/combat/hd/proj_rolling_thunder_upgraded.glb"
+    },
+    "invasion_ufo_upgraded": {
+      "ps1": "assets/combat/ps1/proj_invasion_ufo_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 5,
+      "root_part": 3,
+      "tris": 48,
+      "hd": "assets/combat/hd/proj_invasion_ufo_upgraded.glb"
+    },
+    "disco_ball_upgraded": {
+      "ps1": "assets/combat/ps1/proj_disco_ball_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 11,
+      "root_part": 4,
+      "tris": 208,
+      "hd": "assets/combat/hd/proj_disco_ball_upgraded.glb"
+    },
+    "disco_ray_0_upgraded": {
+      "ps1": "assets/combat/ps1/proj_disco_ray_0_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 11,
+      "root_part": 3,
+      "tris": 2,
+      "hd": "assets/combat/hd/proj_disco_ray_0_upgraded.glb"
+    },
+    "disco_ray_1_upgraded": {
+      "ps1": "assets/combat/ps1/proj_disco_ray_1_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 11,
+      "root_part": 1,
+      "tris": 2,
+      "hd": "assets/combat/hd/proj_disco_ray_1_upgraded.glb"
+    },
+    "disco_ray_2_upgraded": {
+      "ps1": "assets/combat/ps1/proj_disco_ray_2_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 11,
+      "root_part": 2,
+      "tris": 2,
+      "hd": "assets/combat/hd/proj_disco_ray_2_upgraded.glb"
+    },
+    "blazin_glory_stock": {
+      "ps1": "assets/vehicles/ps1/dakota_stunt_cycle_stock.glb",
+      "hd": "assets/vehicles/hd/dakota_stunt_cycle_stock.glb"
+    },
+    "blazin_glory_upgraded": {
+      "ps1": "assets/vehicles/ps1/dakota_stunt_cycle_upgraded.glb",
+      "hd": "assets/vehicles/hd/dakota_stunt_cycle_upgraded.glb"
+    },
+    "rift_blade_stock": {
+      "ps1": "assets/combat/ps1/proj_rift_blade_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 10,
+      "root_part": 2,
+      "tris": 40,
+      "hd": "assets/combat/hd/proj_rift_blade_stock.glb"
+    },
+    "hard_time_stock": {
+      "ps1": "assets/combat/ps1/proj_hard_time_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 14,
+      "root_part": 1,
+      "tris": 22,
+      "hd": "assets/combat/hd/proj_hard_time_stock.glb"
+    },
+    "hard_time_burst_stock": {
+      "ps1": "assets/combat/ps1/proj_hard_time_burst_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 14,
+      "root_part": 2,
+      "tris": 202,
+      "hd": "assets/combat/hd/proj_hard_time_burst_stock.glb"
+    },
+    "rift_blade_upgraded": {
+      "ps1": "assets/combat/ps1/proj_rift_blade_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 10,
+      "root_part": 2,
+      "tris": 40,
+      "hd": "assets/combat/hd/proj_rift_blade_upgraded.glb"
+    },
+    "hard_time_upgraded": {
+      "ps1": "assets/combat/ps1/proj_hard_time_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 14,
+      "root_part": 1,
+      "tris": 22,
+      "hd": "assets/combat/hd/proj_hard_time_upgraded.glb"
+    },
+    "hard_time_burst_upgraded": {
+      "ps1": "assets/combat/ps1/proj_hard_time_burst_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 14,
+      "root_part": 2,
+      "tris": 202,
+      "hd": "assets/combat/hd/proj_hard_time_burst_upgraded.glb"
     }
   },
   "crates": {
@@ -317,5 +517,21 @@
     "armor_bars": "assets/combat/hud/hud_armor_bars.png",
     "led_green": "assets/combat/hud/hud_led_green.png",
     "led_amber": "assets/combat/hud/hud_led_amber.png"
+  },
+  "native_specials": {
+    "wheel_fortune": {
+      "source": "SHARED/TBOLT.DLL",
+      "fire_entry": "0x540",
+      "rare_probability": [
+        1,
+        4
+      ],
+      "regular_part": 3,
+      "rare_part": 2,
+      "regular_impulse_units": 64,
+      "rare_impulse_units": 96,
+      "launcher_verified": true,
+      "damage_timing_verified": false
+    }
   }
 }

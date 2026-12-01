@@ -625,7 +625,8 @@ def read_vehicle_roster_from_exe() -> list[dict]:
     for i in range(18):
         p_short, p_dll, p_driver, p_veh = struct.unpack_from("<4I", code, 0x8006383C - base + i * 16)
         spec_off = 0x80063A80 - base + i * 48
-        fw, rw, st_spd, st_acc, st_arm, st_avd = struct.unpack_from("<6H", code, spec_off)
+        fw, rw = struct.unpack_from("<2H", code, spec_off)
+        st_spd, st_acc, st_arm, st_avd = struct.unpack_from("<4B", code, spec_off + 44)
         slug = re.sub(r"[^a-z0-9]+", "_", read_cstr(p_veh).lower()).strip("_")
         roster.append(
             {
@@ -641,6 +642,9 @@ def read_vehicle_roster_from_exe() -> list[dict]:
                     "acceleration": st_acc,
                     "armor": st_arm,
                     "avoidance": st_avd,
+                    "mass": struct.unpack_from('<H', code, spec_off + 42)[0],
+                    "hp_base": struct.unpack_from('<H', code, spec_off + 24)[0],
+                    "hp_armor_max": struct.unpack_from('<H', code, spec_off + 26)[0],
                 },
             }
         )

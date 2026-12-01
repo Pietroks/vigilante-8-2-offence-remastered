@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { ArenaQuestSystem } from '../src/arenaQuest.js';
-import { ArenaCombatSystem } from '../src/arenaCombat.js';
+import { ArenaCombatSystem, VEHICLE_SPECIALS } from '../src/arenaCombat.js';
+import { createWheelFortuneShot } from '../src/nativeSpecialRules.js';
 import { FrameTiming } from '../src/frameTiming.js';
 import { cloneAssetInstance } from '../src/assetInstances.js';
 
@@ -32,6 +33,122 @@ function readyToWin(c) {
   c.quest.enemiesDefeated = c.quest.enemiesTotal;
   c.quest.items.forEach((i) => { i.collected = true; });
 }
+
+test('Wheel O Fortune preserves the native one-in-four variant and selects the current vehicle bank', () => {
+  for (const variant of ['stock', 'upgraded']) {
+    const shots = [0, 0.25, 0.5, 0.9999].map((value) => createWheelFortuneShot(variant, () => value));
+    assert.equal(shots.filter((s) => s.rare).length, 1);
+    assert.equal(shots[0].weapon.projKey, `wheel_fortune_${variant}_rare`);
+    assert.equal(shots[1].weapon.projKey, `wheel_fortune_${variant}_regular`);
+    assert.equal(shots[0].extra.extraKnockback / shots[1].extra.extraKnockback, 1.5);
+  }
+});
+
+test('Wheel O Fortune launches one physical native projectile and deals damage only on impact', () => {
+  const c = fixture(); const car = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 3, vy: 0, vz: 8 };
+  const template = new THREE.Group(); template.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 2)));
+  const hits = [], sounds = [];
+  Object.assign(c, { getPlayerCar: () => car, getPlayerVariant: () => 'stock', specialRandom: () => 0,
+    projectileTemplates: { wheel_fortune_stock_rare: template }, projectiles: [], crates: [], interactiveProps: [],
+    disabledColliderNodes: new Set(), enemies: [], events: { checkProjectileHit: () => false },
+    spawnFlipbook() {}, audio: { playVehicleSpecial() {}, playProjectileHit() {}, playWheelFortuneImpact: (...args) => sounds.push(args) },
+    _scheduleEvent() { throw Error('the native launcher does not schedule radial pulses'); },
+    applySplashDamage() { throw Error('no instant area damage'); },
+    _applyDamageToEnemy: (...args) => hits.push(args),
+  });
+  c.executeUniqueSpecial('player', car, VEHICLE_SPECIALS[1], null);
+  assert.equal(c.projectiles.length, 1); assert.equal(hits.length, 0); assert.equal(sounds.length, 0);
+  const projectile = c.projectiles[0];
+  assert.equal(projectile.weapon.projKey, 'wheel_fortune_stock_rare');
+  assert.equal(projectile.mesh.children.length, 1);
+  assert.equal(projectile.vx, 3); assert.equal(projectile.vz, 98);
+  c.updateProjectiles(1 / 60, null);
+  assert.equal(hits.length, 0); assert.equal(c.projectiles.length, 1);
+  const victim = { x: projectile.x + projectile.vx / 60, y: 0, z: projectile.z + projectile.vz / 60, radius: 2.4, alive: true };
+  c.enemies = [victim];
+  c.updateProjectiles(1 / 60, null);
+  assert.equal(c.projectiles.length, 0); assert.equal(hits.length, 1);
+  assert.equal(hits[0][0], victim); assert.equal(hits[0][6], true);
+  assert.equal(sounds.length, 1); assert.equal(sounds[0][0], true);
+});
+
+test('explosions respect elevation and direct hits have equal falloff for player and AI', () => {
+  const c = fixture(); const car = { x: 0, y: 70, z: 0 };
+  const rival = { alive: true, x: 0, y: 70, z: 0, radius: 2.4 };
+  Object.assign(c, { crates: [], interactiveProps: [], getPlayerCar: () => car,
+    enemies: [rival], events: { damageDestructibleAt() {} } });
+  const hits = [];
+  c.damagePlayer = (damage) => hits.push(['player', damage]);
+  c._applyDamageToEnemy = (enemy, damage) => hits.push(['rival', damage]);
+  c.applySplashDamage(0, 0, 0, 10, 30, null);
+  assert.equal(hits.length, 0); // No blast damage seventy metres below a car.
+  car.y = 0; rival.y = 0;
+  c.applySplashDamage(0, 1.2, 0, 10, 30, null, 'player');
+  assert.deepEqual(hits, [['player', 30], ['rival', 30]]);
+  hits.length = 0;
+  car.x = 4; rival.x = 4;
+  c.applySplashDamage(0, 1.2, 0, 10, 30, null, 'player');
+  assert.equal(hits[0][1], 30);
+  assert.ok(hits[1][1] < 30);
+});
+
+test('Quest result plays the matching original outcome voice once', () => {
+  const c = fixture(); const calls = [];
+  c.audio = { stopAllArenaLoops() {}, playWhammy() {}, playOutcomeVoice: (...args) => calls.push(args) };
+  readyToWin(c); c.updateQuest(1 / 60, 0, meta); c.updateQuest(1 / 60, 0, meta);
+  assert.deepEqual(calls, [[0, true]]);
+  const failed = fixture(6);
+  failed.audio = c.audio; failed.questSystem.finish(false, 'VEÍCULO DESTRUÍDO');
+  assert.deepEqual(calls.at(-1), [6, false]);
+});
+
+test('laser damage follows the visible beam in three dimensions, including upward aim', () => {
+  const c = fixture();
+  const car = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  const ground = { id: 'ground', alive: true, x: 0, y: 0, z: 30 };
+  const elevated = { id: 'elevated', alive: true, x: 0, y: 29, z: 30 };
+  const hits = [], beams = [];
+  Object.assign(c, { enemies: [ground, elevated], spawnBeamFX: (...args) => beams.push(args),
+    _applyDamageToEnemy: (enemy) => hits.push(enemy.id), _computeAutoAimAngles: () => ({ yaw: 0, pitch: 0 }) });
+  const laser = { name: 'Laser', color: '#00ffff', style: 'laser' };
+  c.executeUniqueSpecial('player', car, laser, null);
+  assert.deepEqual(hits, ['ground']);
+  hits.length = 0; beams.length = 0;
+  c._computeAutoAimAngles = () => ({ yaw: 0, pitch: -Math.PI / 4 });
+  c.executeUniqueSpecial('player', car, laser, null);
+  assert.deepEqual(hits, ['elevated']);
+  assert.ok(beams[0][4] > beams[0][1]);
+});
+
+test('WHAMMY never combines different attackers or grants their bonus to the player', () => {
+  const c = fixture(); const victim = {}; const rival = {};
+  assert.equal(c._checkWhammyBonus(victim, 'cannon', rival), 1);
+  assert.equal(c._checkWhammyBonus(victim, 'mg', 'player'), 1);
+  assert.equal(c.player.score, 0);
+  assert.equal(c._checkWhammyBonus(victim, 'rockets', rival), 1.35);
+  assert.equal(c.player.score, 0);
+});
+
+test('WHAMMY awards each new tier once, without repeating points for every bullet', () => {
+  const c = fixture(); const victim = {};
+  c._checkWhammyBonus(victim, 'rockets', 'player');
+  assert.equal(c._checkWhammyBonus(victim, 'mg', 'player'), 1.35);
+  assert.equal(c.player.score, 400);
+  for (let i = 0; i < 100; i++) c._checkWhammyBonus(victim, 'mg', 'player');
+  assert.equal(c.player.score, 400);
+  assert.equal(victim.recentHits.length, 2);
+  c._checkWhammyBonus(victim, 'cannon', 'player');
+  assert.equal(c.player.score, 1000);
+});
+
+test('WHAMMY expires with simulation time and ignores environmental hits', () => {
+  const c = fixture(); const victim = {};
+  c._checkWhammyBonus(victim, 'rockets', 'player');
+  c.combatTime = 2.6;
+  assert.equal(c._checkWhammyBonus(victim, 'mg', 'player'), 1);
+  assert.equal(c._checkWhammyBonus(victim, 'fire', null), 1);
+  assert.equal(c.player.score, 0);
+});
 
 for (const [vehicle, kind, count] of [[0, 'briefcase', 2], [6, 'bomb', 3], [12, 'gas', 2]]) {
   test(`vehicle ${vehicle} uses its faction's retail objectives and object IDs`, () => {

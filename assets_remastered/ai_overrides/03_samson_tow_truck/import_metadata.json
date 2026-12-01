@@ -1,0 +1,273 @@
+{
+  "tool": "built-in image_gen",
+  "vehicle_index": 3,
+  "textures": [
+    {
+      "id": "01",
+      "generated_file": "exec-9febcb6a-3a71-40b0-acd4-9418ca8bb815.png",
+      "crop": [
+        0,
+        0,
+        2170,
+        725
+      ],
+      "reference_size": [
+        304,
+        98
+      ],
+      "output_size": [
+        768,
+        248
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "06",
+      "generated_file": "exec-fb61f750-a5f3-407e-8288-9dc0a15a952c.png",
+      "crop": [
+        0,
+        0,
+        1512,
+        1040
+      ],
+      "reference_size": [
+        160,
+        110
+      ],
+      "output_size": [
+        617,
+        425
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "11",
+      "generated_file": "exec-bfd89272-4c8b-4317-aabd-d3de7486ff65.png",
+      "crop": [
+        0,
+        0,
+        2009,
+        783
+      ],
+      "reference_size": [
+        272,
+        106
+      ],
+      "output_size": [
+        768,
+        299
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "25",
+      "generated_file": "exec-2455a176-1d9c-427d-adca-dcbae41e49b9.png",
+      "crop": [
+        0,
+        0,
+        2092,
+        752
+      ],
+      "reference_size": [
+        256,
+        92
+      ],
+      "output_size": [
+        768,
+        276
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "26",
+      "generated_file": "exec-770405b4-649c-4ccb-9772-8e3fe98e08d2.png",
+      "crop": [
+        0,
+        0,
+        1355,
+        1161
+      ],
+      "reference_size": [
+        168,
+        144
+      ],
+      "output_size": [
+        512,
+        439
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "37",
+      "generated_file": "exec-140da2b8-1227-4660-b96b-6ebffe2b5052.png",
+      "crop": [
+        0,
+        0,
+        2092,
+        752
+      ],
+      "reference_size": [
+        256,
+        92
+      ],
+      "output_size": [
+        768,
+        276
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "04",
+      "generated_file": "exec-af0dafb0-c3ed-410c-b1e2-e3bd48ee2d58.png",
+      "crop": [
+        0,
+        136,
+        2167,
+        586
+      ],
+      "reference_size": [
+        224,
+        46
+      ],
+      "output_size": [
+        512,
+        105
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "27",
+      "generated_file": "exec-4db6fbd9-35fd-43dd-a5a6-402bf5333cc6.png",
+      "crop": [
+        0,
+        0,
+        2020,
+        779
+      ],
+      "reference_size": [
+        192,
+        74
+      ],
+      "output_size": [
+        512,
+        197
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "24",
+      "generated_file": "exec-b64caa11-3306-4bec-ab17-dd2a2fdc77b8.png",
+      "crop": [
+        0,
+        0,
+        1610,
+        977
+      ],
+      "reference_size": [
+        224,
+        136
+      ],
+      "output_size": [
+        512,
+        311
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "29",
+      "generated_file": "exec-c3a64cf9-549d-4c3c-903b-a89111ff9a9a.png",
+      "crop": [
+        0,
+        0,
+        2168,
+        725
+      ],
+      "reference_size": [
+        320,
+        100
+      ],
+      "output_size": [
+        512,
+        160
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "34",
+      "generated_file": "exec-fe375eae-ba9e-408f-a49b-05cf15ef6691.png",
+      "crop": [
+        0,
+        0,
+        1704,
+        923
+      ],
+      "reference_size": [
+        192,
+        104
+      ],
+      "output_size": [
+        512,
+        277
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "13",
+      "generated_file": "exec-cc414e64-8c52-49d9-a4f5-84649d54d9a3.png",
+      "crop": [
+        0,
+        0,
+        1548,
+        1016
+      ],
+      "reference_size": [
+        128,
+        84
+      ],
+      "output_size": [
+        512,
+        336
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "38",
+      "generated_file": "exec-7166aa91-a10f-464a-a62f-07f18918ff78.png",
+      "crop": [
+        0,
+        0,
+        1235,
+        1274
+      ],
+      "reference_size": [
+        128,
+        132
+      ],
+      "output_size": [
+        496,
+        512
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "36",
+      "generated_file": "exec-4d33af92-51b9-4560-8ede-4e1d20d1e7ad.png",
+      "crop": [
+        0,
+        0,
+        2075,
+        758
+      ],
+      "reference_size": [
+        208,
+        76
+      ],
+      "output_size": [
+        512,
+        187
+      ],
+      "native_alpha_restored_by_exporter": true
+    }
+  ],
+  "wheel_reuse": "Thunderbolt local wheel_01 and wheel_03; identical original shared-library entries"
+}

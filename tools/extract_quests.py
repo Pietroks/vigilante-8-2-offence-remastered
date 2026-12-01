@@ -27,6 +27,10 @@ def extract_route66_quests(source: Path | None = None) -> dict:
             factions.append({
                 'name': name, 'kind': kind, 'required': required,
                 'object_ids': list(ids[:required]), 'stage_object_ids': list(ids),
+                'unmapped_object_ids': list(ids[required:]),
+                'raw_flags': flags,
+                'raw_secondary_bytes': list(data[offset + 4:offset + 6]),
+                'raw_target_words': list(struct.unpack_from('<3H', data, offset + 6)),
                 'objectives': text(objectives), 'source_offset': offset,
             })
             break

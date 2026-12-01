@@ -1,0 +1,15 @@
+{
+  "mode": "built-in image_gen",
+  "prompts": [
+    {
+      "id": "paint",
+      "prompt": "Create one production-ready seamless square 1024x1024 PBR ALBEDO texture tile of smooth neutral ivory/off-white automotive enamel on steel, for a realistic PS3-era heavy truck 3D model. Broad clean uniform paint, extremely subtle fine orange-peel texture, tiny restrained hairline wear and barely visible dust only. Color should remain close to neutral off-white so the engine can tint it gold/yellow or brown. Flat diffuse unlit lighting; absolutely NO specular highlights, NO cast shadows, NO lighting gradients, NO seams, NO edges, NO panels, NO bolts, NO rust patches, NO objects, NO text, NO logos. Perfectly tileable on all four edges. Material scan, not an illustration or photograph of a vehicle. Smooth factory enamel, not wrinkled foil, not fabric and not stone.",
+      "generated_file": "exec-a02c66db-aa34-4b12-946f-4115b93602b6.png"
+    },
+    {
+      "id": "badge",
+      "prompt": "Reference image: the existing game truck side livery. Extract and professionally redraw ONLY its small round bull-with-cowboy-hat emblem shown in the lower-right of the reference, as a crisp high-resolution truck door decal for a newly modeled Livingston heavy semi truck. Preserve the identity: a dark chestnut bull head wearing a wide-brim cowboy hat inside a warm golden circular badge. Improve smooth clean curves and fine definition, tasteful embossed vintage trucking badge style with restrained detail. Below the badge add the exact word \"LIVINGSTON\" in compact cream/gold industrial lettering, centered and readable. The badge and word form one centered isolated decal on a truly transparent square background. No truck, no body panels, no scenery, no extra text, no watermark, no perspective, no cast shadow. Keep the original recognizable bull-and-hat motif, not the generic horn-only bull logo.",
+      "generated_file": "exec-05686c41-e887-43be-ad0c-4e992416ed92.png"
+    }
+  ]
+}

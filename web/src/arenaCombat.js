@@ -1,4 +1,14 @@
 import * as THREE from "three";
+import { NativeSpecialControllers, NATIVE_CONTROLLER_STYLES } from "./nativeSpecialControllers.js";
+import { chooseAIRoster, getAIDriverProfile, planRoadWaypoint, assistAIDriving } from "./aiDriving.js";
+import { blockTerrainStep } from "./drivingPhysics.js";
+import { getHandlingDimensions, getHandlingProfile, stepVehicleHandling, resetHandling } from "./vehicleHandling.js";
+import { stepVehicleSuspension, resetSuspension } from "./vehicleSuspension.js";
+import { resolveVehicleContact } from "./vehicleContacts.js";
+import { getNormalizedVehicleStats, getVehicleMaxHp } from "./vehicleStats.js";
+import { VehicleProgressStore } from "./vehicleProgress.js";
+import { NATIVE_SPECIAL_NAMES } from "./nativeSpecialNames.js";
+import { createNativeLaunchPlan, NATIVE_DISCO_TOPOLOGY, createWheelFortuneShot } from "./nativeSpecialRules.js";
 import { ArenaQuestSystem } from "./arenaQuest.js";
 import {
   resolveCarAgainstArenaColliders,
@@ -8,7 +18,8 @@ import {
 import { Route66EventsSystem } from "./arenaEvents.js";
 
 // ---------------------------------------------------------------------------
-// Vigilante 8: 2nd Offense — Authentic PS1 Combat, Lock-On & Homing System,
+// Vigilante 8: 2nd Offense — reconstructed combat using extracted PS1 assets.
+// Damage, timing and special behavior still require comparison with native code.
 // Native Brown '?' & Green 'U.S. ARMY' Special Crates, 18 Unique Car Specials,
 // Secret Combos, Mine Tunnel Portals, Service Station Repair & Free-For-All AI
 // ---------------------------------------------------------------------------
@@ -188,48 +199,29 @@ export const WEAPONS_DB = {
 };
 
 // Canonical Vigilante 8: 2nd Offense Unique Signature Special Weapon per Vehicle (0..17)
+// Names come from the original pilot biographies; effects are ported separately.
 export const VEHICLE_SPECIALS = [
-  { id: "tantrum",   name: "TANTRUM GUN",    style: "tantrum",   color: "#ff6b35", desc: "6-shot cadenced plasma-rocket fury" },        // 00 Wonderwagon
-  { id: "bass",      name: "BASS QUAKE",     style: "bass",      color: "#27d3c6", desc: "Double seismic subwoofer flip shockwave" },   // 01 Thunderbolt
-  { id: "sidecar",   name: "SIDECAR ROCKET", style: "sidecar",   color: "#ffd166", desc: "Blazing turbo ram + tandem sidecar rockets" },// 02 Dakota Stunt Cycle
-  { id: "hook",      name: "STEEL HOOK",     style: "hook",      color: "#ff9f43", desc: "Magnetic tow grapple yank & aerial fling" },  // 03 Samson Tow Truck
-  { id: "thunder",   name: "ROLLING THUNDER",style: "thunder",   color: "#ff4757", desc: "3-shell cadenced heavy artillery barrage" },  // 04 Livingston Truck
-  { id: "abduction", name: "TRACTOR BEAM",   style: "abduction", color: "#39ff88", desc: "UFO tractor beam lifts & slams rival" },      // 05 Xanadu RV
-  { id: "laser",     name: "SUPER LASER",    style: "laser",     color: "#00f2ff", desc: "Multi-target piercing cyan plasma beam" },    // 06 Palomino XIII
-  { id: "lemming",   name: "LEMMING SWARM",  style: "lemming",   color: "#ff5e57", desc: "5x high-arc diving cluster homing missiles" },// 07 El Guerrero
-  { id: "smog",      name: "SMOG CHECK",     style: "smog",      color: "#9acd32", desc: "Choking toxic burning cloud + exhaust trail" },// 08 Blue Burro Bus
-  { id: "lightning", name: "LIGHTNING BOLT", style: "lightning", color: "#ffe066", desc: "Zig-zag high-voltage chain lightning arc" },  // 09 Excelsior Stretch
-  { id: "riptide",   name: "RIPTIDE WAVE",   style: "riptide",   color: "#1e90ff", desc: "Surging forward plasma-wave knockback cone" },// 10 Tsunami
-  { id: "photon",    name: "PHOTON PULSE",   style: "photon",    color: "#70a1ff", desc: "6x alternating twin electric plasma pulses" },// 11 Marathon
-  { id: "lunar",     name: "LUNAR GRAVITY",  style: "lunar",     color: "#c56cf0", desc: "Zero-G purple crater dome + slam collapse" }, // 12 Moon Trekker
-  { id: "scrap",     name: "SCRAP CANNON",   style: "scrap",     color: "#ffa502", desc: "6x incendiary heavy scrap-metal rain" },      // 13 Grubb Dual Loader
-  { id: "timewarp",  name: "TIME WARP",      style: "timewarp",  color: "#00d2d3", desc: "34m temporal freeze bubble + speed surge" },  // 14 Chrono Stinger
-  { id: "disruptor", name: "DISRUPTOR RING", style: "disruptor", color: "#ff4d94", desc: "3x sequential expanding neon sonic rings" },  // 15 Vertigo
-  { id: "railgun",   name: "BRIMSTONE RAIL", style: "railgun",   color: "#ff3838", desc: "Hypersonic tank railgun + recoil shock" },    // 16 Goliath Halftrack
-  { id: "tomahawk",  name: "TOMAHAWK BLADE", style: "tomahawk",  color: "#ff9f1a", desc: "Twin curving converging plasma blades" },     // 17 Wapiti 4WD
-];
+  { id: "tantrum", style: "tantrum", color: "#ff6b35" },
+  { id: "wheel_fortune", style: "wheel_fortune", color: "#27d3c6" },
+  { id: "sidecar", style: "sidecar", color: "#ffd166" },
+  { id: "hook", style: "hook", color: "#ff9f43" },
+  { id: "thunder", style: "thunder", color: "#ff4757" },
+  { id: "abduction", style: "abduction", color: "#39ff88" },
+  { id: "laser", style: "laser", color: "#00f2ff" },
+  { id: "lemming", style: "lemming", color: "#ff5e57" },
+  { id: "smog", style: "smog", color: "#9acd32" },
+  { id: "lightning", style: "lightning", color: "#ffe066" },
+  { id: "riptide", style: "riptide", color: "#1e90ff" },
+  { id: "photon", style: "photon", color: "#70a1ff" },
+  { id: "lunar", style: "lunar", color: "#c56cf0" },
+  { id: "scrap", style: "scrap", color: "#ffa502" },
+  { id: "timewarp", style: "timewarp", color: "#00d2d3" },
+  { id: "disruptor", style: "disruptor", color: "#ff4d94" },
+  { id: "railgun", style: "railgun", color: "#ff3838" },
+  { id: "tomahawk", style: "tomahawk", color: "#ff9f1a" },
+].map((special, index) => ({ ...special, name: NATIVE_SPECIAL_NAMES[index] }));
 
-// Authentic SLUS_008.68 48-byte vehicle spec normalizer (0x80063A80):
-//   top_speed    (u16[22]): 6490 (Grubb) .. 51400 (Tsunami)
-//   acceleration (u16[09]): 5267 (Livingston) .. 48921 (Marathon EV)
-//   armor / mass (u16[21]): 2048 (Dakota Bike) .. 18432 (Livingston Semi)
-//   avoidance    (u16[23]): 6564 (Goliath) .. 51237 (Marathon EV)
-export function getNormalizedVehicleStats(rawStats) {
-  const rs = rawStats || {};
-  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-  const spdNorm = clamp01(((rs.top_speed ?? 26000) - 6490) / (51400 - 6490));
-  const accNorm = clamp01(((rs.acceleration ?? 24000) - 5267) / (48921 - 5267));
-  const armNorm = clamp01(((rs.armor ?? 10000) - 2048) / (18432 - 2048));
-  const avdNorm = clamp01(((rs.avoidance ?? 22000) - 6564) / (51237 - 6564));
-  return {
-    spdNorm,
-    accNorm,
-    armNorm,
-    avdNorm,
-    baseMaxHp: Math.round(78 + armNorm * 82), // 78 (Dakota) .. 160 (Livingston Semi)
-    mass: 0.55 + armNorm * 1.45,              // 0.55 (Dakota) .. 2.00 (Livingston Semi)
-  };
-}
+export { getNormalizedVehicleStats } from "./vehicleStats.js";
 
 export const STANDARD_WEAPON_POOL = ["rockets", "homing", "cannon", "mortar", "mines", "flamer"];
 export const MAX_WEAPON_SLOTS = 3;
@@ -419,6 +411,7 @@ export class ArenaCombatSystem {
 
     // Authentic PS1 Player Combat State:
     // - Starts with Machine Gun (∞) ONLY, 3 EMPTY weapon slots, and 0 Special ammo (must find Green Crate!)
+    this.progressStore = new VehicleProgressStore();
     this.player = {
       hp: 100,
       maxHp: 100,
@@ -489,51 +482,12 @@ export class ArenaCombatSystem {
   setGameMode(mode) { return this.questSystem.setMode(mode); }
   updateQuest(dt, elapsed, meta) { this.questSystem.update(dt, elapsed, meta); }
 
-  // Fast BFS pathfinder across the 89-node ROUTE66.EXP RSEG/JUNC road graph for smarter AI cruising!
-  _computeRoadWaypoint(ax, az, tx, tz, graph) {
-    if (!graph || !graph.nodes || graph.nodes.length < 2) return null;
-    const nodes = graph.nodes;
-    const adj = graph.adj;
-    let startIdx = -1, startD2 = Infinity;
-    let goalIdx = -1, goalD2 = Infinity;
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      const d1 = (n.x - ax) * (n.x - ax) + (n.z - az) * (n.z - az);
-      if (d1 < startD2) { startD2 = d1; startIdx = i; }
-      const d2 = (n.x - tx) * (n.x - tx) + (n.z - tz) * (n.z - tz);
-      if (d2 < goalD2) { goalD2 = d2; goalIdx = i; }
-    }
-    if (startIdx < 0 || goalIdx < 0 || startIdx === goalIdx) return null;
-    // BFS from startIdx to goalIdx
-    const parent = new Int16Array(nodes.length).fill(-1);
-    const queue = [startIdx];
-    parent[startIdx] = startIdx;
-    let head = 0;
-    let found = false;
-    while (head < queue.length) {
-      const u = queue[head++];
-      if (u === goalIdx) { found = true; break; }
-      const nbrs = adj[u];
-      if (!nbrs) continue;
-      for (let k = 0; k < nbrs.length; k++) {
-        const v = nbrs[k];
-        if (parent[v] === -1) {
-          parent[v] = u;
-          queue.push(v);
-        }
-      }
-    }
-    if (!found) return null;
-    // Walk back from goalIdx to find the 1st/2nd step ahead of startIdx
-    let cur = goalIdx;
-    let prev = goalIdx;
-    while (cur !== startIdx && parent[cur] !== startIdx) {
-      prev = cur;
-      cur = parent[cur];
-    }
-    // If already very close to `cur`, look one node further ahead (`prev`) so turning is silky smooth!
-    const pick = Math.hypot(nodes[cur].x - ax, nodes[cur].z - az) < 16 ? prev : cur;
-    return nodes[pick];
+  _computeRoadWaypoint(ax, az, tx, tz, graph, car = null) {
+    return planRoadWaypoint(ax, az, tx, tz, graph, {
+      speed: car ? Math.hypot(car.vx, car.vz) : 0,
+      sampleHeight: this.sampleHeight,
+      blockedEdges: car?.blockedRouteEdges,
+    });
   }
 
   getPlayerSpecialInfo() {
@@ -701,6 +655,7 @@ export class ArenaCombatSystem {
   }
 
   attachPlayerVehicle(vehicleRoot, vehIdx, variant, renderMode) {
+    this.nativeControllers?.clear();
     if (this.player.vehicleRoot) {
       if (this.player.mgMount?.node) this.player.vehicleRoot.remove(this.player.mgMount.node);
       if (this.player.shieldNode) this.player.vehicleRoot.remove(this.player.shieldNode);
@@ -709,17 +664,28 @@ export class ArenaCombatSystem {
       }
     }
 
+    if (this.player.vehicleIndex !== vehIdx) {
+      this.savePlayerProgress();
+      const saved = this.progressStore?.load(vehIdx);
+      this.player.salvage = saved?.salvage || 0;
+      this.player.salvageBonuses = saved?.bonuses || { speed: 0, accel: 0, armor: 0, avoid: 0 };
+      this.player.hotrodUnlocked = saved?.hotrodUnlocked || false;
+    }
+    this.player.vehicleIndex = vehIdx;
+    this.player.variant = variant;
     this.player.vehicleRoot = vehicleRoot;
     this.player.hardpoints = this.getVehicleHardpoints(vehIdx, variant, renderMode);
 
     // Sync authentic SLUS_008.68 Armor / Mass / Avoidance stats for this vehicle!
     const vehManifest = this.getManifest?.();
     const vehEntry = vehManifest?.vehicles?.[vehIdx];
+    this.player.rawStats = vehEntry?.raw_stats;
     const st = getNormalizedVehicleStats(vehEntry?.raw_stats);
     const prevRatio = this.player.maxHp > 0 ? this.player.hp / this.player.maxHp : 1;
     this.player.vehStats = st;
-    this.player.maxHp = st.baseMaxHp + this.player.salvageBonuses.armor * 10;
-    this.player.hp = Math.min(this.player.maxHp, Math.max(1, Math.round(prevRatio * this.player.maxHp)));
+    this.player.maxHp = getVehicleMaxHp(this.player.rawStats, variant, this.player.salvageBonuses.armor);
+    this.player.hp = this.player.deadTimer > 0 || this.player.hp <= 0 ? 0
+      : Math.min(this.player.maxHp, Math.max(1, Math.round(prevRatio * this.player.maxHp)));
 
     if (!vehicleRoot || !this.combatManifest) return;
 
@@ -750,8 +716,7 @@ export class ArenaCombatSystem {
         if (s?.mount?.node) this.player.vehicleRoot.remove(s.mount.node);
       }
     }
-    const baseHp = this.player.vehStats?.baseMaxHp ?? 100;
-    this.player.maxHp = baseHp + this.player.salvageBonuses.armor * 10;
+    this.player.maxHp = getVehicleMaxHp(this.player.rawStats, this.player.variant, this.player.salvageBonuses.armor);
     this.player.hp = this.player.maxHp;
     this.player.shield = 0;
     this.player.doubleTimer = 0;
@@ -768,6 +733,32 @@ export class ArenaCombatSystem {
     this.player.recentHits = [];
     if (this.player.shieldNode) this.player.shieldNode.visible = false;
     this.player.hudDirty = true;
+  }
+
+  savePlayerProgress() {
+    this.progressStore?.save(this.player.vehicleIndex, {
+      salvage: this.player.salvage, bonuses: this.player.salvageBonuses,
+      hotrodUnlocked: this.player.hotrodUnlocked === true,
+    });
+  }
+
+  applySalvageUpgrade(kind) {
+    if (!['speed', 'accel', 'armor', 'avoid'].includes(kind)) return;
+    this.player.salvage++;
+    const previous = this.player.salvageBonuses[kind] || 0;
+    this.player.salvageBonuses[kind] = Math.min(5, previous + 1);
+    this.player.maxHp = getVehicleMaxHp(this.player.rawStats, this.player.variant, this.player.salvageBonuses.armor);
+    if (kind === 'armor' && previous < 5) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
+    this.savePlayerProgress();
+  }
+
+  applyHotrodEvolution() {
+    if (this.player.variant === 'upgraded') return;
+    this.player.variant = 'upgraded';
+    this.player.hotrodUnlocked = true;
+    this.player.maxHp = getVehicleMaxHp(this.player.rawStats, 'upgraded', this.player.salvageBonuses.armor);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
+    this.savePlayerProgress();
   }
 
   getActivePlayerWeapon() {
@@ -1365,13 +1356,14 @@ export class ArenaCombatSystem {
   // 4. Free-For-All AI Enemies (4 Rivals Fighting Each Other & Player!)
   // -------------------------------------------------------------------------
   clearDynamicEntities() {
+    this.nativeControllers?.clear();
     for (const p of this.projectiles) this.combatGroup.remove(p.mesh);
     for (const m of this.mines) this.combatGroup.remove(m.mesh);
     for (const b of this.beams) { this.combatGroup.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); }
     for (const fx of this.activeSpecialFX) {
       if (fx.mesh) {
         this.combatGroup.remove(fx.mesh);
-        fx.mesh.traverse?.((o) => {
+        if (!fx.sharedAsset) fx.mesh.traverse?.((o) => {
           if (o.geometry) o.geometry.dispose();
           if (o.material) o.material.dispose();
         });
@@ -1439,7 +1431,8 @@ export class ArenaCombatSystem {
 
     const playerIdx = this.getPlayerVehicleIndex();
     // 4 Lively Free-For-All Rivals!
-    const chosen = AI_ROSTER_PREFERRED.filter((i) => i !== playerIdx).slice(0, 4);
+    const chosen = this.quest.active ? AI_ROSTER_PREFERRED.filter((i) => i !== playerIdx).slice(0, 4)
+      : chooseAIRoster(manifest.vehicles, playerIdx, 4);
     const spawns = meta.spawns || [];
 
     const created = await Promise.all(
@@ -1452,7 +1445,7 @@ export class ArenaCombatSystem {
         const gltfScene = await this.loadGlbClone(`/${varMeta.file}`);
         if (mySeq !== this.spawnSeq) return null;
 
-        const { wheelNodes, frontWheelNodes, animGroups } = this.prepareVehicleRoot(gltfScene);
+        const { wheelNodes, frontWheelNodes, animGroups, wheelSusp } = this.prepareVehicleRoot(gltfScene);
         const root = new THREE.Group();
         root.name = `enemy_${veh.slug}_${slot}`;
         const pivot = new THREE.Group();
@@ -1517,7 +1510,7 @@ export class ArenaCombatSystem {
 
         const sp = spawns[(slot + 1) % Math.max(spawns.length, 1)] || { x: -150 + slot * 90, z: -40 + slot * 40, yaw: 0 };
         const gy = this.sampleHeight(sp.x, sp.z);
-        const vehStats = getNormalizedVehicleStats(veh.raw_stats);
+        const vehStats = { ...getNormalizedVehicleStats(veh.raw_stats), baseMaxHp: getVehicleMaxHp(veh.raw_stats, variant, 0) };
         const aiArchetype =
           vehStats.armNorm >= 0.62
             ? "brawler"
@@ -1530,9 +1523,11 @@ export class ArenaCombatSystem {
           vehIdx,
           name: veh.name,
           driver: veh.driver,
+          variant,
           rawStats: veh.raw_stats,
           vehStats,
-          mass: vehStats.mass,
+          mass: vehStats.collisionMass,
+          handlingProfile: getHandlingProfile(vehStats, getHandlingDimensions(veh, variant, renderMode), wheelSusp),
           specialInfo: VEHICLE_SPECIALS[vehIdx] || VEHICLE_SPECIALS[0],
           root,
           pivot,
@@ -1690,7 +1685,7 @@ export class ArenaCombatSystem {
     this.beams.push({ mesh, age: 0, life });
   }
 
-  // Jagged high-voltage 3D electric arc (Excelsior Lightning Bolt + chain jumps!)
+  // Jagged high-voltage 3D electric arc (Excelsior Chain Lightning + chain jumps!)
   spawnLightningFX(x0, y0, z0, x1, y1, z1, colorHex = 0xffe066, life = 0.42) {
     const segs = 10;
     const pts = [];
@@ -2008,10 +2003,52 @@ export class ArenaCombatSystem {
     return target.alive && target.jammerTimer <= 0;
   }
 
+  getNativeControllers() {
+    return this.nativeControllers ||= new NativeSpecialControllers({
+      actors: () => [this.getPlayerCar(), ...this.enemies],
+      projectiles: () => this.projectiles,
+      alive: c => c === this.getPlayerCar() ? this.player.deadTimer <= 0 : (c.weapon ? c.life > 0 : c.alive),
+      visual: c => c === this.getPlayerCar() ? this.player.vehicleRoot : c.pivot,
+      height: (x, z, y) => this.sampleHeight(x, z, y),
+      blocked: (x, y, z) => {
+        const meta = this.getArenaMeta();
+        if (!meta) return true;
+        const w = meta.world;
+        return x < w.min_x + 16 || x > w.max_x - 16 || z < w.min_z + 16 || z > w.max_z - 16
+          || Boolean(pointHitsArenaColliders(x, y, z, meta, this.disabledColliderNodes, 0.8));
+      },
+      model: key => {
+        const template = this.projectileTemplates[key];
+        if (!template) return null;
+        const mesh = template.clone(true);
+        this.combatGroup.add(mesh);
+        return mesh;
+      },
+      remove: mesh => { if (mesh) this.combatGroup.remove(mesh); }, // Cached GLB resources are shared.
+      place: (mesh, x, y, z, yaw, scale) => {
+        if (!mesh) return;
+        mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.scale.setScalar(scale);
+      },
+      damage: (victim, amount, state) => {
+        if (victim === this.getPlayerCar()) this.damagePlayer(amount, state.car.x, state.car.z, { skipKnockback: true });
+        else this._applyDamageToEnemy(victim, amount, state.car.x, state.car.z, state.owner, 'special', true, { skipKnockback: true });
+      },
+    });
+  }
+
+  canActivateSpecial(spInfo, car, target) {
+    if (car.nativeControl || this.nativeControllers?.busy(car)) return false;
+    if (spInfo.style !== 'hook') return true;
+    if (!this._isTargetLockable(target)) return false;
+    const object = target === 'player' ? this.getPlayerCar() : target;
+    return Math.hypot(object.x - car.x, object.z - car.z) <= 72;
+  }
+
   firePlayerWeapon(isSpecial = false, isCombo = false, comboIdx = 0) {
     if (this.quest.active && (this.quest.completed || this.quest.failed)) return;
     if (this.player.deadTimer > 0) return;
     const pc = this.getPlayerCar();
+    if (pc.nativeControl) return;
 
     // Firing Special via [G], Right-Click, OR having Slot 4 (SPECIAL) selected!
     if (isSpecial || this.player.activeSlot === 3) {
@@ -2022,9 +2059,14 @@ export class ArenaCombatSystem {
         this.player.hudDirty = true;
         return;
       }
+      const spInfo = this.getPlayerSpecialInfo();
+      if (!this.canActivateSpecial(spInfo, pc, this.lockedEnemy)) {
+        this.onPopup(pc.nativeControl || this.nativeControllers?.busy(pc)
+          ? 'AGUARDE O ESPECIAL TERMINAR' : 'TRAVE UM ALVO AO ALCANCE DO ESPECIAL', spInfo.color);
+        return;
+      }
       this.player.specialAmmo--;
       this.player.fireCd = 0.72;
-      const spInfo = this.getPlayerSpecialInfo();
       const dmgMult = this.player.doubleTimer > 0 ? 2.0 : 1.0;
       this.executeUniqueSpecial("player", pc, spInfo, this.lockedEnemy, dmgMult);
       if (this.player.specialAmmo <= 0 && this.player.activeSlot === 3) {
@@ -2281,8 +2323,10 @@ export class ArenaCombatSystem {
     if (owner === "player") this.player.shake = Math.min(1.2, this.player.shake + 0.35);
   }
 
-  // Unique Signature Special Attack for EACH of the 18 vehicles (authentic PS1 SHARED/*.DLL behaviors!)
+  // Reconstructed special behavior. Native launch audio is audited separately;
+  // effects, damage and timing are not yet fully ported from the DLL callbacks.
   executeUniqueSpecial(owner, car, spInfo, target, dmgMult = 1.0) {
+    if (!this.canActivateSpecial(spInfo, car, target)) return false;
     const colHex = new THREE.Color(spInfo.color).getHex();
     const lockT = this._isTargetLockable(target) ? target : null;
     if (owner === "player") {
@@ -2303,49 +2347,46 @@ export class ArenaCombatSystem {
     };
     const isAliveShooter = () => (owner === "player" ? this.player.deadTimer <= 0 : car.alive);
 
-    switch (spInfo.style) {
-      case "tantrum": {
-        // 00 Wonderwagon — TANTRUM GUN: 6 cadenced rapid-fire plasma rockets!
-        for (let k = 0; k < 6; k++) {
-          this._scheduleEvent(k * 0.085, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            const sp = (k % 2 === 0 ? -1 : 1) * (0.04 + k * 0.015);
-            const aim = this._computeAutoAimAngles(o.x, o.y, o.z, o.c.yaw + sp, o.c.pitch, lockT, WEAPONS_DB.rockets);
-            this.spawnProjectile(owner, WEAPONS_DB.rockets, o.x, o.y, o.z, aim.yaw, aim.pitch, lockT, 0.72 * dmgMult, null, null, null, { isHeavyFinisher: k >= 4, specialTag: spInfo.name });
-            this.spawnFlipbook("muzzle_rocket", o.x, o.y, o.z, 0.95, { color: colHex });
-          });
-        }
-        break;
-      }
-
-      case "bass": {
-        // 01 Thunderbolt — BASS QUAKE: Double seismic subwoofer flip pulse!
-        const pulse = (scale, dmg) => {
+    const variant = owner === 'player' ? this.getPlayerVariant?.() : car.variant;
+    if (NATIVE_CONTROLLER_STYLES.has(spInfo.style)) {
+      return this.getNativeControllers().start(spInfo.style, owner, car, lockT === 'player' ? this.getPlayerCar() : lockT,
+        variant === 'upgraded' ? 'upgraded' : 'stock', dmgMult);
+    }
+    const nativePlan = createNativeLaunchPlan(spInfo.style, variant);
+    if (nativePlan) {
+      for (const shot of nativePlan) {
+        const launch = () => {
           if (!isAliveShooter()) return;
           const o = getOrigin();
-          this.spawnShockRing(o.c.x, o.c.y + 0.45, o.c.z, scale, colHex);
-          this.spawnFlipbook("explosion_burst", o.c.x, o.c.y + 1.8, o.c.z, 1.25, { color: colHex });
-          this.applySplashDamage(o.c.x, o.c.y + 1.0, o.c.z, 26.0, dmg * dmgMult, owner, null, "special", true, { extraKnockback: 2.5, flipTarget: true });
+          const direction = shot.backwards ? -1 : 1;
+          const yaw = o.c.yaw + (shot.backwards ? Math.PI : 0);
+          const pitch = (o.c.pitch || 0) * direction;
+          const x = o.c.x + o.fx * 2 * direction + o.rx * shot.side;
+          const z = o.c.z + o.fz * 2 * direction + o.rz * shot.side;
+          this.spawnProjectile(owner, shot.weapon, x, o.y, z, yaw, pitch,
+            shot.weapon.homing ? lockT : null, dmgMult,
+            Math.sin(yaw) * Math.cos(pitch) * shot.weapon.speed + (o.c.vx || 0),
+            -Math.sin(pitch) * shot.weapon.speed + (o.c.vy || 0),
+            Math.cos(yaw) * Math.cos(pitch) * shot.weapon.speed + (o.c.vz || 0),
+            { ...shot.extra, specialTag: spInfo.name });
         };
-        pulse(2.1, 34);
-        this._scheduleEvent(0.24, () => pulse(2.8, 32));
-        break;
+        if (shot.delay > 0) this._scheduleEvent(shot.delay, launch); else launch();
       }
+      return;
+    }
 
-      case "sidecar": {
-        // 02 Dakota Stunt Cycle — SIDECAR ROCKET: Blazing forward jet ram + 3 tandem homing rockets!
-        car.vx = (car.vx || 0) + fx * 26.0;
-        car.vz = (car.vz || 0) + fz * 26.0;
-        for (let k = 0; k < 3; k++) {
-          this._scheduleEvent(k * 0.10, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            const side = (k - 1) * 1.15;
-            this.spawnProjectile(owner, WEAPONS_DB.homing, o.x + o.rx * side, o.y, o.z + o.rz * side, o.c.yaw + (k - 1) * 0.08, o.c.pitch - 0.04, lockT, 0.95 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
-            this.nextGenVfx?.spawnSparkBurst(o.c.x - o.fx * 1.8, o.c.y + 0.7, o.c.z - o.fz * 1.8, 12, 11);
-          });
-        }
+    switch (spInfo.style) {
+      case "wheel_fortune": {
+        // Wheel O' Fortune launches one native projectile; it is not a radial pulse.
+        const variant = owner === 'player' ? this.getPlayerVariant?.() : car.variant;
+        const shot = createWheelFortuneShot(variant, this.specialRandom || Math.random);
+        const pitch = car.pitch || 0;
+        const cp = Math.cos(pitch);
+        this.spawnProjectile(owner, shot.weapon, sx, sy, sz, car.yaw, pitch, null, dmgMult,
+          fx * cp * shot.weapon.speed + (car.vx || 0),
+          -Math.sin(pitch) * shot.weapon.speed + (car.vy || 0),
+          fz * cp * shot.weapon.speed + (car.vz || 0),
+          { ...shot.extra, specialTag: spInfo.name });
         break;
       }
 
@@ -2371,61 +2412,6 @@ export class ArenaCombatSystem {
             flung: false,
           });
           this.audio?.playWhipCrack(sx, sy, sz, owner === "player");
-        } else {
-          // No close target: fire heavy wrecking-hook projectile forward!
-          const aim = this._computeAutoAimAngles(sx, sy, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.cannon);
-          this.spawnProjectile(owner, WEAPONS_DB.cannon, sx, sy, sz, aim.yaw, aim.pitch, null, 1.85 * dmgMult, null, null, null, { extraKnockback: 2.6, flipTarget: true, isHeavyFinisher: true, specialTag: spInfo.name });
-        }
-        break;
-      }
-
-      case "thunder": {
-        // 04 Livingston Truck — ROLLING THUNDER: 3 heavy cadenced artillery shells!
-        for (let k = 0; k < 3; k++) {
-          this._scheduleEvent(k * 0.18, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            const sp = (k - 1) * 0.08;
-            const aim = this._computeAutoAimAngles(o.x, o.y + 0.5, o.z, o.c.yaw + sp, o.c.pitch, lockT, WEAPONS_DB.cannon);
-            this.spawnProjectile(owner, WEAPONS_DB.cannon, o.x, o.y + 0.5, o.z, aim.yaw, aim.pitch, null, 1.25 * dmgMult, null, null, null, { extraKnockback: 2.2, isHeavyFinisher: true, specialTag: spInfo.name });
-            this.spawnFlipbook("muzzle_rocket", o.x, o.y + 0.5, o.z, 1.45, { color: colHex });
-          });
-        }
-        break;
-      }
-
-      case "abduction": {
-        // 05 Xanadu RV — UFO TRACTOR BEAM: Lifts enemy 11m skyward in glowing green beam, then slams down!
-        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
-        if (tgtObj && Math.hypot(tgtObj.x - car.x, tgtObj.z - car.z) < 82) {
-          const coneGeo = new THREE.CylinderGeometry(1.1, 4.4, 22, 20, 1, true);
-          const coneMat = new THREE.MeshBasicMaterial({
-            color: 0x39ff88,
-            transparent: true,
-            opacity: 0.42,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            side: THREE.DoubleSide,
-          });
-          const cone = new THREE.Mesh(coneGeo, coneMat);
-          cone.userData.noGTAO = true;
-          cone.position.set(tgtObj.x, tgtObj.y + 11, tgtObj.z);
-          this.combatGroup.add(cone);
-          this.activeSpecialFX.push({
-            kind: "tractor_beam",
-            owner,
-            targetRef: lockT,
-            dmgMult,
-            mesh: cone,
-            age: 0,
-            life: 1.25,
-            slammed: false,
-          });
-        } else {
-          // Fallback: 4 homing UFO orbs when no target is in tractor range
-          for (const sp of [-0.28, -0.09, 0.09, 0.28]) {
-            this.spawnProjectile(owner, WEAPONS_DB.homing, sx, sy, sz, car.yaw + sp, car.pitch - 0.1, lockT, 0.95 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
-          }
         }
         break;
       }
@@ -2433,59 +2419,35 @@ export class ArenaCombatSystem {
       case "laser": {
         // 06 Palomino XIII — SUPER LASER: Multi-target piercing cyan beam along full 125m ray!
         const aim = this._computeAutoAimAngles(sx, sy, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.rockets);
-        const dfx = Math.sin(aim.yaw), dfz = Math.cos(aim.yaw);
-        const ex = sx + dfx * 125, ey = sy, ez = sz + dfz * 125;
+        const cp = Math.cos(aim.pitch);
+        const dfx = Math.sin(aim.yaw) * cp, dfy = -Math.sin(aim.pitch), dfz = Math.cos(aim.yaw) * cp;
+        const ex = sx + dfx * 125, ey = sy + dfy * 125, ez = sz + dfz * 125;
         this.spawnBeamFX(sx, sy, sz, ex, ey, ez, colHex, 0.42, 0.46);
         this.spawnBeamFX(sx, sy, sz, ex, ey, ez, 0xffffff, 0.14, 0.36);
         // Pierce EVERY enemy along the beam segment!
         const pc = this.getPlayerCar();
-        const checkRayHit = (ref, obj) => {
-          const vx = obj.x - sx, vz = obj.z - sz;
-          const proj = vx * dfx + vz * dfz;
+        const checkRayHit = (obj) => {
+          const vx = obj.x - sx, vy = obj.y + 1.3 - sy, vz = obj.z - sz;
+          const proj = vx * dfx + vy * dfy + vz * dfz;
           if (proj < 1 || proj > 125) return false;
-          const perp = Math.abs(vx * dfz - vz * dfx);
+          const perp = Math.hypot(vx - proj * dfx, vy - proj * dfy, vz - proj * dfz);
           return perp < 4.6;
         };
         let hitAny = false;
         for (const e of this.enemies) {
           if (!e.alive || e === owner) continue;
-          if (checkRayHit(e, e)) {
+          if (checkRayHit(e)) {
             hitAny = true;
             this.spawnExplosion(e.x, e.y + 1.3, e.z, 1.25, false, colHex);
             this._applyDamageToEnemy(e, 54 * dmgMult, sx, sz, owner, "special", true, { extraKnockback: 1.6 });
           }
         }
-        if (owner !== "player" && this.player.deadTimer <= 0 && checkRayHit("player", pc)) {
+        if (owner !== "player" && this.player.deadTimer <= 0 && checkRayHit(pc)) {
           hitAny = true;
           this.spawnExplosion(pc.x, pc.y + 1.3, pc.z, 1.25, false, colHex);
           this.damagePlayer(46 * dmgMult, sx, sz, { extraKnockback: 1.4 });
         }
         if (!hitAny) this.spawnExplosion(ex, this.sampleHeight(ex, ez) + 1.0, ez, 1.1, false, colHex);
-        break;
-      }
-
-      case "lemming": {
-        // 07 El Guerrero — LEMMING SWARM: 5 high-arc top-down diving cluster homing missiles!
-        for (let k = 0; k < 5; k++) {
-          this._scheduleEvent(k * 0.08, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            const sp = (k - 2) * 0.17;
-            this.spawnProjectile(owner, WEAPONS_DB.homing, o.x, o.y + 0.6, o.z, o.c.yaw + sp, -0.45, lockT, 0.88 * dmgMult, Math.sin(o.c.yaw + sp) * 44, 24.0, Math.cos(o.c.yaw + sp) * 44, { isHeavyFinisher: true, specialTag: spInfo.name });
-          });
-        }
-        break;
-      }
-
-      case "smog": {
-        // 08 Blue Burro Bus — SMOG CHECK: Choking burning toxic exhaust ring + lingering hazard cloud!
-        for (let i = 0; i < 10; i++) {
-          const ang = (Math.PI * 2 * i) / 10;
-          this.spawnProjectile(owner, WEAPONS_DB.flamer, car.x + Math.sin(ang) * 2.5, car.y + 1.2, car.z + Math.cos(ang) * 2.5, ang, 0, null, 1.5 * dmgMult, null, null, null, { isHeavyFinisher: true, specialTag: spInfo.name });
-        }
-        this.spawnHazardPool(owner, car.x - fx * 3.2, car.z - fz * 3.2, 9.5, 5.5, "smog", 0x9acd32, dmgMult);
-        this.spawnExplosion(car.x, car.y + 1.2, car.z, 1.4, false, colHex, "fire");
-        this.applySplashDamage(car.x, car.y + 1.0, car.z, 17.0, 38 * dmgMult, owner, null, "special", true, { ignite: true, slowTarget: true });
         break;
       }
 
@@ -2513,121 +2475,17 @@ export class ArenaCombatSystem {
         break;
       }
 
-      case "riptide": {
-        // 10 Tsunami — RIPTIDE WAVE: 3 surging forward plasma wave fronts sweeping enemies ahead!
-        for (let k = 0; k < 3; k++) {
-          this._scheduleEvent(k * 0.14, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            const dist = 10 + k * 14;
-            const wx = o.c.x + o.fx * dist;
-            const wz = o.c.z + o.fz * dist;
-            const wy = this.sampleHeight(wx, wz) + 0.55;
-            this.spawnShockRing(wx, wy, wz, 1.65 + k * 0.4, colHex);
-            this.applySplashDamage(wx, wy + 0.8, wz, 14.0 + k * 2.5, 28 * dmgMult, owner, null, "special", true, { extraKnockback: 2.6 });
-          });
-        }
-        break;
-      }
-
       case "photon": {
-        // 11 Marathon — PHOTON PULSE: 6 alternating twin electric plasma bolts with stun-slow!
-        for (let k = 0; k < 6; k++) {
-          this._scheduleEvent(k * 0.08, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            const side = (k % 2 === 0 ? -1 : 1) * 0.95;
-            const px = o.x + o.rx * side, pz = o.z + o.rz * side;
-            const aim = this._computeAutoAimAngles(px, o.y, pz, o.c.yaw, o.c.pitch, lockT, WEAPONS_DB.homing);
-            this.spawnProjectile(owner, WEAPONS_DB.homing, px, o.y, pz, aim.yaw, aim.pitch, lockT, 0.62 * dmgMult, null, null, null, { slowTarget: true, isHeavyFinisher: k >= 4, specialTag: spInfo.name });
-            this.spawnBeamFX(px, o.y, pz, px + o.fx * 4.5, o.y, pz + o.fz * 4.5, colHex, 0.14, 0.14);
-          });
-        }
-        break;
-      }
-
-      case "lunar": {
-        // 12 Moon Trekker — LUNAR GRAVITY: Persistent purple Zero-G dome that floats & spins rivals, then collapses!
-        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
-        const cx = tgtObj ? tgtObj.x : car.x + fx * 28;
-        const cz = tgtObj ? tgtObj.z : car.z + fz * 28;
-        const cy = this.sampleHeight(cx, cz);
-        const domeGeo = new THREE.SphereGeometry(16, 20, 14);
-        const domeMat = new THREE.MeshBasicMaterial({
-          color: 0xc56cf0,
-          transparent: true,
-          opacity: 0.24,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-          wireframe: false,
-        });
-        const dome = new THREE.Mesh(domeGeo, domeMat);
-        dome.userData.noGTAO = true;
-        dome.position.set(cx, cy + 3.5, cz);
-        this.combatGroup.add(dome);
-        this.activeSpecialFX.push({
-          kind: "lunar_dome",
-          owner,
-          x: cx,
-          y: cy,
-          z: cz,
-          radius: 17.5,
-          dmgMult,
-          mesh: dome,
-          age: 0,
-          life: 2.1,
-          collapsed: false,
-        });
-        this.spawnShockRing(cx, cy + 0.5, cz, 2.2, colHex);
-        break;
-      }
-
-      case "scrap": {
-        // 13 Grubb Dual Loader — SCRAP CANNON: 6 incendiary arcing scrap bombs raining over area!
-        for (let k = 0; k < 6; k++) {
-          this._scheduleEvent(k * 0.075, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            const sp = (k - 2.5) * 0.14;
-            const aim = this._computeAutoAimAngles(o.x, o.y + 0.7, o.z, o.c.yaw + sp, o.c.pitch, lockT, WEAPONS_DB.mortar);
-            this.spawnProjectile(owner, WEAPONS_DB.mortar, o.x, o.y + 0.7, o.z, aim.yaw + sp * 0.4, aim.pitch, null, 0.75 * dmgMult, aim.vx * (0.85 + k * 0.05), aim.vy + 4, aim.vz * (0.85 + k * 0.05), { ignite: true, isHeavyFinisher: true, specialTag: spInfo.name });
-          });
-        }
-        break;
-      }
-
-      case "timewarp": {
-        // 14 Chrono Stinger — TIME WARP: 34m cyan temporal freeze bubble + speed surge for Chrono Stinger!
-        const bubbleGeo = new THREE.SphereGeometry(1.0, 22, 16);
-        const bubbleMat = new THREE.MeshBasicMaterial({
-          color: 0x00e5ff,
-          transparent: true,
-          opacity: 0.22,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        });
-        const bubble = new THREE.Mesh(bubbleGeo, bubbleMat);
-        bubble.userData.noGTAO = true;
-        bubble.position.set(car.x, car.y + 1.5, car.z);
-        this.combatGroup.add(bubble);
-        this.activeSpecialFX.push({
-          kind: "time_bubble",
-          owner,
-          x: car.x,
-          y: car.y,
-          z: car.z,
-          maxRadius: 34,
-          dmgMult,
-          mesh: bubble,
-          age: 0,
-          life: 3.2,
-        });
-        car.vx = (car.vx || 0) + fx * 18;
-        car.vz = (car.vz || 0) + fz * 18;
-        this.spawnShockRing(car.x, car.y + 0.45, car.z, 2.8, colHex);
-        this.applySplashDamage(car.x, car.y + 1.0, car.z, 34.0, 32 * dmgMult, owner, null, "special", true, { slowTarget: true, extraKnockback: 1.2 });
+        const bank = variant === 'upgraded' ? 'upgraded' : 'stock';
+        const template = this.projectileTemplates[`disco_ball_${bank}`];
+        const mesh = template ? template.clone(true) : new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 8), this.matTracer);
+        mesh.position.set(sx, sy, sz);
+        this.combatGroup.add(mesh);
+        this.activeSpecialFX.push({ kind: 'native_disco_ball', mesh, owner, targetRef: lockT,
+          x: sx, y: sy, z: sz, vy: 16, age: 0, life: NATIVE_DISCO_TOPOLOGY.lifetimeTicks / 60,
+          nextEmission: NATIVE_DISCO_TOPOLOGY.emissionTicks / 60, bank, dmgMult,
+          emittedCount: 0,
+          sharedAsset: Boolean(template) });
         break;
       }
 
@@ -2746,14 +2604,18 @@ export class ArenaCombatSystem {
     const sz = z + fz * 0.55;
 
     let mesh;
-    if (weapon.isFlame) {
+    if (weapon.isGas) {
+      this.geoSpecialGas ||= new THREE.SphereGeometry(0.7, 10, 8);
+      this.matSpecialGas ||= new THREE.MeshBasicMaterial({ color: 0x9acd32, transparent: true, opacity: 0.35, depthWrite: false });
+      mesh = new THREE.Mesh(this.geoSpecialGas, this.matSpecialGas);
+    } else if (weapon.isFlame) {
       mesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.42, 8, 6),
         new THREE.MeshBasicMaterial({ color: 0xff7b1a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
       );
     } else if (weapon.projKey && this.projectileTemplates[weapon.projKey]) {
       mesh = this.projectileTemplates[weapon.projKey].clone(true);
-      const sc = weapon.id === "cannon" ? 1.18 : weapon.id === "mortar" ? 1.28 : 0.80;
+      const sc = weapon.projectileScale ?? (weapon.id === "cannon" ? 1.18 : weapon.id === "mortar" ? 1.28 : 0.80);
       mesh.scale.setScalar(sc);
     } else {
       mesh = new THREE.Mesh(this.geoTracer, this.matTracer);
@@ -2783,20 +2645,24 @@ export class ArenaCombatSystem {
       vz,
       target,
       damage: weapon.damage * dmgMult,
-      life: weapon.id === "mg" ? 1.15 : weapon.isFlame ? 0.65 : 4.8,
+      life: weapon.life ?? (weapon.id === "mg" ? 1.15 : weapon.isFlame ? 0.65 : 4.8),
       trailCd: 0,
       extra,
     });
   }
 
-  // Authentic PS1 WHAMMY! Tracker (hitting with 2+ distinct weapons within 2.5s = bonus damage!)
-  _checkWhammyBonus(victimObj, wepTag, attackerIsPlayer) {
-    const now = performance.now() * 0.001;
-    victimObj.recentHits = (victimObj.recentHits || []).filter((h) => now - h.t < 2.6);
-    victimObj.recentHits.push({ w: wepTag, t: now });
-    const distinct = new Set(victimObj.recentHits.map((h) => h.w)).size;
+  // Reconstructed WHAMMY window; native timing/multiplier have not been decoded.
+  // Keep each attacker's sequence separate and award only when its tier increases.
+  _checkWhammyBonus(victimObj, wepTag, owner) {
+    if (!owner || !wepTag) return 1;
+    const now = this.combatTime || 0;
+    const hits = (victimObj.recentHits || []).filter((h) => now - h.t < 2.6);
+    const previous = new Set(hits.filter((h) => h.owner === owner).map((h) => h.w)).size;
+    victimObj.recentHits = hits.filter((h) => h.owner !== owner || h.w !== wepTag);
+    victimObj.recentHits.push({ owner, w: wepTag, t: now });
+    const distinct = new Set(victimObj.recentHits.filter((h) => h.owner === owner).map((h) => h.w)).size;
     if (distinct >= 2) {
-      if (attackerIsPlayer) {
+      if (owner === 'player' && distinct > previous) {
         this.audio?.playWhammy();
         this.onPopup(`${distinct}× WHAMMY!`, "#ff8c2b");
         this.player.score += distinct * 200;
@@ -2814,7 +2680,7 @@ export class ArenaCombatSystem {
       return;
     }
 
-    const whammyMult = this._checkWhammyBonus(e, wepTag, owner === "player");
+    const whammyMult = this._checkWhammyBonus(e, wepTag, owner);
     const dmg = rawDmg * whammyMult;
     e.hp -= dmg;
 
@@ -2832,12 +2698,13 @@ export class ArenaCombatSystem {
     const dx = e.x - srcX;
     const dz = e.z - srcZ;
     const ln = Math.hypot(dx, dz) || 1;
-    const kb = (opts.extraKnockback || 1.0) * Math.min(20, dmg * 0.45);
-    if (kb > 2) {
+    const massScale = 1 / Math.max(.75, e.vehStats?.collisionMass ?? e.mass ?? 1);
+    const kb = (opts.extraKnockback || 1.0) * Math.min(20, dmg * 0.45) * massScale;
+    if (kb > 2 && !opts.skipKnockback) {
       e.vx += (dx / ln) * kb;
       e.vz += (dz / ln) * kb;
       if (opts.extraKnockback > 1.3) {
-        e.vy = Math.max(e.vy, 9.5 * opts.extraKnockback * 0.5);
+        e.vy = Math.max(e.vy, 9.5 * opts.extraKnockback * 0.5 * massScale);
         e.grounded = false;
       }
     }
@@ -2899,9 +2766,9 @@ export class ArenaCombatSystem {
 
     // Player splash damage
     if (owner !== "player" && this.player.deadTimer <= 0) {
-      const d = Math.hypot(pc.x - x, pc.z - z);
+      const d = Math.hypot(pc.x - x, pc.y + 1.2 - y, pc.z - z);
       if (d < radius + 2.4) {
-        const falloff = Math.max(0.25, 1 - d / (radius + 2.4));
+        const falloff = directTarget === 'player' ? 1 : Math.max(0.25, 1 - d / (radius + 2.4));
         this.damagePlayer(maxDmg * falloff, x, z, opts);
       }
     }
@@ -2910,7 +2777,7 @@ export class ArenaCombatSystem {
     for (const e of this.enemies) {
       if (!e.alive) continue;
       if (owner === e && e !== directTarget) continue;
-      const d = Math.hypot(e.x - x, e.z - z);
+      const d = Math.hypot(e.x - x, e.y + 1.2 - y, e.z - z);
       if (d < radius + e.radius) {
         const falloff = e === directTarget ? 1.0 : Math.max(0.25, 1 - d / (radius + e.radius));
         this._applyDamageToEnemy(e, maxDmg * falloff, x, z, owner, wepTag, isHeavyFinisher || radius >= 9.0, opts);
@@ -3014,8 +2881,11 @@ export class ArenaCombatSystem {
     const dx = pc.x - srcX;
     const dz = pc.z - srcZ;
     const ln = Math.hypot(dx, dz) || 1;
-    pc.vx = (pc.vx || 0) + (dx / ln) * Math.min(13, dmg * 0.35);
-    pc.vz = (pc.vz || 0) + (dz / ln) * Math.min(13, dmg * 0.35);
+    if (!opts.skipKnockback) {
+      const massScale = 1 / Math.max(.75, this.player.vehStats?.collisionMass ?? 1);
+      pc.vx = (pc.vx || 0) + (dx / ln) * Math.min(13, dmg * 0.35) * massScale;
+      pc.vz = (pc.vz || 0) + (dz / ln) * Math.min(13, dmg * 0.35) * massScale;
+    }
 
     if (this.player.hp <= 0) {
       this.player.deadTimer = 3.2;
@@ -3131,6 +3001,7 @@ export class ArenaCombatSystem {
         entity.vz = Math.cos(dest.yaw) * exitSpd;
         entity.vy = dest.vy || 1.2;
         entity.grounded = !dest.isAerialLaunch;
+        resetHandling(entity);
         entity.portalCd = 3.5;
 
         // Subtle dust cloud on tunnel exit (or rocket blast plume when launched from Observatory Dome!)
@@ -3172,6 +3043,7 @@ export class ArenaCombatSystem {
     if (this.quest.active && (this.quest.completed || this.quest.failed)) return;
     const meta = this.getArenaMeta();
     if (!meta) return;
+    this.combatTime = (this.combatTime || 0) + dt;
     const pc = this.getPlayerCar();
 
     this.player.fireCd = Math.max(0, this.player.fireCd - dt);
@@ -3287,7 +3159,7 @@ export class ArenaCombatSystem {
         const sp = meta.spawns[0];
         if (sp) {
           pc.x = sp.x; pc.z = sp.z; pc.y = this.sampleHeight(sp.x, sp.z);
-          pc.vx = 0; pc.vz = 0; pc.vy = 0; pc.speed = 0; pc.yaw = sp.yaw;
+          pc.vx = 0; pc.vz = 0; pc.vy = 0; pc.speed = 0; pc.yaw = sp.yaw; resetHandling(pc);
         }
         this.onPopup("DE VOLTA À BATALHA! (SÓ METRALHADORA)", "#27d3c6");
       }
@@ -3472,20 +3344,14 @@ export class ArenaCombatSystem {
       sv.group.rotation.y += dt * 3.6;
 
       if (this.player.deadTimer <= 0 && Math.hypot(pc.x - sv.x, pc.z - sv.z) < 4.2) {
-        this.player.salvage++;
-        this.player.salvageBonuses[sv.kind] = Math.min(5, (this.player.salvageBonuses[sv.kind] || 0) + 1);
-        if (sv.kind === "armor") {
-          this.player.maxHp += 10;
-          this.player.hp = Math.min(this.player.maxHp, this.player.hp + 15);
-        }
+        this.applySalvageUpgrade(sv.kind);
         this.player.score += 250;
         this.player.hudDirty = true;
         this.audio?.playPickup("salvage");
         const labels = { speed: "TOP SPEED", accel: "ACCELERATION", armor: "ARMOR", avoid: "AVOIDANCE" };
         // Authentic PS1 B5: Collecting 4 Salvage Points in Stock (Lv.1) physically evolves the car to Hotrod (Lv.2)!
         if (this.player.salvage >= 4 && this.getPlayerVariant?.() === "stock") {
-          this.player.maxHp += 15;
-          this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
+          this.applyHotrodEvolution();
           this.spawnShockRing(pc.x, pc.y + 0.5, pc.z, 2.2, 0xffd32a);
           this.nextGenVfx?.spawnSparkBurst(pc.x, pc.y + 1.2, pc.z, 34, 15);
           this.onPopup("★ SALVAGE LV.2: EVOLUÇÃO HOTROD DESBLOQUEADA! ★", "#ffd32a");
@@ -3523,41 +3389,33 @@ export class ArenaCombatSystem {
   //    Reverse Unstuck, Obstacle Whiskers, LoS Checks & Roadkill Mines!)
   // -------------------------------------------------------------------------
   _probeAIObstacles(e, meta) {
-    const fx = Math.sin(e.yaw);
-    const fz = Math.cos(e.yaw);
-    const leftYaw = e.yaw - 0.52;
-    const rightYaw = e.yaw + 0.52;
-    const lx = Math.sin(leftYaw), lz = Math.cos(leftYaw);
-    const rx = Math.sin(rightYaw), rz = Math.cos(rightYaw);
-    const probeY = e.y + 1.15;
-
-    const hitNear = pointHitsArenaColliders(e.x + fx * 6.8, probeY, e.z + fz * 6.8, meta, this.disabledColliderNodes, 1.1);
-    const hitFar = pointHitsArenaColliders(e.x + fx * 13.5, probeY, e.z + fz * 13.5, meta, this.disabledColliderNodes, 1.0);
-    const hitL = pointHitsArenaColliders(e.x + lx * 9.8, probeY, e.z + lz * 9.8, meta, this.disabledColliderNodes, 0.9);
-    const hitR = pointHitsArenaColliders(e.x + rx * 9.8, probeY, e.z + rz * 9.8, meta, this.disabledColliderNodes, 0.9);
-
-    // Treat unbreakable walls/buildings and very steep cliffs (> 4.2m rise over 11m) as obstacles
-    const hC = this.sampleHeight(e.x + fx * 11.0, e.z + fz * 11.0, e.y);
-    const hL = this.sampleHeight(e.x + lx * 10.0, e.z + lz * 10.0, e.y);
-    const hR = this.sampleHeight(e.x + rx * 10.0, e.z + rz * 10.0, e.y);
-
-    const blkNear = (hitNear.hit && !hitNear.breakable) || (hC - e.y > 4.6);
-    const blkFar = blkNear || (hitFar.hit && !hitFar.breakable) || (hC - e.y > 4.0);
-    const blkL = (hitL.hit && !hitL.breakable) || (hL - e.y > 4.2);
-    const blkR = (hitR.hit && !hitR.breakable) || (hR - e.y > 4.2);
-
-    let avoidSteer = 0;
-    if (blkFar) {
-      if (blkL && !blkR) avoidSteer = 0.85;
-      else if (blkR && !blkL) avoidSteer = -0.85;
-      else avoidSteer = e.strafeSign * 0.95;
-    } else if (blkL && !blkR) {
-      avoidSteer = 0.42;
-    } else if (blkR && !blkL) {
-      avoidSteer = -0.42;
+    const speed = Math.hypot(e.vx, e.vz);
+    const look = Math.min(38, Math.max(13, speed * 0.8 + speed * speed / 42));
+    const probe = yaw => {
+      const x = Math.sin(yaw), z = Math.cos(yaw);
+      let previous = this.sampleHeight(e.x, e.z, e.y);
+      for (let distance = 5; distance <= look + 0.01; distance += 5) {
+        const px = e.x + x * distance, pz = e.z + z * distance;
+        const height = this.sampleHeight(px, pz, e.y);
+        const hit = pointHitsArenaColliders(px, e.y + 1.15, pz, meta, this.disabledColliderNodes, 1);
+        if ((hit.hit && !hit.breakable) || (height - previous) / 5 > 0.7) return distance;
+        previous = height;
+      }
+      return Infinity;
+    };
+    const center = probe(e.yaw), left = probe(e.yaw - 0.52), right = probe(e.yaw + 0.52);
+    e.avoidDistance = center;
+    e.avoidBlocked = center < 10;
+    e.avoidSteer = Number.isFinite(center)
+      ? (left > right ? -0.85 : right > left ? 0.85 : e.strafeSign * 0.95)
+      : Number.isFinite(left) && right > left ? 0.42 : Number.isFinite(right) && left > right ? -0.42 : 0;
+    if (e.avoidBlocked && e.navWp) {
+      e.blockedRouteEdges ||= new Set();
+      e.blockedRouteEdges.add(`${Math.min(e.navWp.fromIndex, e.navWp.nodeIndex)}:${Math.max(e.navWp.fromIndex, e.navWp.nodeIndex)}`);
+      e.blockedRouteUntil = (this.combatTime || 0) + 3;
+      e.navCd = 0;
     }
-    e.avoidSteer = avoidSteer;
-    e.avoidBlocked = blkNear;
+    if (e.blockedRouteUntil && (this.combatTime || 0) > e.blockedRouteUntil) e.blockedRouteEdges?.clear();
   }
 
   _hasLineOfSight(ax, ay, az, bx, by, bz, meta) {
@@ -3630,8 +3488,9 @@ export class ArenaCombatSystem {
         if (e.respawnTimer <= 0) {
           const sp = meta.spawns[Math.floor(Math.random() * meta.spawns.length)] || { x: 0, z: 0, yaw: 0 };
           e.x = sp.x; e.z = sp.z; e.y = this.sampleHeight(e.x, e.z);
-          e.vx = 0; e.vz = 0; e.vy = 0; e.speed = 0; e.yaw = sp.yaw || 0;
+          e.vx = 0; e.vz = 0; e.vy = 0; e.speed = 0; e.yaw = sp.yaw || 0; resetHandling(e);
           e.hp = e.maxHp; e.alive = true; e.root.visible = true; e.target = null; e.lastAttacker = null;
+          e.recentHits = [];
           e.hoverTimer = 0; if (e.hoverRig) e.hoverRig.visible = false;
           for (const wn of e.wheelNodes) wn.rotation.z = 0;
           e.aiState = "pursue"; e.aiStateTimer = 2.0; e.stuckTimer = 0; e.stuckCheckX = sp.x; e.stuckCheckZ = sp.z; e.wallHitTime = 0;
@@ -3654,6 +3513,8 @@ export class ArenaCombatSystem {
           continue;
         }
       }
+
+      if (e.nativeControl) { this.syncEnemyTransform(e); continue; }
 
       // Re-pick target immediately if current target died/vanished, or every ~2.0–3.2s
       const curTargetValid =
@@ -3764,10 +3625,11 @@ export class ArenaCombatSystem {
       }
 
       const evs = e.vehStats || getNormalizedVehicleStats(e.rawStats);
+      const profile = e.handlingProfile ||= getHandlingProfile(evs);
+      const driver = e.driverProfile ||= getAIDriverProfile(evs, e.specialInfo);
       const spdScale = e.wreckedTimer > 0 ? 0.24 : e.slowTimer > 0 ? 0.46 : 1.0;
       const aiSpdMult = 0.84 + evs.spdNorm * 0.36;
       const aiAccMult = 0.80 + evs.accNorm * 0.44;
-      const aiTurnMult = 0.88 + evs.avdNorm * 0.36;
 
       // Stuck Detector -> Automatic Reverse Unstuck Maneuver!
       e.stuckTimer = (e.stuckTimer || 0) + dt;
@@ -3777,7 +3639,7 @@ export class ArenaCombatSystem {
         e.stuckCheckZ = e.z;
         e.stuckTimer = 0;
         const shouldBeMoving = e.aiState !== "standoff" || distT > 38 || absAimErr > 0.45;
-        if (e.aiState !== "unstuck" && e.wreckedTimer <= 0 && shouldBeMoving && (moved < 1.15 || e.wallHitTime > 0.36)) {
+        if (e.aiState !== "unstuck" && e.wreckedTimer <= 0 && shouldBeMoving && !e.drivingRecovery && (moved < 1.15 || e.wallHitTime > 0.36)) {
           e.aiState = "unstuck";
           e.aiStateTimer = 0.85 + Math.random() * 0.35;
           e.unstuckSteer = e.avoidSteer !== 0 ? -Math.sign(e.avoidSteer) : -e.strafeSign;
@@ -3810,7 +3672,7 @@ export class ArenaCombatSystem {
         if (pDist > 56 && meta.ai_road_graph) {
           if (e.navCd <= 0 || !e.navWp) {
             e.navCd = 0.85;
-            e.navWp = this._computeRoadWaypoint(e.x, e.z, pickupX, pickupZ, meta.ai_road_graph);
+            e.navWp = this._computeRoadWaypoint(e.x, e.z, pickupX, pickupZ, meta.ai_road_graph, e);
           }
           if (e.navWp) { navX = e.navWp.x; navZ = e.navWp.z; }
         } else {
@@ -3824,12 +3686,9 @@ export class ArenaCombatSystem {
 
         // State transitions
         if (e.aiState === "pursue") {
-          if (distT < 48) {
+          if (distT < Math.max(36, driver.preferredRange + 10)) {
             if (targetStationary) {
-              const wantsRam =
-                e.aiArchetype === "brawler"
-                  ? Math.random() < 0.62
-                  : (e.hp > e.maxHp * 0.55 && Math.random() < 0.28);
+              const wantsRam = e.hp > e.maxHp * 0.4 && Math.random() < driver.ramChance;
               if (wantsRam) {
                 e.aiState = "ram_charge";
                 e.aiStateTimer = 2.9;
@@ -3844,7 +3703,7 @@ export class ArenaCombatSystem {
             }
           }
         } else if (e.aiState === "standoff") {
-          if (tgtSpd > 6.8 || distT > 58) {
+          if (tgtSpd > 6.8 || distT > driver.preferredRange + 22) {
             e.aiState = "pursue";
             e.aiStateTimer = 2.5;
           } else if (e.standoffHpRef - e.hp >= 22 || e.aiStateTimer <= 0) {
@@ -3855,7 +3714,7 @@ export class ArenaCombatSystem {
             } else {
               e.strafeSign = -e.strafeSign;
               e.aiState = "disengage";
-              e.aiStateTimer = 1.9 + Math.random() * 0.7;
+              e.aiStateTimer = driver.disengageSeconds + Math.random() * 0.4;
             }
           }
         } else if (e.aiState === "ram_charge") {
@@ -3895,7 +3754,7 @@ export class ArenaCombatSystem {
           if (distT > 56 && meta.ai_road_graph) {
             if (e.navCd <= 0 || !e.navWp) {
               e.navCd = 0.85;
-              e.navWp = this._computeRoadWaypoint(e.x, e.z, tgtObj.x, tgtObj.z, meta.ai_road_graph);
+              e.navWp = this._computeRoadWaypoint(e.x, e.z, tgtObj.x, tgtObj.z, meta.ai_road_graph, e);
             }
             if (e.navWp) { navX = e.navWp.x; navZ = e.navWp.z; }
           } else {
@@ -3909,8 +3768,8 @@ export class ArenaCombatSystem {
           desiredSpd = (turnErr > 1.15 ? 14 : 31.5) * aiSpdMult * spdScale;
         } else if (e.aiState === "standoff") {
           // Dead-on aim onto stationary/slow target — ZERO orbiting!
-          const idealMin = hasFlamer ? 11.5 : 19.5;
-          const idealMax = hasFlamer ? 21.5 : 36.5;
+          const idealMin = hasFlamer ? 11.5 : Math.max(10, driver.preferredRange - 10);
+          const idealMax = hasFlamer ? 21.5 : driver.preferredRange + 8;
           desiredYaw = toTgtYaw;
           if (distT > idealMax) {
             // Smoothly close in and brake into firing pocket
@@ -3983,7 +3842,11 @@ export class ArenaCombatSystem {
       const fz = Math.cos(e.yaw);
       const hF = this.sampleHeight(e.x + fx * 1.8, e.z + fz * 1.8, e.y);
       const hB = this.sampleHeight(e.x - fx * 1.8, e.z - fz * 1.8, e.y);
-      const slopeSin = Math.max(-0.55, Math.min(0.55, (hF - hB) / 3.6));
+      const forwardGrade = (hF - hB) / 3.6;
+      const sideX = Math.cos(e.yaw), sideZ = -Math.sin(e.yaw);
+      const lateralGrade = (this.sampleHeight(e.x + sideX * 1.3, e.z + sideZ * 1.3, e.y)
+        - this.sampleHeight(e.x - sideX * 1.3, e.z - sideZ * 1.3, e.y)) / 2.6;
+      const isAIHover = e.hoverTimer > 0 && e.wreckedTimer <= 0;
 
       const fwdSpeed = e.vx * fx + e.vz * fz;
 
@@ -3997,7 +3860,13 @@ export class ArenaCombatSystem {
         const polarity = (reversePivotToAim || fwdSpeed < -0.5) ? -1 : 1;
         targetSteer = Math.max(-1, Math.min(1, diff * 2.15 * polarity));
       }
-      e.steer += (targetSteer - e.steer) * Math.min(1, dt * 8.5);
+
+      const assist = assistAIDriving(e, profile, driver, desiredYaw, desiredSpd, dt, {
+        waypoint: e.aiState === 'pursue' || seekingPickup ? e.navWp : null,
+        forwardGrade, obstacleDistance: desiredSpd > 0 ? e.avoidDistance : Infinity,
+      });
+      desiredSpd = assist.speed;
+      if (manualSteerOverride === null && assist.recovering) targetSteer = assist.steer;
 
       // Authentic Forward + Active Brake + Reverse Gear Longitudinal Dynamics!
       let driveAcc = 0;
@@ -4020,33 +3889,30 @@ export class ArenaCombatSystem {
         }
       }
 
-      const dragAcc = 0.013 * fwdSpeed * Math.abs(fwdSpeed) + 0.55 * fwdSpeed;
-      const slopeAcc = -24.0 * slopeSin;
-      let newFwd = fwdSpeed + (driveAcc - dragAcc + slopeAcc) * dt;
-      // Clean stop snap when braking to 0 in standoff (prevents micro-creeping)
-      if (desiredSpd === 0 && Math.abs(newFwd) < 0.75) newFwd = 0;
-
-      // Brighten red brake lights whenever AI is actively braking or reversing!
+      driveAcc = driveAcc > 0 ? driveAcc * assist.accelerationScale : Math.max(driveAcc, -assist.brakeLimit);
+      const handling = stepVehicleHandling(e, dt, {
+        stats: evs, profile, throttle: Math.sign(desiredSpd), steer: targetSteer,
+        driveAcceleration: driveAcc, hovering: isAIHover, forwardGrade, lateralGrade,
+        aeroDrag: profile.heavyFactor > 0 ? profile.aeroDrag : 0.013,
+        rollingDrag: profile.heavyFactor > 0 ? profile.poweredDrag : 0.55,
+      });
+      const newFwd = handling.forwardSpeed;
+      const latSpeed = handling.lateralSpeed;
+      if (desiredSpd === 0 && Math.abs(newFwd) < 0.12 && Math.abs(forwardGrade) < 0.04) {
+        e.vx = 0; e.vz = 0;
+      }
       if (e.aiTailMat) {
-        const isBraking = (desiredSpd < fwdSpeed - 2.2) || desiredSpd < -0.5 || (desiredSpd === 0 && Math.abs(newFwd) < 1.5);
+        const isBraking = desiredSpd < fwdSpeed - 2.2 || desiredSpd < -0.5 || (desiredSpd === 0 && Math.abs(newFwd) < 1.5);
         e.aiTailMat.opacity = isHD && e.alive ? (isBraking ? 0.90 : 0.14 + nightFactor * 0.62) : 0;
       }
-
-      const rx = Math.cos(e.yaw);
-      const rz = -Math.sin(e.yaw);
-      const latSpeed = (e.vx * rx + e.vz * rz) * Math.exp(-(5.2 + evs.avdNorm * 1.4) * dt);
-
-      const steerDir = newFwd >= -0.35 ? 1 : -1;
-      const turnAmt = Math.min(Math.abs(newFwd) / 6.2, 1.0);
-      e.yaw += e.steer * steerDir * 2.02 * aiTurnMult * turnAmt * dt;
+      const rx = Math.cos(e.yaw), rz = -Math.sin(e.yaw);
       const nfx = Math.sin(e.yaw), nfz = Math.cos(e.yaw);
       const nrx = Math.cos(e.yaw), nrz = -Math.sin(e.yaw);
-      e.vx = nfx * newFwd + nrx * latSpeed;
-      e.vz = nfz * newFwd + nrz * latSpeed;
-      e.speed = newFwd;
 
+      const oldX = e.x, oldZ = e.z;
       e.x += e.vx * dt;
       e.z += e.vz * dt;
+      blockTerrainStep(e, oldX, oldZ, this.sampleHeight, isAIHover);
 
       const pad = 20;
       if (e.x < w.min_x + pad) { e.x = w.min_x + pad; e.vx = Math.abs(e.vx) * 0.5; }
@@ -4056,7 +3922,7 @@ export class ArenaCombatSystem {
 
       const prevX = e.x;
       const prevZ = e.z;
-      const hitDoors = resolveCarAgainstArenaColliders(e, e.radius, 2.1, meta, this.disabledColliderNodes, { isAI: true });
+      const hitDoors = resolveCarAgainstArenaColliders(e, e.radius, profile.collisionHeight, meta, this.disabledColliderNodes, { isAI: true });
       for (const dn of hitDoors) this.breakDoor(dn, false, true);
       if (Math.hypot(e.x - prevX, e.z - prevZ) > 0.08) {
         e.wallHitTime = (e.wallHitTime || 0) + dt;
@@ -4119,9 +3985,6 @@ export class ArenaCombatSystem {
       }
 
       const gy = this.sampleHeight(e.x, e.z, e.y);
-      const hL = this.sampleHeight(e.x + nrx * 1.3, e.z + nrz * 1.3, e.y);
-      const hR = this.sampleHeight(e.x - nrx * 1.3, e.z - nrz * 1.3, e.y);
-      const isAIHover = e.hoverTimer > 0 && e.wreckedTimer <= 0;
       if (isAIHover) {
         const hoverAlt = gy + 2.6 + Math.sin(elapsed * 3.2 + e.slot) * 0.45 + (e.avoidBlocked ? 2.4 : 0);
         e.vy += (hoverAlt - e.y) * 14.0 * dt - e.vy * 4.5 * dt;
@@ -4130,12 +3993,9 @@ export class ArenaCombatSystem {
         e.grounded = false;
         e.pitch += (-e.speed * 0.004 - e.pitch) * Math.min(1, dt * 8);
         e.roll += (-e.steer * 0.16 - e.roll) * Math.min(1, dt * 8);
+        if (e.suspension) resetSuspension(e);
       } else {
-        e.vy -= 26.0 * dt;
-        e.y += e.vy * dt;
-        if (e.y <= gy) { e.y = gy; e.vy = 0; e.grounded = true; }
-        e.pitch += (-Math.atan2(hF - hB, 3.6) - e.pitch) * Math.min(1, dt * 10);
-        e.roll += (Math.atan2(hL - hR, 2.6) - e.roll) * Math.min(1, dt * 10);
+        stepVehicleSuspension(e, dt, profile, this.sampleHeight);
       }
 
       if (e.hoverRig) {
@@ -4152,7 +4012,7 @@ export class ArenaCombatSystem {
         wn.rotation.x += wSpin;
         wn.rotation.z += (targetFold - wn.rotation.z) * Math.min(1, dt * 9);
       }
-      for (const fw of e.frontWheelNodes) fw.rotation.y = isAIHover ? 0 : e.steer * 0.42;
+      for (const fw of e.frontWheelNodes) fw.rotation.y = isAIHover ? 0 : handling.steeringAngle;
 
       e.dustCd -= dt;
       if (e.grounded && Math.abs(e.speed) > 12 && e.dustCd <= 0) {
@@ -4196,6 +4056,13 @@ export class ArenaCombatSystem {
         this._tryDropAIMine(e);
       }
 
+      if (e.specialInfo?.style === 'smog' && e.specialAmmo > 0 && e.fireCd <= 0 && e.wreckedTimer <= 0
+          && tgtObj && distT < 22 && Math.abs(aimErrToTgt) > 2.1) {
+        e.specialAmmo--;
+        this.executeUniqueSpecial(e, e, e.specialInfo, e.target, 1);
+        e.fireCd = 2.4;
+      }
+
       // Free-For-All Combat Firing (range-smart weapon selection + LoS check + accurate stationary fire!)
       e.fireCd -= dt;
       if (e.wreckedTimer <= 0 && tgtObj && e.fireCd <= 0) {
@@ -4209,7 +4076,7 @@ export class ArenaCombatSystem {
             const mortarSlot = e.slots.find((s) => s && s.id === "mortar" && s.ammo > 0);
 
             // Fire Unique Special if holding Green Crate Special ammo & clear LoS!
-            if (clearLoS && e.specialAmmo > 0 && distT < 88 && Math.random() < 0.45) {
+            if (clearLoS && e.specialAmmo > 0 && distT >= driver.specialMinRange && distT < driver.specialMaxRange && !assist.recovering && this.canActivateSpecial(e.specialInfo, e, jammed ? null : e.target) && Math.random() < 0.65) {
               e.specialAmmo--;
               this.executeUniqueSpecial(e, e, e.specialInfo, jammed ? null : e.target, dmgMult);
               e.fireCd = 2.4;
@@ -4281,31 +4148,14 @@ export class ArenaCombatSystem {
     if (this.player.deadTimer <= 0) {
       for (const e of this.enemies) {
         if (!e.alive) continue;
-        const dx = e.x - pc.x, dz = e.z - pc.z;
-        const minD = 4.4;
-        const d2 = dx * dx + dz * dz;
-        if (d2 < minD * minD && d2 > 1e-4) {
-          const dist = Math.sqrt(d2);
-          const nx = dx / dist, nz = dz / dist;
-          const overlap = (minD - dist) * 0.52;
-          pc.x -= nx * overlap; pc.z -= nz * overlap;
-          e.x += nx * overlap; e.z += nz * overlap;
-
-          const playerClosing = (pc.vx || 0) * nx + (pc.vz || 0) * nz;
-          const enemyClosing = -(e.vx * nx + e.vz * nz);
-          const impact = playerClosing + enemyClosing;
+        const pMass = this.player.vehStats?.collisionMass ?? this.player.vehStats?.mass ?? 1;
+        const eMass = e.mass ?? e.vehStats?.mass ?? 1;
+        const contact = pc.nativeControl || e.nativeControl ? null : resolveVehicleContact(pc, e, { massA: pMass, massB: eMass });
+        if (contact) {
+          const { impact, closingA: playerClosing, closingB: enemyClosing } = contact;
           if (impact > 4.0) {
-            const pMass = this.player.vehStats?.mass ?? 1.0;
-            const eMass = e.mass ?? e.vehStats?.mass ?? 1.0;
-            const totalMass = pMass + eMass;
-            const eShare = pMass / totalMass; // heavier player launches lighter enemy!
-            const pShare = eMass / totalMass;
-            this.audio?.playCarImpact(0.5 * (pc.x + e.x), pc.y + 1.0, 0.5 * (pc.z + e.z), impact);
-            const impulse = Math.min(28, impact * 1.15);
-            e.vx += nx * impulse * (0.45 + eShare * 0.95);
-            e.vz += nz * impulse * (0.45 + eShare * 0.95);
-            pc.vx = (pc.vx || 0) - nx * impulse * (0.20 + pShare * 0.65);
-            pc.vz = (pc.vz || 0) - nz * impulse * (0.20 + pShare * 0.65);
+            const pShare = eMass / (pMass + eMass);
+            this.audio?.playCarImpact(contact.x, pc.y + 1, contact.z, impact);
 
             // If AI just completed a Ram Charge pass, cleanly break off instead of sticking nose-to-nose!
             if (e.aiState === "ram_charge") {
@@ -4324,10 +4174,10 @@ export class ArenaCombatSystem {
               this.nextGenVfx?.spawnSparkBurst(0.5 * (pc.x + e.x), pc.y + 1.1, 0.5 * (pc.z + e.z), Math.min(26, Math.round(impact * 1.4)), 14);
               if (!enemyWasAggressor && ramDmg >= 14 && e.hp > ramDmg) this.onPopup("RAM WHAMMY!", "#ff8c2b");
               if (ramDmg >= 6) {
-                this._applyDamageToEnemy(e, ramDmg, pc.x, pc.z, "player", "ram", (!enemyWasAggressor && ramDmg >= 16) || e.wreckedTimer > 0);
+                this._applyDamageToEnemy(e, ramDmg, pc.x, pc.z, "player", "ram", (!enemyWasAggressor && ramDmg >= 16) || e.wreckedTimer > 0, { skipKnockback: true });
               }
               if (playerRamTaken >= 6 && (enemyWasAggressor || pShare > 0.52)) {
-                this.damagePlayer(playerRamTaken, e.x, e.z);
+                this.damagePlayer(playerRamTaken, e.x, e.z, { skipKnockback: true });
               }
             }
           } else {
@@ -4347,24 +4197,13 @@ export class ArenaCombatSystem {
       for (let j = i + 1; j < this.enemies.length; j++) {
         const b = this.enemies[j];
         if (!b.alive) continue;
-        const dx = b.x - a.x, dz = b.z - a.z;
-        const minD = 4.4;
-        const d2 = dx * dx + dz * dz;
-        if (d2 < minD * minD && d2 > 1e-4) {
-          const dist = Math.sqrt(d2);
-          const nx = dx / dist, nz = dz / dist;
-          const overlap = (minD - dist) * 0.52;
-          a.x -= nx * overlap; a.z -= nz * overlap;
-          b.x += nx * overlap; b.z += nz * overlap;
-          const impact = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+        const mA = a.mass ?? a.vehStats?.mass ?? 1;
+        const mB = b.mass ?? b.vehStats?.mass ?? 1;
+        const contact = a.nativeControl || b.nativeControl ? null : resolveVehicleContact(a, b, { massA: mA, massB: mB });
+        if (contact) {
+          const { impact } = contact;
           if (impact > 4.5) {
-            const mA = a.mass ?? a.vehStats?.mass ?? 1.0;
-            const mB = b.mass ?? b.vehStats?.mass ?? 1.0;
-            const mSum = mA + mB;
-            this.audio?.playCarImpact(0.5 * (a.x + b.x), a.y + 1.0, 0.5 * (a.z + b.z), impact);
-            const impulse = Math.min(24, impact * 1.05);
-            b.vx += nx * impulse * (mA / mSum); b.vz += nz * impulse * (mA / mSum);
-            a.vx -= nx * impulse * (mB / mSum); a.vz -= nz * impulse * (mB / mSum);
+            this.audio?.playCarImpact(contact.x, a.y + 1, contact.z, impact);
             if (a.aiState === "ram_charge") {
               this._tryDropAIMine(a);
               a.aiState = "disengage";
@@ -4380,8 +4219,8 @@ export class ArenaCombatSystem {
             if (ramDmgB >= 7 || ramDmgA >= 7) {
               this.spawnFlipbook("sparks", 0.5 * (a.x + b.x), a.y + 1.2, 0.5 * (a.z + b.z), 0.65);
               this.nextGenVfx?.spawnSparkBurst(0.5 * (a.x + b.x), a.y + 1.1, 0.5 * (a.z + b.z), Math.min(20, Math.round(impact * 1.2)), 13);
-              if (ramDmgB >= 7) this._applyDamageToEnemy(b, ramDmgB, a.x, a.z, a, "ram", ramDmgB >= 16);
-              if (ramDmgA >= 7) this._applyDamageToEnemy(a, ramDmgA, b.x, b.z, b, "ram", false);
+              if (ramDmgB >= 7) this._applyDamageToEnemy(b, ramDmgB, a.x, a.z, a, "ram", ramDmgB >= 16, { skipKnockback: true });
+              if (ramDmgA >= 7) this._applyDamageToEnemy(a, ramDmgA, b.x, b.z, b, "ram", false, { skipKnockback: true });
             }
           }
         }
@@ -4394,6 +4233,7 @@ export class ArenaCombatSystem {
 
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      if (p.nativeControl) continue;
       p.life -= dt;
       if (p.life <= 0) {
         this.combatGroup.remove(p.mesh);
@@ -4419,6 +4259,15 @@ export class ArenaCombatSystem {
         p.vz += ((dz / d) * spd - p.vz) * k;
       }
 
+      if (p.extra.velocityDecay) {
+        const decay = Math.exp(-p.extra.velocityDecay * dt);
+        p.vx *= decay; p.vy *= decay; p.vz *= decay;
+      }
+      if (p.extra.scaleGrowth) {
+        p.growthAge = (p.growthAge || 0) + dt;
+        p.initialScale ??= p.mesh.scale.x;
+        p.mesh.scale.setScalar(p.initialScale * (1 + p.extra.scaleGrowth * p.growthAge));
+      }
       p.vy -= p.weapon.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -4439,7 +4288,7 @@ export class ArenaCombatSystem {
         } else {
           this.spawnFlipbook("fireball", p.x, p.y, p.z, 0.36, { vy: 1.5, fps: 24 });
         }
-      } else if (p.weapon.id !== "mg" && p.trailCd <= 0) {
+      } else if (p.weapon.id !== "mg" && !p.weapon.noTrail && p.trailCd <= 0) {
         p.trailCd = 0.036;
         if (isHDVfx) {
           this.nextGenVfx.spawnSmokePlume(p.x, p.y, p.z, {
@@ -4550,6 +4399,9 @@ export class ArenaCombatSystem {
       }
 
       if (hit) {
+        if (p.weapon.id === 'wheel_fortune') {
+          this.audio?.playWheelFortuneImpact?.(p.extra.wheelFortuneRare, p.x, p.y, p.z);
+        }
         // Bruiser Ricochet Combo: bounce cleanly across ground/walls before final detonation!
         if (!hitTarget && p.extra.bouncesLeft > 0) {
           p.extra.bouncesLeft--;
@@ -4591,7 +4443,7 @@ export class ArenaCombatSystem {
           if (hitTarget === "player") {
             this.damagePlayer(p.damage, p.x, p.z, opts);
           } else if (hitTarget) {
-            this._applyDamageToEnemy(hitTarget, p.damage, p.x, p.z, p.owner, wepTag, false, opts);
+            this._applyDamageToEnemy(hitTarget, p.damage, p.x, p.z, p.owner, wepTag, Boolean(p.extra.isHeavyFinisher), opts);
           }
         }
         this.combatGroup.remove(p.mesh);
@@ -4655,6 +4507,8 @@ export class ArenaCombatSystem {
   }
 
   updateVFX(dt, elapsed = 0) {
+    this.nativeControllers?.update(dt);
+    for (const e of this.enemies || []) if (e.nativeControl) this.syncEnemyTransform(e);
 
     if (this.blastLightDecay > 0) {
       this.blastLightDecay = Math.max(0, this.blastLightDecay - dt);
@@ -4681,18 +4535,38 @@ export class ArenaCombatSystem {
       ev.t -= dt;
       if (ev.t <= 0) {
         this.scheduledEvents.splice(i, 1);
-        try { ev.fn(); } catch {}
+        try { ev.fn(); } catch (error) { console.error("Falha em evento de combate", error); }
       }
     }
 
-    // Process persistent PS1 Special & Combo 3D Fields (Steel Hook, Tractor Beam, Zero-G Dome, Time Warp, Hazard Pools, Halo Decoy!)
+    // Process persistent PS1 Special & Combo 3D Fields (Steel Hook, Tractor Beam, Zero-G Dome, Hard Time, Hazard Pools, Halo Decoy!)
     const pc = this.getPlayerCar();
     for (let i = this.activeSpecialFX.length - 1; i >= 0; i--) {
       const fx = this.activeSpecialFX[i];
       fx.age += dt;
       const done = fx.age >= fx.life;
 
-      if (fx.kind === "steel_hook") {
+      if (fx.kind === 'native_disco_ball') {
+        fx.vy = Math.max(0, fx.vy - 18 * dt);
+        fx.y += fx.vy * dt;
+        fx.mesh.position.set(fx.x, fx.y, fx.z);
+        fx.mesh.rotation.y += dt * 8.38;
+        fx.mesh.rotation.x += dt * 6.26;
+        while (fx.age + 1e-9 >= fx.nextEmission && fx.nextEmission <= fx.life + 1e-9) {
+          fx.emittedCount++;
+          fx.nextEmission = (fx.emittedCount + 1) * NATIVE_DISCO_TOPOLOGY.emissionTicks / 60;
+          const random = this.specialRandom || Math.random;
+          const color = Math.min(2, Math.floor(random() * 3));
+          const target = this._isTargetLockable(fx.targetRef) ? fx.targetRef : null;
+          const obj = target === 'player' ? pc : target;
+          const yaw = obj ? Math.atan2(obj.x - fx.x, obj.z - fx.z) : random() * Math.PI * 2;
+          const horizontal = obj ? Math.hypot(obj.x - fx.x, obj.z - fx.z) : 20;
+          const pitch = obj ? -Math.atan2(obj.y + 1.3 - fx.y, horizontal) : 0.4;
+          const weapon = { id: 'disco_ray', projKey: `disco_ray_${color}_${fx.bank}`, speed: 65,
+            damage: 9, blast: 0, gravity: 0, homing: Boolean(target), noTrail: true, life: 2, projectileScale: 1 };
+          this.spawnProjectile(fx.owner, weapon, fx.x, fx.y, fx.z, yaw, pitch, target, fx.dmgMult);
+        }
+      } else if (fx.kind === "steel_hook") {
         const src = fx.owner === "player" ? pc : fx.car;
         const tgt = fx.targetRef === "player" ? pc : fx.targetRef;
         if (tgt && (fx.targetRef === "player" ? this.player.deadTimer <= 0 : tgt.alive)) {
@@ -4745,44 +4619,6 @@ export class ArenaCombatSystem {
             }
           }
         }
-      } else if (fx.kind === "lunar_dome") {
-        fx.mesh.rotation.y += dt * 1.4;
-        const pulse = 1.0 + Math.sin(fx.age * 9) * 0.06;
-        fx.mesh.scale.setScalar(pulse);
-        // Zero-G float every rival inside the lunar crater dome!
-        for (const e of this.enemies) {
-          if (!e.alive || e === fx.owner) continue;
-          if (Math.hypot(e.x - fx.x, e.z - fx.z) < fx.radius) {
-            e.vy += 36.0 * dt; // counter gravity -> floats & spins!
-            e.flipRoll = (e.flipRoll || 0) + dt * 3.2;
-          }
-        }
-        if (fx.owner !== "player" && this.player.deadTimer <= 0 && Math.hypot(pc.x - fx.x, pc.z - fx.z) < fx.radius) {
-          pc.vy = Math.min(12, (pc.vy || 0) + 33.0 * dt);
-        }
-        if (done && !fx.collapsed) {
-          fx.collapsed = true;
-          this.spawnExplosion(fx.x, fx.y + 1.5, fx.z, 1.7, false, 0xc56cf0);
-          this.applySplashDamage(fx.x, fx.y + 1.0, fx.z, fx.radius, 52 * fx.dmgMult, fx.owner, null, "special", true, { extraKnockback: 2.2, flipTarget: true });
-        }
-      } else if (fx.kind === "time_bubble") {
-        const curR = Math.min(fx.maxRadius, fx.age * 68);
-        fx.mesh.scale.setScalar(Math.max(0.5, curR));
-        fx.mesh.material.opacity = 0.22 * (1 - fx.age / fx.life);
-        for (const e of this.enemies) {
-          if (!e.alive || e === fx.owner) continue;
-          if (Math.hypot(e.x - fx.x, e.z - fx.z) < curR) {
-            e.slowTimer = Math.max(e.slowTimer || 0, 1.2);
-          }
-        }
-        // Slow hostile projectiles passing through the time bubble!
-        for (const p of this.projectiles) {
-          if (p.owner === fx.owner) continue;
-          if (Math.hypot(p.x - fx.x, p.z - fx.z) < curR) {
-            p.vx *= Math.exp(-3.5 * dt);
-            p.vz *= Math.exp(-3.5 * dt);
-          }
-        }
       } else if (fx.kind === "hazard_pool") {
         fx.tickCd -= dt;
         fx.mesh.material.opacity = (fx.poolType === "oil" ? 0.72 : 0.45) * Math.min(1, (fx.life - fx.age) * 0.8);
@@ -4824,9 +4660,9 @@ export class ArenaCombatSystem {
       if (done) {
         if (fx.mesh) {
           this.combatGroup.remove(fx.mesh);
-          fx.mesh.traverse?.((o) => {
+          if (!fx.sharedAsset) fx.mesh.traverse?.((o) => {
             if (o.geometry) o.geometry.dispose();
-            if (o.material) o.material.dispose();
+            if (o.material && o.material !== this.matTracer) o.material.dispose();
           });
         }
         this.activeSpecialFX.splice(i, 1);

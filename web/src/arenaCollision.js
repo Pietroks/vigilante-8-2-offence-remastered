@@ -1,3 +1,4 @@
+import { resolveWallContact } from "./vehicleContacts.js";
 // ---------------------------------------------------------------------------
 // Vigilante 8: 2nd Offense — Exact Native PS1 3D Collision Solver
 // Decoded directly from LEVELS/ROUTE66.EXP -> XOBF[0] off_cols:
@@ -82,6 +83,20 @@ export function sampleDrivableDeckHeight(wx, wz, refY, meta, disabledNodes) {
  * Returns an array of breakable propNode names struck this frame (e.g. Observatory garage doors).
  */
 export function resolveCarAgainstArenaColliders(car, carR, carH, meta, disabledNodes, opts = {}) {
+  const hull = car.handlingProfile;
+  if (hull?.collisionCapsule && !opts.singleProbe) {
+    const hits = new Set(), fx = Math.sin(car.yaw || 0), fz = Math.cos(car.yaw || 0);
+    const radius = hull.halfWidth, reach = Math.max(0, hull.halfLength - radius);
+    for (const along of [-reach, 0, reach]) {
+      const offset = (hull.collisionCenterZ || 0) + along;
+      const x = car.x + fx * offset, z = car.z + fz * offset;
+      const probe = { ...car, x, z };
+      for (const hit of resolveCarAgainstArenaColliders(probe, radius, carH, meta, disabledNodes,
+        { ...opts, singleProbe: true, responseCar: car })) hits.add(hit);
+      car.x += probe.x - x; car.z += probe.z - z;
+    }
+    return [...hits];
+  }
   const hitBreakables = [];
   if (!meta) return hitBreakables;
 
@@ -152,15 +167,7 @@ export function resolveCarAgainstArenaColliders(car, carR, carH, meta, disabledN
     car.x += wnx * pen;
     car.z += wnz * pen;
 
-    const vn = (car.vx || 0) * wnx + (car.vz || 0) * wnz;
-    if (vn < 0) {
-      const bounce = isAI ? 1.15 : 1.25;
-      car.vx -= wnx * vn * bounce;
-      car.vz -= wnz * vn * bounce;
-      // Preserve tangential wall-sliding momentum cleanly instead of hard-sticking!
-      car.vx *= isAI ? 0.82 : 0.90;
-      car.vz *= isAI ? 0.82 : 0.90;
-    }
+    resolveWallContact(opts.responseCar || car, wnx, wnz, { restitution: isAI ? 0.1 : 0.15 });
   }
 
   // 2) Exact Native PS1 TYPE 2 Height-Aware 3D Convex Half-Space Polyhedra
@@ -221,14 +228,7 @@ export function resolveCarAgainstArenaColliders(car, carR, carH, meta, disabledN
     car.x += wnx * pen;
     car.z += wnz * pen;
 
-    const vn = (car.vx || 0) * wnx + (car.vz || 0) * wnz;
-    if (vn < 0) {
-      const bounce = isAI ? 1.15 : 1.25;
-      car.vx -= wnx * vn * bounce;
-      car.vz -= wnz * vn * bounce;
-      car.vx *= isAI ? 0.82 : 0.90;
-      car.vz *= isAI ? 0.82 : 0.90;
-    }
+    resolveWallContact(opts.responseCar || car, wnx, wnz, { restitution: isAI ? 0.1 : 0.15 });
   }
 
   return hitBreakables;

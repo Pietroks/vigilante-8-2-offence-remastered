@@ -1,0 +1,56 @@
+{
+  "mode": "built-in image_gen",
+  "vehicle": 1,
+  "reference_directory": "assets_remastered/vehicles/01_thunderbolt",
+  "prompts": [
+    {
+      "id": "05",
+      "prompt": "Edit target: this existing Thunderbolt PS1 game UV albedo texture. Hotrod car side UV strip: original 448:78 aspect ratio, dark navy upper doors, thin gold lower trim, exact two wheel arch cutouts and all door seams. No wheels, no windows, no car silhouette around the strip. Faithful high detail remaster of EXACT existing flat UV layout. Preserve framing and pixel-relative positions of ALL boundaries, colors, vents, outlines, cutouts and seams. Only enhance surfaces with fine enamel paint texture, sharp restrained metal trim, subtle edge wear and fine scratches. Keep original navy blue and mustard gold palette, clean recognizable original design. Flat unlit diffuse albedo. Texture must fill the canvas edge to edge with the original aspect ratio, no margins. NOT a rendered car or a photograph. No perspective, no new shapes, no shadows or directional highlights, no text, no logos, no watermark. Keep every original element in its exact position; do not redesign."
+    },
+    {
+      "id": "25",
+      "prompt": "Edit target: this existing Thunderbolt PS1 game UV albedo texture. stock car hood UV texture: original 128:140 aspect ratio, same navy center, gold U-shaped perimeter stripe tapering to a pointed bottom, exact seam and stripe locations. Faithful high detail remaster of EXACT existing flat UV layout. Preserve framing and pixel-relative positions of ALL boundaries, colors, vents, outlines, cutouts and seams. Only enhance surfaces with fine enamel paint texture, sharp restrained metal trim, subtle edge wear and fine scratches. Keep original navy blue and mustard gold palette, clean recognizable original design. Flat unlit diffuse albedo. Texture must fill the canvas edge to edge with the original aspect ratio, no margins. NOT a rendered car or a photograph. No perspective, no new shapes, no shadows or directional highlights, no text, no logos, no watermark. Keep every original element in its exact position; do not redesign."
+    },
+    {
+      "id": "00",
+      "prompt": "Edit target: this existing Thunderbolt PS1 game UV albedo texture. Hotrod hood/panel UV texture: original 64:80 aspect ratio, mustard gold panel with thin central vertical seam, exactly three paired horizontal black/chrome vents near the top and dark navy horizontal top edge. Faithful high detail remaster of EXACT existing flat UV layout. Preserve framing and pixel-relative positions of ALL boundaries, colors, vents, outlines, cutouts and seams. Only enhance surfaces with fine enamel paint texture, sharp restrained metal trim, subtle edge wear and fine scratches. Keep original navy blue and mustard gold palette, clean recognizable original design. Flat unlit diffuse albedo. Texture must fill the canvas edge to edge with the original aspect ratio, no margins. NOT a rendered car or a photograph. No perspective, no new shapes, no shadows or directional highlights, no text, no logos, no watermark. Keep every original element in its exact position; do not redesign."
+    },
+    {
+      "id": "08",
+      "prompt": "Edit this existing Thunderbolt PS1 vehicle UV albedo bitmap into a faithful detailed remaster. Hotrod front/rear panel strip, dark navy blue sculpted metal around the small central black license plate recess, narrow gold line along the exact bottom edge. Preserve the 96:32 UV layout. Keep EXACT original proportions, composition, colors and geometry. Add sharp clean metal edges, fine restrained enamel grain, subtle edge wear, realistic texture on the EXISTING lamp/glass/grille surfaces only. Flat unlit diffuse texture, no perspective, no rendered vehicle, no extra objects, no new lighting or directional reflections, no logos, no text except preserving existing source marks, no watermarks. Texture fills canvas edge to edge in original aspect ratio, no added margins. Navy and mustard gold must match the original reference. Every element remains in its original pixel-relative position; no redesign."
+    },
+    {
+      "id": "10",
+      "prompt": "Edit this existing Thunderbolt PS1 vehicle UV albedo bitmap into a faithful detailed remaster. Front radiator grille, centered black horizontal slats inside a softly rounded rectangular mustard gold perimeter and thin chrome inner rim. Preserve the 96:48 UV layout and every outline. Keep EXACT original proportions, composition, colors and geometry. Add sharp clean metal edges, fine restrained enamel grain, subtle edge wear, realistic texture on the EXISTING lamp/glass/grille surfaces only. Flat unlit diffuse texture, no perspective, no rendered vehicle, no extra objects, no new lighting or directional reflections, no logos, no text except preserving existing source marks, no watermarks. Texture fills canvas edge to edge in original aspect ratio, no added margins. Navy and mustard gold must match the original reference. Every element remains in its original pixel-relative position; no redesign."
+    },
+    {
+      "id": "15",
+      "prompt": "Edit this existing Thunderbolt PS1 vehicle UV albedo bitmap into a faithful detailed remaster. Rear light panel strip with FOUR round red taillights, two each side, same exact locations and license plate in the center. Preserve the 192:40 UV layout. Preserve existing license marks only; do not invent letters or words. Keep EXACT original proportions, composition, colors and geometry. Add sharp clean metal edges, fine restrained enamel grain, subtle edge wear, realistic texture on the EXISTING lamp/glass/grille surfaces only. Flat unlit diffuse texture, no perspective, no rendered vehicle, no extra objects, no new lighting or directional reflections, no logos, no text except preserving existing source marks, no watermarks. Texture fills canvas edge to edge in original aspect ratio, no added margins. Navy and mustard gold must match the original reference. Every element remains in its original pixel-relative position; no redesign."
+    },
+    {
+      "id": "20",
+      "prompt": "Edit this existing Thunderbolt PS1 vehicle UV albedo bitmap into a faithful detailed remaster. Stock gold body panel, thin navy blue band across its top and a black rectangular license recess in the exact center. Preserve original 64:30 UV layout and positions. Keep EXACT original proportions, composition, colors and geometry. Add sharp clean metal edges, fine restrained enamel grain, subtle edge wear, realistic texture on the EXISTING lamp/glass/grille surfaces only. Flat unlit diffuse texture, no perspective, no rendered vehicle, no extra objects, no new lighting or directional reflections, no logos, no text except preserving existing source marks, no watermarks. Texture fills canvas edge to edge in original aspect ratio, no added margins. Navy and mustard gold must match the original reference. Every element remains in its original pixel-relative position; no redesign."
+    },
+    {
+      "id": "30",
+      "prompt": "Edit this existing Thunderbolt PS1 vehicle UV albedo bitmap into a faithful detailed remaster. Stock taillight strip, exact two groups of red horizontal rear lamp slats framing a dark navy center with its tiny existing badge. Preserve original 192:40 UV layout and silhouette. Keep EXACT original proportions, composition, colors and geometry. Add sharp clean metal edges, fine restrained enamel grain, subtle edge wear, realistic texture on the EXISTING lamp/glass/grille surfaces only. Flat unlit diffuse texture, no perspective, no rendered vehicle, no extra objects, no new lighting or directional reflections, no logos, no text except preserving existing source marks, no watermarks. Texture fills canvas edge to edge in original aspect ratio, no added margins. Navy and mustard gold must match the original reference. Every element remains in its original pixel-relative position; no redesign."
+    },
+    {
+      "id": "17",
+      "prompt": "Edit this exact existing PS1 vehicle UV albedo texture into a detailed remastered game texture. This is a flat orthographic UV strip of the stock Thunderbolt car side, NOT a picture of a car. Preserve EXACT original 440:78 aspect ratio, framing, all wheel arch cutout positions, panel seams, door handle positions, front/back alignment, navy blue upper paint and mustard gold lower paint boundary. Wheel arch black regions must stay black and exactly the same shape. Enhance only existing painted panels with restrained realistic enamel paint, fine metal trim, sharp door gaps, subtly worn edges, tiny surface scratches. Match a faithful PS1 remaster, no excessive dirt. Flat neutral diffuse albedo, no cast shadows, no lighting gradients, no perspective, no added objects, NO wheels, NO windows added, NO text, NO watermark, no borders. Output the complete UV strip filling the frame, identical layout to reference, with crisp higher resolution detail."
+    },
+    {
+      "id": "10",
+      "revision": 1,
+      "prompt": "Edit image 1 only to correct one fidelity error using image 2 as the original design reference: REMOVE the entire vertical oval lamp on the left INSIDE the grille and continue the same horizontal black radiator slats uniformly across that area, exactly like the original image 2. There must be NO lamp anywhere inside this radiator grille. Keep image 1's gold rounded rectangular outer border, chrome inner rim, full UV aspect ratio, colors and fine material detail completely unchanged. Flat diffuse game UV albedo texture, no perspective, no added symbols, no new shapes, no text, no watermark."
+    },
+    {
+      "id": "wheel_01",
+      "prompt": "Edit this original Thunderbolt PS1 wheel UV texture into a faithful high detail remaster: a dark steel inner wheel/brake hub with the exact existing central hole, concentric circles, small ring of bolts and surrounding black rubber. Perfect flat front-on circular albedo texture. Keep center at exactly 50% x and 50% y, keep the exact outside radius and all holes, contours, spoke count and proportions. Restrained brushed metal, fine rubber grain and subtly worn edges. Neutral gray/silver and black materials matching the source. No new spokes, no symbols, no lettering, no colored accents, no cast shadows, no dramatic reflections or lighting baked in. Preserve the original wheel design. Transparent background outside the exact native wheel silhouette. Square texture filling the frame."
+    },
+    {
+      "id": "wheel_03",
+      "prompt": "Edit this original Thunderbolt PS1 wheel UV texture into a faithful high detail remaster: the original silver FIVE SPOKE wheel rim with the exact existing five openings, spoke directions, center hub and surrounding dark tire. Perfect flat front-on circular albedo texture. Keep center at exactly 50% x and 50% y, keep the exact outside radius and all holes, contours, spoke count and proportions. Restrained brushed metal, fine rubber grain and subtly worn edges. Neutral gray/silver and black materials matching the source. No new spokes, no symbols, no lettering, no colored accents, no cast shadows, no dramatic reflections or lighting baked in. Preserve the original wheel design. Transparent background outside the exact native wheel silhouette. Square texture filling the frame."
+    }
+  ]
+}

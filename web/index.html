@@ -70,7 +70,7 @@
         <div class="tstat-sep"></div>
         <div class="tstat salvage-stat"><span>SALVAGE</span><strong id="hud-salvage">0</strong></div>
         <div class="tstat-sep"></div>
-        <div class="tstat"><span>FPS</span><strong id="hud-fps">60</strong></div>
+        <div class="tstat"><span>FPS</span><strong id="hud-fps">—</strong></div>
         <div class="tstat-sep"></div>
         <button id="btn-quest-toggle" class="quest-pill-btn" title="Alternar entre Free-For-All e Modo Quest (Meteor Crater)">
           ★ QUEST
@@ -86,7 +86,7 @@
         <span id="quest-faction">★ QUEST: METEOR CRATER</span>
         <strong id="quest-timer">00:00</strong>
       </div>
-      <details class="quest-briefing"><summary>Briefing do piloto</summary><p id="quest-briefing"></p><p id="quest-original-objectives"></p></details>
+      <details class="quest-briefing"><summary>Briefing do piloto</summary><img id="quest-pilot-pose" class="quest-pilot-pose" alt="" hidden /><p id="quest-briefing"></p><p id="quest-original-objectives"></p></details>
       <div id="quest-obj-items" class="quest-obj"></div>
       <div id="quest-obj-faction" class="quest-obj"></div>
       <div id="quest-obj-enemies" class="quest-obj">💀 Eliminar Rivais: <b>0 / 5</b></div>
@@ -107,15 +107,33 @@
     <!-- Right Sidebar: Active Vehicle Telemetry & Teleports (auto-collapses in Arena; toggle with M) -->
     <aside class="hud-right">
       <div class="card">
+        <div class="pilot-identity">
+          <div id="pilot-art" class="pilot-art"><img id="pilot-pose" width="96" height="158" alt="" hidden /></div>
+          <div><span class="pilot-label">PILOTO</span><strong id="pilot-name"></strong><span id="pilot-faction"></span></div>
+        </div>
         <div class="veh-eyebrow" id="veh-driver">PILOTO</div>
         <h2 class="veh-name" id="veh-name">Carregando...</h2>
         <div class="veh-meta" id="veh-meta">—</div>
+        <details id="pilot-profile" class="pilot-biography garage-only">
+          <summary>História do piloto</summary>
+          <p id="pilot-age"></p><p id="pilot-special"></p>
+          <p class="pilot-language">Biografia original em inglês</p>
+          <div id="pilot-biography"></div>
+        </details>
+        <div class="original-media-controls garage-only">
+          <span>Falas originais</span>
+          <button id="btn-original-win-voice" class="chip">Vitória</button>
+          <button id="btn-original-loss-voice" class="chip">Derrota</button>
+          <button id="btn-original-cinema" class="chip">Cenas originais</button>
+          <p id="original-media-status" role="status"></p>
+        </div>
 
         <div class="variant-toggle">
           <button id="btn-var-stock" class="var-btn">STOCK (LV.1)</button>
           <button id="btn-var-upgraded" class="var-btn active">HOTROD (LV.2)</button>
         </div>
 
+        <div id="vehicle-progress" class="veh-meta garage-only" aria-live="polite"></div>
         <div class="stats" id="veh-stats">
           <div class="stat-row">
             <span>TOP SPEED</span>
@@ -174,7 +192,7 @@
 
         <div class="variant-toggle" style="margin-top: 10px">
           <button id="btn-cam-chase" class="var-btn active">DIRIGIR (CHASE)</button>
-          <button id="btn-cam-free" class="var-btn">CÂMERA LIVRE</button>
+          <button id="btn-cam-free" class="var-btn" title="Alternar câmera livre/dirigir (I)">CÂMERA LIVRE [I]</button>
         </div>
 
         <div class="section-title" style="margin-top: 12px">PONTOS DO MAPA (TELEPORTE)</div>
@@ -320,6 +338,13 @@
     <div id="warp-flash" class="warp-flash arena-only"></div>
     <div id="loading" class="loading-pill">Carregando modelo...</div>
 
+    <dialog id="original-cinema" class="original-cinema" aria-labelledby="original-cinema-title">
+      <div class="cinema-heading"><h2 id="original-cinema-title">Cenas originais</h2><button class="chip" data-close aria-label="Fechar cenas originais">Fechar · Esc</button></div>
+      <p class="cinema-note">Introdução, finais dos pilotos e demonstrações do jogo original. Os finais revelam a história.</p>
+      <div class="cinema-picker"><label for="original-movie">Cena</label><select id="original-movie"></select><button class="chip" data-play>Assistir</button></div>
+      <video controls preload="none" playsinline aria-label="Vídeo original do jogo"></video>
+      <p role="status" aria-live="polite"></p>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

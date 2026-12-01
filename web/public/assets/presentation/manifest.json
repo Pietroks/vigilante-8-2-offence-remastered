@@ -1,0 +1,810 @@
+{
+  "source": "SHELL/POSES.TBL",
+  "source_sha256": "976148f86aef4880f3c884de15eb1a5cc11c532ce766001ef2a848d69696fff2",
+  "version": 2,
+  "kind": "native_selection_portraits",
+  "layers": "TIM matte + MDEC v2 color",
+  "pilots": [
+    {
+      "vehicle_index": 0,
+      "faction": "Vigilantes",
+      "poses": [
+        "assets/presentation/portrait_00.png",
+        "assets/presentation/portrait_01.png",
+        "assets/presentation/portrait_02.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_00.png",
+        "assets/presentation/pose_01.png",
+        "assets/presentation/pose_02.png"
+      ],
+      "special_name": "Tantrum Gun",
+      "age": "18",
+      "biography": "Despite her defiant nature, the orphan Sheila always looked up to her righteous uncle Convoy.  Unfortunately, the old bachelor had been having an incredibly difficult time adopting the brat.  To prove her worth, Sheila joined her uncle in battle, which infuriated him even more.  Only when the Coyote Wars ended did Convoy finally come around.  Not only did he marry Houston, his former adversary, but he also embraced Sheila as his own daughter.\n\nSheila hit it off with Houston immediately.  Convoy, however, ruled the household with an iron fist and soon Sheila felt like there was one person too many in the family.  She also hated working the pumps at her uncle's new service station.  So, when she turned 18 years old, Convoy packed her bags and put her on a bus to California, sending her out to pursue a higher education.\n\nSheila felt right at home at UC Berkeley, taking various liberal arts classes.  She quickly shed her leather garb for tank-top fashion and became heavily involved in multiple pacifistic and environmental causes.  However, her academic bliss came to a screeching halt only a few months after entering the university when she received an alarming call from Arizona - it was John Torque.  Apparently, the Coyotes had resurfaced and were being led by a mysterious new leader.  Worst of all, both her uncle and Houston were missing!\n\nWithout hesitation, Sheila filled up the tank of her new Wonderwagon and headed for Arizona...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 18,
+      "profile_offset": 58252,
+      "icons": [
+        "assets/presentation/pilot_00_icon_0.png",
+        "assets/presentation/pilot_00_icon_1.png",
+        "assets/presentation/pilot_00_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_0.png"
+    },
+    {
+      "vehicle_index": 1,
+      "faction": "Vigilantes",
+      "poses": [
+        "assets/presentation/portrait_03.png",
+        "assets/presentation/portrait_04.png",
+        "assets/presentation/portrait_05.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_03.png",
+        "assets/presentation/pose_04.png",
+        "assets/presentation/pose_05.png"
+      ],
+      "special_name": "Wheel O' Fortune",
+      "age": "32",
+      "biography": "Having acquired Sid Burn's payoff money, Torque bought himself a new set of tires and some new clothes.  He gambled the rest of it away in less than a year.  Good thing Sid wasn't coming back for the cash \u2014 Torque made sure of it...  though he would never admit to anything.\n\nWhen the money ran out, J.T. needed a new gig.  Unfortunately, the Coyotes were no more and his pal Convoy had become domesticated, which certainly wasn't Torque's idea of fun.  So, he got himself a bounty hunter license and set his sights on a bad girl named Nina Loco \u2014 a notorious weapon smuggler, he was well familiar with from the old days.  Now, Uncle Sam had put a serious reward on Nina's head, which may have had something to do with the fact that Nina acquired most of the classified weaponry originally stolen from goverment labs by Sid.\n\nWhile on Nina's trail, Torque decided to pay Convoy, his former mentor, a visit.  He was horrified to find Convoy and Houston's place plundered, and the two lovebirds missing.  Without delay, J.T. unearthed a couple of old Mosquitoe machine guns from Convoy's backyard and set out on a search for his old friends...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 19,
+      "profile_offset": 59800,
+      "icons": [
+        "assets/presentation/pilot_01_icon_0.png",
+        "assets/presentation/pilot_01_icon_1.png",
+        "assets/presentation/pilot_01_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_0.png"
+    },
+    {
+      "vehicle_index": 2,
+      "faction": "Vigilantes",
+      "poses": [
+        "assets/presentation/portrait_06.png",
+        "assets/presentation/portrait_07.png",
+        "assets/presentation/portrait_08.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_06.png",
+        "assets/presentation/pose_07.png",
+        "assets/presentation/pose_08.png"
+      ],
+      "special_name": "Blazin' Glory",
+      "age": "15",
+      "biography": "In 1973, when Tomey, Romey and Leilah were only 11 years old, their older sister Tanyah disappeared from a Houston gym without a trace.  Tanyah was a promising athlete - the family was devastated by her disappearance.  Suspecting foul play, the parents decided to send the younger triplets to live with their grandfather in Jersey, at least until Tanyah was found.\n\nGrandpa Joe was a big motorcycle fan and owned an old racing ring just south of Trenton. The kids soon showed a keen aptitude for his hobby and \"Team F.A.S.T\" was born.  With grandpa as their manager, Tomey, Romey and Leilah began touring at the age of 14, and their incredible stunt shows soon captivated audiences nationwide.\n\nOne early morning in September of 1977, Tomey picked up grandpa's newspaper \u2014 the headline read \"Vigilante Leader To Wed Former Foe\".  The article talked of a woman named Houston, who claimed to have been kidnapped and then brainwashed to work for the Coyote terrorist group.  Apparently, the girl suffered from amnesia and was unable to recall any details of the kidnapping or her past.  After one quick glance at the photograph, Tomey went pale...  Houston was their missing sister Tanyah!\n\nThe trio immediately put their tour on hold, kissed grandpa goodbye and headed for Winslow, Arizona \u2014 the place mentioned in the paper.  They had no idea that the reunion would be such a long time coming...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 20,
+      "profile_offset": 61044,
+      "icons": [
+        "assets/presentation/pilot_02_icon_0.png",
+        "assets/presentation/pilot_02_icon_1.png",
+        "assets/presentation/pilot_02_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_0.png"
+    },
+    {
+      "vehicle_index": 3,
+      "faction": "Vigilantes",
+      "poses": [
+        "assets/presentation/portrait_09.png",
+        "assets/presentation/portrait_10.png",
+        "assets/presentation/portrait_11.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_09.png",
+        "assets/presentation/pose_10.png",
+        "assets/presentation/pose_11.png"
+      ],
+      "special_name": "Tow Twister",
+      "age": "27 (estimated)",
+      "biography": "After freeing herself of OMAR's mind-control device, which ruled her life for over two years, Houston slowly began to find herself.  Meeting Convoy marked a new beginning in her life, yet her dark past continued to haunt her.  She often experienced nightmares and strange visions.  On top of that, her inability to remember anything of her past often spoiled her mood.  \n\nYet, despite her dark moments, Houston was happy.  Convoy proved to be a wonderful husband and their trucking business was growing.  She often accompanied Convoy on his long trips.  It was during one such trip, on September 17, 1977, while asleep in the cab of the moving truck, that she experienced her most disturbing nightmare yet:\n\nHer whole body appeared to be made of metal, feeling ice cold and rigid...  She was standing on a massive platform high above a city, in the company of two people \u2014 both of them eerily familiar.  One of the two, a frightening old man, inserted something into her arm, sending her brain into overdrive.  She knew this feeling \u2014 bombarded by impulses, forced to follow orders, helpless...  She got into a strange car.  The others boarded their own vehicles.  All three cars lifted off of the platform, then accelerated and flew into the clouds, into a ball of light...  When the clouds cleared, far below her, she saw a desert highway... a lone truck...  Convoy's truck.  Her brain, as if locked in a loop, was screaming... \"DESTROY!  DESTROY!\"  \n\nHouston screamed and opened her eyes.  She was inside the truck, with Convoy next to her, but this time her nightmare was a reality...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 21,
+      "profile_offset": 62588,
+      "icons": [
+        "assets/presentation/pilot_03_icon_0.png",
+        "assets/presentation/pilot_03_icon_1.png",
+        "assets/presentation/pilot_03_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_0.png"
+    },
+    {
+      "vehicle_index": 4,
+      "faction": "Vigilantes",
+      "poses": [
+        "assets/presentation/portrait_12.png",
+        "assets/presentation/portrait_13.png",
+        "assets/presentation/portrait_14.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_12.png",
+        "assets/presentation/pose_13.png",
+        "assets/presentation/pose_14.png"
+      ],
+      "special_name": "Rolling Thunder",
+      "age": "54",
+      "biography": "After nearly two years of vigilantism, Convoy was ready to call it quits.  With Sid Burn and Beezwax gone, Boogie and Molo locked up and Loki institutionalized, Convoy saw no reason not to.  The biggest incentive, though, was his blooming romantic relationship with ex-Coyote, Houston.  \n\nHouston managed to rid herself of OMAR's mind-control implants and with Convoy's support, she turned herself in to the authorities.  Due to her involuntary participation in the events, she was not charged and immediately released.  The two settled in Arizona and bought a small trucking operation on Route 40, just outside of Winslow.  Soon thereafter, they married.  The press ate it up and the news of the famous Vigilante marrying his former arch-enemy quickly made headlines country-wide.\n\nConvoy was aware of Houston's nightmares and her desire to remember who she truly was; he did his best to help.  Whenever Houston traveled, new environments would evoke fragments of her missing memories, so Convoy took her along on his hauls as often as he could.  Little did he know that one of their trips would change their destinies forever.\n\nOn the evening of September 17, 1977, the two were returning from Gallup, New Mexico.  Houston was sound asleep most of the way, but not far from home she began talking in her sleep.  As Convoy tried to shake her from her nightmare, she woke up screaming, then froze \u2014 her eyes wide open \u2014 staring far into the distance.  Convoy followed her gaze.  Ahead, three unusual vehicles, appearing to float above the road, were on a head-on collision course with their truck.  Convoy had never seen anything like them, but he knew immediately that these 'travelers' were up to no good.  Before he could react, the vehicles opened fire...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 22,
+      "profile_offset": 64284,
+      "icons": [
+        "assets/presentation/pilot_04_icon_0.png",
+        "assets/presentation/pilot_04_icon_1.png",
+        "assets/presentation/pilot_04_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_0.png"
+    },
+    {
+      "vehicle_index": 5,
+      "faction": "Vigilantes",
+      "poses": [
+        "assets/presentation/portrait_15.png",
+        "assets/presentation/portrait_16.png",
+        "assets/presentation/portrait_17.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_15.png",
+        "assets/presentation/pose_16.png",
+        "assets/presentation/pose_17.png"
+      ],
+      "special_name": "Super Invasion",
+      "age": "19-33",
+      "biography": "At the end of the Coyote Wars, legends of Dave's extraterrestrial travels spread quickly among UFO aficionados, alternative religion advocates and other believers.  Ham-radio enthusiasts across the nation tuned in every night, scanning the airwaves for transmissions from the mythical Dave.  Soon, a major industry sprang up to satisfy the craving for Dave memorabilia \u2014 \"Daveness\" T-shirts as well as Dave-branded telescopes, toys and books.  \"Davemania\" was destined to become one of the key cultural phenomena of the era, often credited as one of the key factors in lifting America's economy out of the recession.\n\nThus, it should come as no surprise that there were many who took the movement a little too seriously.  Take a group of hippies from Dave's hometown of Santa Cruz, California.  Tired of their unfocused existence, they became easily enraptured with Dave's heroics and decided to seek his guidance.  The group's resident wise guy, Dorkiel, spent countless nights at his ham-radio, awaiting a message from The Man.  Finally, Dorkiel emerged from his RV enlightened, proclaiming that in order to find their true calling, the group must retrace Dave's footsteps.\n\nAnd so, in the summer of 1977, the hippies boarded Dorkiel's RV and embarked on a spiritual journey across the country...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 23,
+      "profile_offset": 66140,
+      "icons": [
+        "assets/presentation/pilot_05_icon_0.png",
+        "assets/presentation/pilot_05_icon_1.png",
+        "assets/presentation/pilot_05_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_0.png"
+    },
+    {
+      "vehicle_index": 6,
+      "faction": "Coyotes",
+      "poses": [
+        "assets/presentation/portrait_18.png",
+        "assets/presentation/portrait_19.png",
+        "assets/presentation/portrait_20.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_18.png",
+        "assets/presentation/pose_19.png",
+        "assets/presentation/pose_20.png"
+      ],
+      "special_name": "Mega Collider",
+      "age": "0.5",
+      "biography": "2017:  The latest and most advanced 'BioBot' in OMAR's long line of cybernetic henchmen.  The corporation had been working on the \"BioBot\" program since the early '70s, hoping to invent the perfect company servant \u2014 strong, intelligent, unconditionally loyal and emotionless.  These programmed soldiers were commonly used by OMAR as sentries, bodyguards, bill collectors, but also, unknown to most, as secret operatives and assassins.\n\nSince sophisticated artificial intelligence was a long way off, OMAR resorted to utilizing a living human body as the basis for each biobot.  In the early days, the kidnapped subjects were simply equipped with mind-control electronics, but later OMAR's scientists began replacing key body organs with artificial enhancements.\n\nNonetheless, OMAR's track record in mastering the human mind was spotty at best.  The first two biobots, code-named Abdullah and Ifama, went haywire and needed to be terminated.  The next attempt, Houston 3 was based on the first 'imported' subject.  Field-tested during the infamous U.S. operation in 1974, she performed to specifications for nearly two years before going off-line.  Much progress had been made since then, but OMAR had yet to produce the perfect model.\n\nEnter Dallas 13 \u2014 created specifically for Lord Clyde's new project, \"Mission: Second Offense.\"  His outer shell was constructed from space-age alloys, while his innards featured the latest nano-technology.  Fitted with a human brain from a classified subject of superior IQ, he was also equipped with two next generation processors running in parallel.  The biobot's program consisted of the following primary directives:\n\n> Terminate remaining Vigilantes...\n\n> Destroy key U.S. industrial installations...\n\n> Follow Lord Clyde's orders...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 24,
+      "profile_offset": 67548,
+      "icons": [
+        "assets/presentation/pilot_06_icon_0.png",
+        "assets/presentation/pilot_06_icon_1.png",
+        "assets/presentation/pilot_06_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_1.png"
+    },
+    {
+      "vehicle_index": 7,
+      "faction": "Coyotes",
+      "poses": [
+        "assets/presentation/portrait_21.png",
+        "assets/presentation/portrait_22.png",
+        "assets/presentation/portrait_23.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_21.png",
+        "assets/presentation/pose_22.png",
+        "assets/presentation/pose_23.png"
+      ],
+      "special_name": "Lemming Missile",
+      "age": "34",
+      "biography": "Even as a child, Nina could always hold her own among the boys \u2014 no one messed with the \"Loco\" girl.  She learned the basics of survival early on.  As a teenager, she became the best border guide in the south and could smuggle one or thirty people across the line, either way, every time, as long as she got paid.  Often, however, she would take poor country folk to the Promised Land for free.  Nina hated having these people's lives in her hands, so she switched to moving guns \u2014 it was easier, more profitable and less emotional.  \n\nThe oil crisis proved to be a boon for her.  The American boys wanted to play gang wars and were willing to buy plenty of Mosquitoe machine guns at a nice markup.  Things began to look even better when Sid Burn, leader of the Coyote gang, offered Nina an exclusive deal.  Too bad the other guys finished him off before she got paid.  Suddenly, the whole war was over and the gravy train was gone. \n\nNo matter, she simply confiscated the stockpile of high-tech weaponry Sid had stolen from some Nevada lab;  she knew the booty was worth a fortune.  Sure enough, a few months later, a stranger named Clyde approached her with an interesting deal.  Clyde would buy the stash for one million dollars if Nina agreed to work for him for one year.  It appeared that Clyde wanted to revive the Coyotes and needed someone who could supply his new army with firepower and other services that were right up Nina's alley.  Nina never worked for anyone, let alone a Lord claiming to have arrived from the future, but the money... it could be enough to pack up and move down to the Gulf, like she had always dreamed.\n\nConsidering Nina had everyone from the Feds to the Mexican weapons cartel gunning for her, she gladly accepted Clyde's short-term 'sanctuary'...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 25,
+      "profile_offset": 69432,
+      "icons": [
+        "assets/presentation/pilot_07_icon_0.png",
+        "assets/presentation/pilot_07_icon_1.png",
+        "assets/presentation/pilot_07_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_1.png"
+    },
+    {
+      "vehicle_index": 8,
+      "faction": "Coyotes",
+      "poses": [
+        "assets/presentation/portrait_24.png",
+        "assets/presentation/portrait_25.png",
+        "assets/presentation/portrait_26.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_24.png",
+        "assets/presentation/pose_25.png",
+        "assets/presentation/pose_26.png"
+      ],
+      "special_name": "Smog Check",
+      "age": "18",
+      "biography": "After the disappearance of Sid Burn, Molo felt lost.  He could not believe that the mighty Sid would simply leave him high and dry.  Molo crisscrossed the deserts in search for the man, but to no avail.  When he finally came upon Sid's abandoned car in Nevada, he knew Sid was gone for good.\n\nDisillusioned and just plain bored, Molo begun burglarizing gas stations and small trailer parks.  It was only a matter of time before the cops picked him up.  He was given a severe sentence for his involvement with the Coyotes, but due to his age, he was placed in a juvenile detention camp in Colorado.  Within a year, Molo became the undisputed top dog among the delinquents.  The place was a haven for ne'er do wells such as himself, but the good times were coming to an end \u2014 he was scheduled for transfer to a real slammer in Chico on his upcoming 18th birthday.\n\nEventually the dreaded day was upon Molo.  Early in the morning, they put him in chains and sat him between two guards on a heavily armored bus bound for California.  The bus ride made it all seem more bearable, since Molo loves buses.  This one was a full-length, heavy-duty Blue Burro \u2014 his favorite.\n\nHe was savoring every bump along the way, when somewhere in Utah a white stretch limousine shot past the bus and blocked its path.  The rest was a blur of white flashes and screams.  Before Molo could manage to put two and two together, the driver and guards were zapped unconscious and Molo was set free of his chains.  A rich old fart was offering him freedom in exchange for loyalty \u2014 and Molo got to keep the bus!  It was a no brainer.  Sid who?",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 26,
+      "profile_offset": 71316,
+      "icons": [
+        "assets/presentation/pilot_08_icon_0.png",
+        "assets/presentation/pilot_08_icon_1.png",
+        "assets/presentation/pilot_08_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_1.png"
+    },
+    {
+      "vehicle_index": 9,
+      "faction": "Coyotes",
+      "poses": [
+        "assets/presentation/portrait_27.png",
+        "assets/presentation/portrait_28.png",
+        "assets/presentation/portrait_29.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_27.png",
+        "assets/presentation/pose_28.png",
+        "assets/presentation/pose_29.png"
+      ],
+      "special_name": "Chain Lightning",
+      "age": "72",
+      "biography": "2017:  Lord Clyde of OMAR, also known as Slick Clyde, was the most powerful man of the early 21st century.  He was not only the CEO of the largest global corporation controlling all of oil production outside the United States, but also, covertly, the leader of the Coyote Cartel.  Of course, Clyde wouldn't be in charge of this expansive underworld organization if he were a man of principles or integrity.  On the contrary, he was the most calculating and ruthless person the world has ever seen!\n\nClyde wasn't always such a monster.  His cruelty and blind devotion to the Oil Monopoly Alliance Regime (OMAR) were first triggered by an electronic adornment he had found in an Arizona roadside restroom in 1975.  It was Houston's forlorn armband; one of the first mind-control devices designed by OMAR.  Though not entirely functional, it changed his life forever.  Now, the path of his lifelong quest for supremacy was littered with countless broken lives, bankrupt companies and ruined economies. The United States, however, managed to withstand OMAR's repeated attempts to monopolize its oil trade, thanks to its early adoption of nuclear power, wind energy and other alternative sources.  By the early 21st century, America was stronger than ever and quickly becoming a major threat to OMAR's dominance.\n\nBy 2016, Clyde's health was deteriorating and it appeared that the world would soon be rid of its tyrant.  Clyde, however, was not intent on leaving until his dream of world domination was fulfilled.  In his most desperate move yet, he acquired a time-travel device to send himself back to the days when OMAR still had a chance of putting America out of business \u2014 the 1970s.  First order of business upon arrival \u2014 eliminate Convoy, the legendary Vigilante leader who spoiled OMAR's plans the first time...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 27,
+      "profile_offset": 73024,
+      "icons": [
+        "assets/presentation/pilot_09_icon_0.png",
+        "assets/presentation/pilot_09_icon_1.png",
+        "assets/presentation/pilot_09_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_1.png"
+    },
+    {
+      "vehicle_index": 10,
+      "faction": "Coyotes",
+      "poses": [
+        "assets/presentation/portrait_30.png",
+        "assets/presentation/portrait_31.png",
+        "assets/presentation/portrait_32.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_30.png",
+        "assets/presentation/pose_31.png",
+        "assets/presentation/pose_32.png"
+      ],
+      "special_name": "Rift Blade",
+      "age": "19",
+      "biography": "As a disciple of the Katana School, which was run by her father's Uzumi Manufacturing Company, Keiko underwent a rigorous education.  She excelled in all subjects, only to be occasionally outdone by her classmate and best friend Darius.  Keiko especially loved the martial arts;  she was so adept at moving stealthily that Darius nicknamed her \"Obake\" (Ghost).\n\nObake and Darius were first placed into Clyde's service when they were only eight years old.  Supposedly, Keiko's father gave the children to OMAR as a token of gratitude.  A short letter from her father asked Keiko to respect and obey Lord Clyde as if he were her own father.  Afterwards, OMAR acquired the Uzumi Manufacturing Company, and Obake never heard of her family again.\n\nThough Obake always felt out of place in OMAR's world, she followed her father's wishes and soon became Clyde's favorite pupil.  She and Darius continued their training, though the focus of their studies changed to offensive combat, surveillance and interrogation, with a heavy dose of nonstop OMAR propaganda.  By the time they reached adulthood, Obake and Darius were seasoned OMAR operatives, having never failed a mission.\n\nAll this was to change in 2017, when the two were sent to America to steal time propulsion capsules from Stanford University.  While they managed to fulfill the objective, the mission went awry due to Darius' error.  As a result, the CIA was on OMAR's tail, and Clyde was outraged.  Soon afterwards, Darius mysteriously disappeared.        \n\nIn the meantime, Clyde was preparing for an important sabotage mission and requested Obake's assistance.  While her head was still reeling from the earlier events, Obake accompanied her master without question...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 28,
+      "profile_offset": 74940,
+      "icons": [
+        "assets/presentation/pilot_10_icon_0.png",
+        "assets/presentation/pilot_10_icon_1.png",
+        "assets/presentation/pilot_10_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_1.png"
+    },
+    {
+      "vehicle_index": 11,
+      "faction": "Coyotes",
+      "poses": [
+        "assets/presentation/portrait_33.png",
+        "assets/presentation/portrait_34.png",
+        "assets/presentation/portrait_35.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_33.png",
+        "assets/presentation/pose_34.png",
+        "assets/presentation/pose_35.png"
+      ],
+      "special_name": "Disco Inferno",
+      "age": "36",
+      "biography": "Disco aficionado and the late Sid Burn's prime henchman, Boogie had been sentenced to serve 10 years at San Quentin Penitentiary for burglary, assault with a deadly weapon and DUI.  Despite agent Blue's testimony, the court did not find sufficient evidence to support Boogie's involvement with the Coyotes.\n\nAfter one year in the can, Boogie had had enough.  The prison was substandard not only with regards to his personal sanitary standards, but also his musical taste \u2014 the ambient elevator music that was constantly piped through the speakers was truly unbearable.  Thank God for a visit from Nina Loco, Sid's former flame and arms supplier and an all-round bad Mama.  Boogie knew Nina was always charmed by his genteel ways, so it wasn't surprising that she volunteered to help him break out.  Orchestrating Boogie's jailbreak was second nature for Nina, especially after befriending the prison's warden at a local saloon.  Adding insult to injury, on his way out, Boogie stole the warden's beloved car \u2014 a brand new Marathon.\n\nEn-route to Arizona, Nina told Boogie of old Clyde's paranormal arrival from the future and his efforts to revive the Coyotes.  At first, Boogie was miffed at Nina when he learned that Clyde actually paid her to get him out.  Nevertheless, he was thrilled to be free again and was anxious to jump back into the fray...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 29,
+      "profile_offset": 76780,
+      "icons": [
+        "assets/presentation/pilot_11_icon_0.png",
+        "assets/presentation/pilot_11_icon_1.png",
+        "assets/presentation/pilot_11_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_1.png"
+    },
+    {
+      "vehicle_index": 12,
+      "faction": "Drifters",
+      "poses": [
+        "assets/presentation/portrait_36.png",
+        "assets/presentation/portrait_37.png",
+        "assets/presentation/portrait_38.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_36.png",
+        "assets/presentation/pose_37.png",
+        "assets/presentation/pose_38.png"
+      ],
+      "special_name": "Collector",
+      "age": "Unknown",
+      "biography": "This strange loner had been seen roaming the countryside, anywhere from Florida to New Mexico.  Some said that the first sightings of his lunar rover coincided with the mysterious destruction of NASA's Space Labs at Cape Canaveral in the fall of 1977.  While no one has ever seen the astronaut's face, which was always hidden behind a helmet, he was known as \"Bob O.\" \u2014 a name embroidered on his spacesuit.\n\nBob appeared to favor remote farmer's markets and gas station marts, and had an obvious weakness for oatmeal and fruit.  Always eager to assault the curious onlooker, he quickly became infamous for his anti-social behavior.\n\nWhen recent auto skirmishes first began in the fall of 1977, Bob's rover was often reported seen amidst the action.  The extent of his involvement, however, was unknown...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 30,
+      "profile_offset": 78228,
+      "icons": [
+        "assets/presentation/pilot_12_icon_0.png",
+        "assets/presentation/pilot_12_icon_1.png",
+        "assets/presentation/pilot_12_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_2.png"
+    },
+    {
+      "vehicle_index": 13,
+      "faction": "Drifters",
+      "poses": [
+        "assets/presentation/portrait_39.png",
+        "assets/presentation/portrait_40.png",
+        "assets/presentation/portrait_41.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_39.png",
+        "assets/presentation/pose_40.png",
+        "assets/presentation/pose_41.png"
+      ],
+      "special_name": "Compactor",
+      "age": "Unknown",
+      "biography": "Following the Coyote Wars, many strangers began appearing in the southwest.  Some were simply curious outsiders drawn by media hype.  Others, however, were characters of truly dubious origins.  Among these drifters was a grungy garbage man, who drove a battered Grubb collection truck.\n\nThe Garbage Man was first spotted in 1976, near Indian Springs, Nevada, rummaging through a landfill.  Since then, he has been seen as far away as Florida and Oregon.  While he didn't appear to be associated with any official trash company, he often made regular rounds at various locations, though no one knew what he did with the \"stolen\" refuse.\n\nHe clearly had his preferences \u2014 ferrous metals and old mechanical parts seemed to be of most interest to the Garbage Man and he seemed to grow increasingly desperate for a quality load.  Rumor had it that he would go as far as ambushing travelers at remote tourist stops, where he would compact their entire cars \u2014 sometimes even with passengers still inside!\n\nEventually he was dubbed 'The Recycler' \u2014 a name, which soon outpaced the 'boogieman' as the preferred means of frightening children, and adults alike.",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 31,
+      "profile_offset": 79136,
+      "icons": [
+        "assets/presentation/pilot_13_icon_0.png",
+        "assets/presentation/pilot_13_icon_1.png",
+        "assets/presentation/pilot_13_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_2.png"
+    },
+    {
+      "vehicle_index": 14,
+      "faction": "Drifters",
+      "poses": [
+        "assets/presentation/portrait_42.png",
+        "assets/presentation/portrait_43.png",
+        "assets/presentation/portrait_44.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_42.png",
+        "assets/presentation/pose_43.png",
+        "assets/presentation/pose_44.png"
+      ],
+      "special_name": "Hard Time",
+      "age": "31",
+      "biography": "2017:  One of the CIA's best detectives, Agent Chase had been following OMAR and its enigmatic leader, Lord Clyde, for years.  He was intent on proving that Clyde doubled as the leader of the Coyote Cartel; the only remaining underworld organization.  Linked to dozens of terrorist attacks and other criminal activities, Clyde was using the cartel to enforce OMAR's interests around the world.\n\nChase had just managed to collect enough evidence to incriminate Clyde when he was approached by the CIA's ChronoPol division, requesting assistance in an investigation of missing time propulsion capsules from Stanford University.  The ChronoPol was established in response to the first successful time travel experiment conducted in 2016, and had been monitoring illegal time-space intrusions ever since.  Upon hearing of the incident at Stanford, the agency immediately suspected OMAR's involvement.\n\nTwo days later, ChronoPol's intelligence detected a temporal time disruption originating at OMAR's headquarters.  Further research determined that three OMAR vehicles, led by Clyde himself, reversed through time-space by an estimated 40 years.  Their arrival coordinates were placed near Winslow, Arizona, USA.\n\nAgent Chase immediately volunteered to travel back to 1977, to apprehend Clyde and bring him back to 2017 to be prosecuted.  While Chase knew his mission was purely proffessional, he also secretly hoped to run into Chassey Blue, the favorite actress of his teenage years.  Given Chase's thorough knowledge of the case, ChronoPol approved his mission without delay...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 32,
+      "profile_offset": 80392,
+      "icons": [
+        "assets/presentation/pilot_14_icon_0.png",
+        "assets/presentation/pilot_14_icon_1.png",
+        "assets/presentation/pilot_14_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_2.png"
+    },
+    {
+      "vehicle_index": 15,
+      "faction": "Drifters",
+      "poses": [
+        "assets/presentation/portrait_45.png",
+        "assets/presentation/portrait_46.png",
+        "assets/presentation/portrait_47.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_45.png",
+        "assets/presentation/pose_46.png",
+        "assets/presentation/pose_47.png"
+      ],
+      "special_name": "Star Power",
+      "age": "28",
+      "biography": "After quitting the FBI, Chassey turned actress and took Hollywood by storm.  She debuted in the spring of 1976 in the true-to-life action romp \"Agent Blue: Auto Vigilante\", starring as herself \u2014 an undercover FBI agent who cleaned up the southwest of hordes of motorized gangsters.  It was just the kind of film that the country yearned for, and the beautiful Chassey was a natural.  The film was an instant hit, making her a major movie star literally overnight.\n\nChassey went on to make three other films that year, all of them blockbusters.  In early 1977, however, she became the central figure in a major controversy.  When the tabloids printed doctored photos of Chassey with the President, the studios shut their doors on her just as fast as they opened them.  Chassey was devastated.\n\nLuckily the doldrums didn't last long.  She was soon contacted by her old supervisor at the FBI, who not only wanted her back, but also offered her a promotion to Secret Agent.  Surprised at the sudden interest and sick of Hollywood, Chassey took the job without hesitation.  Her previous experience and unique qualifications made her the perfect, and only candidate for the agency's latest mission.  The FBI brass wanted Chassey in Arizona to investigate reports of renewed Coyote activity.  If only she knew that it was the bureau that blackballed her career in Tinsletown just to get her back on the force...\n\nSporting a serious makeover and a brand new concept car, Chassey was ready for action...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 33,
+      "profile_offset": 82068,
+      "icons": [
+        "assets/presentation/pilot_15_icon_0.png",
+        "assets/presentation/pilot_15_icon_1.png",
+        "assets/presentation/pilot_15_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_2.png"
+    },
+    {
+      "vehicle_index": 16,
+      "faction": "Drifters",
+      "poses": [
+        "assets/presentation/portrait_48.png",
+        "assets/presentation/portrait_49.png",
+        "assets/presentation/portrait_50.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_48.png",
+        "assets/presentation/pose_49.png",
+        "assets/presentation/pose_50.png"
+      ],
+      "special_name": "Hades Gate",
+      "age": "66",
+      "biography": "Constantly on the move, this traveling preacher was busy spreading his word.  He was not singing gospel, however; he was promoting the idea of an impending armageddon.  His prophecy called for an \"Event of Annihilation\" that would destroy all life in a single moment and mark the arrival of a \"New Beginning\" for the chosen few who decided to follow him.\n\nThe preacher's origins are unclear, though he was believed to be an erstwhile military man. The Southerners called him Padre Destino.  During his sermons, he often referred to his \"Tome of Scriptures\" \u2014 a large red book he never parted with.\n\nNo person would ever buy into Destino's ramblings, so he wasn't very successful in his recruiting efforts.  This was partly due to his lack of credibility \u2014 he simply kept on changing the date of the \"Event\" each time his prophecy failed to come true.  The other reason was that the Padre liked to follow each sermon with a good dose of destruction to celebrate the upcoming miracle, scaring away all potential converts.\n\nDestino was growing increasingly frustrated with his poor recrtuiting results, but when he noticed the violence around him intensifying, he knew that the end was near.  With all of his energy and enthusiasm, he threw himself into the midst of the turmoil...",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 34,
+      "profile_offset": 83660,
+      "icons": [
+        "assets/presentation/pilot_16_icon_0.png",
+        "assets/presentation/pilot_16_icon_1.png",
+        "assets/presentation/pilot_16_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_2.png"
+    },
+    {
+      "vehicle_index": 17,
+      "faction": "Drifters",
+      "poses": [
+        "assets/presentation/portrait_51.png",
+        "assets/presentation/portrait_52.png",
+        "assets/presentation/portrait_53.png"
+      ],
+      "masks": [
+        "assets/presentation/pose_51.png",
+        "assets/presentation/pose_52.png",
+        "assets/presentation/pose_53.png"
+      ],
+      "special_name": "Tribal Magic",
+      "age": "62",
+      "biography": "As the chief of the Zuni tribe, Dusty had seen better days.  It was 1975; gasoline was expensive and vandals were plundering the countryside.  He had heard of the oil crisis, but hoped that it would have little bearing on his tribe.  He was wrong.\n\nAfter gangsters destroyed a nearby ghost town, Dusty tried calling the police in Gallup to stop them.  He knew there was trouble when he learned that the sheriff and his deputy were recalled to Albuquerque to help control rioters there.  Dusty watched helplessly as the perpetrators burned down the trading post, but when they desecrated the Zuni burial grounds, he just couldn't stand by any longer.\n\nDusty never had much appreciation for guns, so he decided to call upon the ancestral spirits for help.  After three nights of 'kachina' trances in his pueblo, a spirit Falcon appeared to him in a vision.  The Falcon told him to rest and prepare, as these scuffles were nothing compared to what was yet to come.  It warned him of an evil Coyote Demon that was soon to descend upon the land and ravage all that lay in its path. To battle the demon, the Falcon said, Dusty must leave the pueblo and travel to the mountains to learn the shaman ways of his great ancestors.\n\nWhen Dusty woke up the next morning, his soul was filled with sadness...  until he noticed a falcon sitting on the roof of his car.  There and then Dusty knew that when the demon arrived, he would be ready to confront it!",
+      "profile_source": "SHELL/OPTTABLE.TBL",
+      "profile_record": 35,
+      "profile_offset": 85040,
+      "icons": [
+        "assets/presentation/pilot_17_icon_0.png",
+        "assets/presentation/pilot_17_icon_1.png",
+        "assets/presentation/pilot_17_icon_2.png"
+      ],
+      "background": "assets/presentation/faction_2.png"
+    }
+  ],
+  "records": [
+    {
+      "index": 0,
+      "record_offset": 228,
+      "mask_offset": 232,
+      "color_offset": 5428
+    },
+    {
+      "index": 1,
+      "record_offset": 12020,
+      "mask_offset": 12024,
+      "color_offset": 17312
+    },
+    {
+      "index": 2,
+      "record_offset": 23844,
+      "mask_offset": 23848,
+      "color_offset": 28584
+    },
+    {
+      "index": 3,
+      "record_offset": 35044,
+      "mask_offset": 35048,
+      "color_offset": 39240
+    },
+    {
+      "index": 4,
+      "record_offset": 43980,
+      "mask_offset": 43984,
+      "color_offset": 48756
+    },
+    {
+      "index": 5,
+      "record_offset": 54100,
+      "mask_offset": 54104,
+      "color_offset": 58156
+    },
+    {
+      "index": 6,
+      "record_offset": 62948,
+      "mask_offset": 62952,
+      "color_offset": 68148
+    },
+    {
+      "index": 7,
+      "record_offset": 77864,
+      "mask_offset": 77868,
+      "color_offset": 83140
+    },
+    {
+      "index": 8,
+      "record_offset": 93872,
+      "mask_offset": 93876,
+      "color_offset": 99512
+    },
+    {
+      "index": 9,
+      "record_offset": 109992,
+      "mask_offset": 109996,
+      "color_offset": 115120
+    },
+    {
+      "index": 10,
+      "record_offset": 120632,
+      "mask_offset": 120636,
+      "color_offset": 125360
+    },
+    {
+      "index": 11,
+      "record_offset": 130532,
+      "mask_offset": 130536,
+      "color_offset": 136236
+    },
+    {
+      "index": 12,
+      "record_offset": 141996,
+      "mask_offset": 142000,
+      "color_offset": 146688
+    },
+    {
+      "index": 13,
+      "record_offset": 151992,
+      "mask_offset": 151996,
+      "color_offset": 156740
+    },
+    {
+      "index": 14,
+      "record_offset": 162016,
+      "mask_offset": 162020,
+      "color_offset": 166444
+    },
+    {
+      "index": 15,
+      "record_offset": 171880,
+      "mask_offset": 171884,
+      "color_offset": 177100
+    },
+    {
+      "index": 16,
+      "record_offset": 185952,
+      "mask_offset": 185956,
+      "color_offset": 190268
+    },
+    {
+      "index": 17,
+      "record_offset": 198608,
+      "mask_offset": 198612,
+      "color_offset": 203856
+    },
+    {
+      "index": 18,
+      "record_offset": 212384,
+      "mask_offset": 212388,
+      "color_offset": 218004
+    },
+    {
+      "index": 19,
+      "record_offset": 225704,
+      "mask_offset": 225708,
+      "color_offset": 231500
+    },
+    {
+      "index": 20,
+      "record_offset": 239616,
+      "mask_offset": 239620,
+      "color_offset": 244940
+    },
+    {
+      "index": 21,
+      "record_offset": 252348,
+      "mask_offset": 252352,
+      "color_offset": 256884
+    },
+    {
+      "index": 22,
+      "record_offset": 263212,
+      "mask_offset": 263216,
+      "color_offset": 267480
+    },
+    {
+      "index": 23,
+      "record_offset": 273472,
+      "mask_offset": 273476,
+      "color_offset": 278308
+    },
+    {
+      "index": 24,
+      "record_offset": 284408,
+      "mask_offset": 284412,
+      "color_offset": 288632
+    },
+    {
+      "index": 25,
+      "record_offset": 295132,
+      "mask_offset": 295136,
+      "color_offset": 299352
+    },
+    {
+      "index": 26,
+      "record_offset": 305756,
+      "mask_offset": 305760,
+      "color_offset": 310776
+    },
+    {
+      "index": 27,
+      "record_offset": 317260,
+      "mask_offset": 317264,
+      "color_offset": 322600
+    },
+    {
+      "index": 28,
+      "record_offset": 328236,
+      "mask_offset": 328240,
+      "color_offset": 332992
+    },
+    {
+      "index": 29,
+      "record_offset": 338636,
+      "mask_offset": 338640,
+      "color_offset": 343608
+    },
+    {
+      "index": 30,
+      "record_offset": 349384,
+      "mask_offset": 349388,
+      "color_offset": 354932
+    },
+    {
+      "index": 31,
+      "record_offset": 361332,
+      "mask_offset": 361336,
+      "color_offset": 366268
+    },
+    {
+      "index": 32,
+      "record_offset": 372168,
+      "mask_offset": 372172,
+      "color_offset": 377912
+    },
+    {
+      "index": 33,
+      "record_offset": 384540,
+      "mask_offset": 384544,
+      "color_offset": 388948
+    },
+    {
+      "index": 34,
+      "record_offset": 394600,
+      "mask_offset": 394604,
+      "color_offset": 399108
+    },
+    {
+      "index": 35,
+      "record_offset": 405096,
+      "mask_offset": 405100,
+      "color_offset": 409316
+    },
+    {
+      "index": 36,
+      "record_offset": 415244,
+      "mask_offset": 415248,
+      "color_offset": 419792
+    },
+    {
+      "index": 37,
+      "record_offset": 427016,
+      "mask_offset": 427020,
+      "color_offset": 431016
+    },
+    {
+      "index": 38,
+      "record_offset": 438016,
+      "mask_offset": 438020,
+      "color_offset": 442632
+    },
+    {
+      "index": 39,
+      "record_offset": 449740,
+      "mask_offset": 449744,
+      "color_offset": 454260
+    },
+    {
+      "index": 40,
+      "record_offset": 462620,
+      "mask_offset": 462624,
+      "color_offset": 467516
+    },
+    {
+      "index": 41,
+      "record_offset": 475572,
+      "mask_offset": 475576,
+      "color_offset": 479952
+    },
+    {
+      "index": 42,
+      "record_offset": 486608,
+      "mask_offset": 486612,
+      "color_offset": 490868
+    },
+    {
+      "index": 43,
+      "record_offset": 496012,
+      "mask_offset": 496016,
+      "color_offset": 500572
+    },
+    {
+      "index": 44,
+      "record_offset": 506196,
+      "mask_offset": 506200,
+      "color_offset": 511264
+    },
+    {
+      "index": 45,
+      "record_offset": 517040,
+      "mask_offset": 517044,
+      "color_offset": 521816
+    },
+    {
+      "index": 46,
+      "record_offset": 528148,
+      "mask_offset": 528152,
+      "color_offset": 532080
+    },
+    {
+      "index": 47,
+      "record_offset": 537772,
+      "mask_offset": 537776,
+      "color_offset": 542596
+    },
+    {
+      "index": 48,
+      "record_offset": 548736,
+      "mask_offset": 548740,
+      "color_offset": 555136
+    },
+    {
+      "index": 49,
+      "record_offset": 561600,
+      "mask_offset": 561604,
+      "color_offset": 566864
+    },
+    {
+      "index": 50,
+      "record_offset": 572864,
+      "mask_offset": 572868,
+      "color_offset": 579040
+    },
+    {
+      "index": 51,
+      "record_offset": 585928,
+      "mask_offset": 585932,
+      "color_offset": 591244
+    },
+    {
+      "index": 52,
+      "record_offset": 597908,
+      "mask_offset": 597912,
+      "color_offset": 603136
+    },
+    {
+      "index": 53,
+      "record_offset": 609564,
+      "mask_offset": 609568,
+      "color_offset": 614572
+    },
+    {
+      "index": 54,
+      "record_offset": 620440,
+      "mask_offset": 620444,
+      "color_offset": 627376
+    }
+  ],
+  "unavailable": "assets/presentation/portrait_54.png"
+}

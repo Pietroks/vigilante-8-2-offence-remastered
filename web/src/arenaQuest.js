@@ -20,6 +20,7 @@ export class ArenaQuestSystem {
 
   setMode(mode) {
     const c = this.combat;
+    c.audio?.stopOutcomeVoice?.();
     const meta = c.getArenaMeta();
     const active = mode === 'quest';
     const factionIndex = Math.floor(c.getPlayerVehicleIndex() / 6);
@@ -35,7 +36,8 @@ export class ArenaQuestSystem {
       faction: definition?.name, kind: definition?.kind, collected: 0, required: definition?.required || 0,
       enemiesDefeated: 0, enemiesTotal: c.enemies.length,
       observatoryAlive: true, stationsDestroyed: 0, stationsTotal: 2,
-      policeEvaded: false, meteorCd: 5.5,
+      destroyedStations: new Set(),
+      policeClear: false, meteorCd: 5.5,
       briefing: meta?.quest_definitions?.pilots[c.getPlayerVehicleIndex()]?.briefing || 'Este piloto não possui briefing no QUEST.BIN.',
       objectives: definition?.objectives || '',
     };
@@ -66,12 +68,14 @@ export class ArenaQuestSystem {
     const c = this.combat;
     if (success) {
       c.player.score += 5000;
+      c.progressStore?.completeQuest(c.getPlayerVehicleIndex(), q.elapsed);
       c.audio?.playWhammy();
       c.onPopup('★ QUEST COMPLETA! +5000 PTS ★', '#51ff9a');
     } else {
       c.onPopup(`QUEST ENCERRADA: ${reason}`, '#ff4757', true);
     }
     c.audio?.stopAllArenaLoops();
+    c.audio?.playOutcomeVoice?.(c.getPlayerVehicleIndex(), success);
     c.player.hudDirty = true;
   }
 
@@ -85,8 +89,9 @@ export class ArenaQuestSystem {
     // A missing landmark must never silently satisfy a protection objective.
     q.observatoryAlive = Boolean(observatory && !observatory.destroyed);
     const stations = c.events.destructibles.filter((d) => d.kind === 'ServiceStation');
-    q.stationsDestroyed = stations.filter((d) => d.destroyed).length;
-    q.policeEvaded = !c.events.policeUnits.some((p) => p.state === 'chasing' && p.target === 'player');
+    for (const station of stations) if (station.destroyed) q.destroyedStations.add(station.node_name || station);
+    q.stationsDestroyed = q.destroyedStations.size;
+    q.policeClear = !c.events.policeUnits.some((p) => p.state === 'chasing' && p.target === 'player');
     if (c.player.hp <= 0 || c.player.deadTimer > 0) {
       this.finish(false, 'VEÍCULO DESTRUÍDO');
       return;
@@ -122,7 +127,7 @@ export class ArenaQuestSystem {
     }
     const factionObjective = q.kind === 'briefcase' ? q.observatoryAlive
       : q.kind === 'bomb' ? stations.length >= q.stationsTotal && q.stationsDestroyed >= q.stationsTotal
-      : q.policeEvaded;
+      : q.policeClear;
     if (c.player.hp > 0 && factionObjective && q.collected >= q.required &&
         q.enemiesTotal > 0 && q.enemiesDefeated >= q.enemiesTotal) this.finish(true);
   }

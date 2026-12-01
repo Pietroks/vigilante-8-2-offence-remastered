@@ -1,0 +1,534 @@
+{
+  "scope": "Field-level native evidence; no complete special is certified",
+  "vehicles": [
+    {
+      "vehicle_index": 0,
+      "source": "SHARED/WUNDER.DLL",
+      "source_sha256": "8869a4e997cdae7105545505224e844016d8b422771146a958a7c938ef7cc906",
+      "fire_entry": "0x4C4",
+      "allocation_sites": [
+        "0x4DC",
+        "0x4F8",
+        "0x510"
+      ],
+      "evidence": [
+        {
+          "claim": "single_projectile_factory",
+          "file_offset": "0x4F8",
+          "instruction": "jal 0x00042408",
+          "word": "0C010902"
+        },
+        {
+          "claim": "projectile_part_2",
+          "file_offset": "0x4EC",
+          "instruction": "addiu a2, zr, 2 (0x2)",
+          "word": "24060002"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 1,
+      "source": "SHARED/TBOLT.DLL",
+      "source_sha256": "869004d98921576729770bcf64918128e4893f919b934f0e4fc2b1c16ab38c64",
+      "fire_entry": "0x540",
+      "allocation_sites": [
+        "0x560",
+        "0x584"
+      ],
+      "evidence": [
+        {
+          "claim": "rare_rand_mask_3",
+          "file_offset": "0x548",
+          "instruction": "andi s1, v0, 0x3",
+          "word": "30510003"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 2,
+      "source": "SHARED/STNTBIKE.DLL",
+      "source_sha256": "75eb2ffb7cb6ae1b1e6c52b8ee8ad9bbbdc4f12384ab2d3c13ebc9a1d365bb7d",
+      "fire_entry": "0x1090",
+      "allocation_sites": [
+        "0x10F0"
+      ],
+      "evidence": [
+        {
+          "claim": "three_model_copies",
+          "file_offset": "0x1228",
+          "instruction": "slti v0, s2, 3",
+          "word": "2A420003"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 3,
+      "source": "SHARED/TOWTRUCK.DLL",
+      "source_sha256": "afd0514205da4d1b9ee3232e46d6a663c690ce7f41a3ca438c80bb7bd199b11f",
+      "fire_entry": "0x9A0",
+      "allocation_sites": [
+        "0xA44",
+        "0xC20"
+      ],
+      "evidence": [
+        {
+          "claim": "target_required",
+          "file_offset": "0x9A8",
+          "instruction": "beq v1, zr, 0x000009D8",
+          "word": "1060000B"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 4,
+      "source": "SHARED/TRUCK.DLL",
+      "source_sha256": "ab0c726dfa8ae224c158cecefcceb8f3d2a2139bf12350b2398a6e5c84521990",
+      "fire_entry": "0x182C",
+      "allocation_sites": [
+        "0x18B4"
+      ],
+      "evidence": [
+        {
+          "claim": "two_objects",
+          "file_offset": "0x1A40",
+          "instruction": "slti v0, s3, 2",
+          "word": "2A620002"
+        },
+        {
+          "claim": "linear_expansion",
+          "file_offset": "0x1580",
+          "instruction": "addiu v0, v0, 1024 (0x400)",
+          "word": "24420400"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 5,
+      "source": "SHARED/CARAVLLE.DLL",
+      "source_sha256": "6a378ff16f53be890eec4644ccb1dba2e6151f963a92087cd342619515252cda",
+      "fire_entry": "0x70C",
+      "allocation_sites": [
+        "0x774",
+        "0x974"
+      ],
+      "evidence": [
+        {
+          "claim": "four_objects",
+          "file_offset": "0x868",
+          "instruction": "slti v0, s1, 4",
+          "word": "2A220004"
+        },
+        {
+          "claim": "ufo_part_3",
+          "file_offset": "0x768",
+          "instruction": "addiu a1, zr, 3 (0x3)",
+          "word": "24050003"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 6,
+      "source": "SHARED/CORSAIR.DLL",
+      "source_sha256": "b23c0f3ae5c62b004d147b5dd9e3fb38ddfb7e61062d410a1684f76b5e3abb99",
+      "fire_entry": "0x738",
+      "allocation_sites": [
+        "0x788",
+        "0x8A0",
+        "0x9F4"
+      ],
+      "evidence": [
+        {
+          "claim": "fifteen_beam_segments",
+          "file_offset": "0x9DC",
+          "instruction": "slti v0, s2, 15",
+          "word": "2A42000F"
+        }
+      ],
+      "implementation": "reconstruction_pending",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 7,
+      "source": "SHARED/ELGUERRO.DLL",
+      "source_sha256": "6d9635876b7a4387b78e8aa592491242d9254ee0e5918f0292f278bd9c707a56",
+      "fire_entry": "0xDF4",
+      "allocation_sites": [
+        "0xE44"
+      ],
+      "evidence": [
+        {
+          "claim": "single_model_copy_factory",
+          "file_offset": "0xE44",
+          "instruction": "jal 0x0002C17C",
+          "word": "0C00B05F"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 8,
+      "source": "SHARED/BUS.DLL",
+      "source_sha256": "7fc7bc0aa833c7d08b880e2d9067d975d693ffcf8809474d34a32c9830fcd62f",
+      "fire_entry": "0x260",
+      "allocation_sites": [
+        "0x284"
+      ],
+      "evidence": [
+        {
+          "claim": "rearward_velocity",
+          "file_offset": "0x370",
+          "instruction": "subu a0, a0, v1",
+          "word": "00832023"
+        },
+        {
+          "claim": "damping_3968_over_4096",
+          "file_offset": "0xF0",
+          "instruction": "addiu v1, zr, 3968 (0xf80)",
+          "word": "24030F80"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 9,
+      "source": "SHARED/EXCELSR.DLL",
+      "source_sha256": "ca465634294077d6c3871daf6da08c06e2d64fda960f578b2d1a038b7f2284c5",
+      "fire_entry": "0x93C",
+      "allocation_sites": [
+        "0xB7C",
+        "0xCD0",
+        "0xDF0",
+        "0x10A8",
+        "0x1138"
+      ],
+      "evidence": [],
+      "implementation": "reconstruction_pending",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 10,
+      "source": "SHARED/TSUNAMI.DLL",
+      "source_sha256": "8121c786c11aa2eaff5bd258a2eab9659031eaf5c9c89a726885929e73f988ab",
+      "fire_entry": "0xA20",
+      "allocation_sites": [
+        "0xA5C"
+      ],
+      "evidence": [
+        {
+          "claim": "stops_car_horizontal_x",
+          "file_offset": "0xB68",
+          "instruction": "sw zr, 128(s2)",
+          "word": "AE400080"
+        },
+        {
+          "claim": "blade_part_2",
+          "file_offset": "0xA2C",
+          "instruction": "addiu a1, zr, 2 (0x2)",
+          "word": "24050002"
+        },
+        {
+          "claim": "dash_phase_50_ticks",
+          "file_offset": "0x728",
+          "instruction": "addiu a1, zr, 50 (0x32)",
+          "word": "24050032"
+        },
+        {
+          "claim": "dash_phase_30_ticks",
+          "file_offset": "0x754",
+          "instruction": "addiu a1, zr, 30 (0x1e)",
+          "word": "2405001E"
+        },
+        {
+          "claim": "dash_phase_15_ticks",
+          "file_offset": "0x76C",
+          "instruction": "addiu a1, zr, 15 (0xf)",
+          "word": "2405000F"
+        }
+      ],
+      "implementation": "controller_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 11,
+      "source": "SHARED/MARATHON.DLL",
+      "source_sha256": "6116867cadd7a42c3c025b90364f3e1201d52722792afe6564dd7bcc124226da",
+      "fire_entry": "0x728",
+      "allocation_sites": [
+        "0x748",
+        "0x764"
+      ],
+      "evidence": [
+        {
+          "claim": "ball_part_4",
+          "file_offset": "0x738",
+          "instruction": "addiu a1, zr, 4 (0x4)",
+          "word": "24050004"
+        },
+        {
+          "claim": "child_every_16_ticks",
+          "file_offset": "0x4A4",
+          "instruction": "andi v0, v0, 0xf",
+          "word": "3042000F"
+        },
+        {
+          "claim": "controller_240_ticks",
+          "file_offset": "0x634",
+          "instruction": "addiu v0, zr, 240 (0xf0)",
+          "word": "240200F0"
+        }
+      ],
+      "implementation": "launch_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 12,
+      "source": "SHARED/LUNAR.DLL",
+      "source_sha256": "4de3a4e673f6f45763c66751c1c8280251de4d108694db558d79bdb94e527a0d",
+      "fire_entry": "0x51C",
+      "allocation_sites": [],
+      "evidence": [
+        {
+          "claim": "busy_gate",
+          "file_offset": "0x524",
+          "instruction": "beq v0, zr, 0x00000550",
+          "word": "1040000A"
+        },
+        {
+          "claim": "capture_window_239_ticks",
+          "file_offset": "0x57C",
+          "instruction": "addiu a1, zr, 239 (0xef)",
+          "word": "240500EF"
+        },
+        {
+          "claim": "single_captured_actor",
+          "file_offset": "0x2DC",
+          "instruction": "sw v1, 116(s1)",
+          "word": "AE230074"
+        }
+      ],
+      "implementation": "controller_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 13,
+      "source": "SHARED/GRBLDER.DLL",
+      "source_sha256": "bca3404d0a768948b71866dd4d633b61736281062a891173ab483da4d0223642",
+      "fire_entry": "0x147C",
+      "allocation_sites": [],
+      "evidence": [
+        {
+          "claim": "busy_gate",
+          "file_offset": "0x1484",
+          "instruction": "beq v0, zr, 0x000014B0",
+          "word": "1040000A"
+        },
+        {
+          "claim": "opening_15_ticks",
+          "file_offset": "0x14E4",
+          "instruction": "addiu a1, zr, 15 (0xf)",
+          "word": "2405000F"
+        },
+        {
+          "claim": "crush_contact_argument",
+          "file_offset": "0x1020",
+          "instruction": "addiu a3, zr, -150 (0xff6a)",
+          "word": "2407FF6A"
+        }
+      ],
+      "implementation": "controller_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 14,
+      "source": "SHARED/STINGER.DLL",
+      "source_sha256": "a284935c290bfbc0e4a079cf0f4ef55928e30a121fbeb8a71bc4140e80e5e27a",
+      "fire_entry": "0xD5C",
+      "allocation_sites": [
+        "0xDAC"
+      ],
+      "evidence": [
+        {
+          "claim": "busy_gate",
+          "file_offset": "0xD64",
+          "instruction": "beq v0, zr, 0x00000DA0",
+          "word": "1040000E"
+        },
+        {
+          "claim": "projectile_grow_29_ticks",
+          "file_offset": "0xEC8",
+          "instruction": "addiu a1, zr, 29 (0x1d)",
+          "word": "2405001D"
+        },
+        {
+          "claim": "flight_120_ticks",
+          "file_offset": "0xA1C",
+          "instruction": "addiu v0, zr, 120 (0x78)",
+          "word": "24020078"
+        },
+        {
+          "claim": "horizontal_radius_squared_100",
+          "file_offset": "0x3A8",
+          "instruction": "slti v0, s1, 100",
+          "word": "2A220064"
+        }
+      ],
+      "implementation": "controller_structure_partial",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 15,
+      "source": "SHARED/VERTIGO.DLL",
+      "source_sha256": "be6cf361a0f304c3eededabe7b33776e85a6261968f6132f7690f138dad51e8c",
+      "fire_entry": "0xCE8",
+      "allocation_sites": [],
+      "evidence": [
+        {
+          "claim": "activation_phase_1",
+          "file_offset": "0xD74",
+          "instruction": "addiu v0, zr, 1 (0x1)",
+          "word": "24020001"
+        }
+      ],
+      "implementation": "reconstruction_pending",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 16,
+      "source": "SHARED/HALFTRAK.DLL",
+      "source_sha256": "28d17824e7e9fd5fa83a3d69cb72dc87dd41e3c673455b597e575c570b480905",
+      "fire_entry": "0x1494",
+      "allocation_sites": [],
+      "evidence": [
+        {
+          "claim": "target_or_self",
+          "file_offset": "0x149C",
+          "instruction": "bne a1, zr, 0x000014B0",
+          "word": "14A00004"
+        }
+      ],
+      "implementation": "reconstruction_pending",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    },
+    {
+      "vehicle_index": 17,
+      "source": "SHARED/FRONTIER.DLL",
+      "source_sha256": "404a5b732bb42af1bfeb00f1767609dab4a79c6daeab47a017591832b0ff0e45",
+      "fire_entry": "0xBC0",
+      "allocation_sites": [],
+      "evidence": [
+        {
+          "claim": "target_or_self",
+          "file_offset": "0xC18",
+          "instruction": "bne v0, zr, 0x00000C24",
+          "word": "14400002"
+        }
+      ],
+      "implementation": "reconstruction_pending",
+      "full_behavior_verified": false,
+      "remaining": [
+        "native damage",
+        "native timing conversion",
+        "full controller/collision state machine"
+      ]
+    }
+  ]
+}

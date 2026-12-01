@@ -1127,6 +1127,8 @@ export class Route66EventsSystem {
     const pSpd = Math.hypot(pc.vx || 0, pc.vz || 0);
     for (const dp of this.destructibles) {
       if (dp.destroyed) {
+        // Mission landmarks stay destroyed until a fresh arena is built.
+        if (this.combat.quest.active && !dp.ram_smash) continue;
         dp.respawnTimer -= dt;
         if (dp.respawnTimer <= 0) {
           dp.destroyed = false;

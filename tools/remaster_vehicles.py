@@ -399,6 +399,7 @@ def generate_pbr_maps(
     clearcoat: bool = False,
     chrome: bool = False,
     is_ai: bool = False,
+    surface_profile: dict | None = None,
 ) -> tuple[Image.Image, Image.Image]:
     """
     Generate procedural Tangent-Space Normal Map and glTF MetallicRoughness Map (G=rough, B=metal)
@@ -469,6 +470,30 @@ def generate_pbr_maps(
     micro_amp = (0.045 if is_wheel else 0.032) * rough_weight
 
     strength = 2.85 if is_wheel else (2.15 if is_ai else (1.65 if clearcoat else 2.20))
+    rough_grain = 0.022 * (0.4 + rough_weight)
+    if surface_profile:
+        # Explicit surface identity replaces brightness-based guessing. White
+        # enamel is a dielectric; its printed decals must not become embossing.
+        roles = {
+            'paint': (0.0, 0.34, 0.12, 0.002, 0.004),
+            'steel': (0.88, 0.46, 1.1, 0.008, 0.008),
+            'chrome': (0.94, 0.22, 0.28, 0.003, 0.004),
+            'rubber': (0.0, 0.88, 0.35, 0.012, 0.008),
+            'glass': (0.0, 0.16, 0.08, 0.001, 0.002),
+        }
+        role = surface_profile.get('role')
+        if role not in roles:
+            raise ValueError(f'Unknown surface role: {role}')
+        metallic, roughness, strength, micro_amp, rough_grain = [
+            np.full_like(lum, value) for value in roles[role]]
+        for region in surface_profile.get('regions', []):
+            values = roles[region['role']]
+            u0, v0, u1, v1 = region['rect']
+            if not 0 <= u0 < u1 <= 1 or not 0 <= v0 < v1 <= 1:
+                raise ValueError('Surface region must be a normalized UV rectangle')
+            area = (slice(round(v0 * h_px), round(v1 * h_px)), slice(round(u0 * w_px), round(u1 * w_px)))
+            for field, value in zip((metallic, roughness, strength, micro_amp, rough_grain), values):
+                field[area] = value
     nx = -dx * strength + grain_x * micro_amp
     ny = -dy * strength + grain_y * micro_amp
     nz = np.ones_like(nx)
@@ -489,7 +514,7 @@ def generate_pbr_maps(
 
     ao = np.clip(1.0 - 0.30 * crevice, 0.55, 1.0)
     metallic = np.clip(metallic, 0.0, 0.95)
-    roughness = np.clip(roughness + grain_r * (0.022 * (0.4 + rough_weight)), 0.12, 0.96)
+    roughness = np.clip(roughness + grain_r * rough_grain, 0.12, 0.96)
 
     mr_rgb = np.stack(
         [
@@ -994,8 +1019,9 @@ def subdivide_buckets_pn(
 # 5. glTF 2.0 (.glb) Builder (supports Normal Maps, MetallicRoughness Maps, Additive Extras)
 # ---------------------------------------------------------------------------
 class GlbBuilder:
-    def __init__(self, hd_mode: bool = False) -> None:
+    def __init__(self, hd_mode: bool = False, surface_profiles: dict | None = None) -> None:
         self.hd_mode = hd_mode
+        self.surface_profiles = surface_profiles or {}
         self.bin_chunks = bytearray()
         self.buffer_views: list[dict] = []
         self.accessors: list[dict] = []
@@ -1106,6 +1132,15 @@ class GlbBuilder:
             extras["isGlass"] = True
         if is_wheel and self.hd_mode:
             extras["isWheel"] = True
+        if self.hd_mode:
+            appearance = (tex_bundle or {}).get('surface_profile', {}).get('appearance')
+            if is_glass:
+                appearance = self.surface_profiles.get('glass', appearance)
+            elif tex_bundle is None:
+                kind = 'wheel_untextured' if is_wheel else 'chrome_untextured' if chrome else 'untextured'
+                appearance = self.surface_profiles.get(kind, appearance)
+            if appearance:
+                extras['remasterSurface'] = appearance
         if extras:
             mat["extras"] = extras
 
@@ -1245,12 +1280,12 @@ def read_vehicle_roster_from_exe() -> list[dict]:
         spec_off = 0x80063A80 - base + i * 48
         u = struct.unpack_from("<24H", code, spec_off)
         fw, rw = u[0], u[1]
-        # Authentic SLUS_008.68 48-byte vehicle spec layout (verified across all 18 vehicles):
-        #   u[22] = Top Speed    (6490 Grubb -> 51400 Tsunami)
-        #   u[09] = Acceleration (5267 Livingston -> 48921 Marathon EV / 47715 Tsunami)
-        #   u[21] = Armor / Mass (2048 Dakota Bike -> 18432 Livingston Semi)
-        #   u[23] = Avoidance    (6564 Goliath Halftrack -> 51237 Marathon EV)
-        #   u[12], u[13] = Internal Stock / Hotrod chassis durability
+        # SHELL.DLL file 0x6E78..0x7184 reads four u8 ratings at offset 44+i.
+        # They are separate bytes, not u16[22]/u16[23] or physics parameters.
+        # Offset 42 is kept separately for the remaster's existing mass mapping.
+        #   u[12], u[13] = base / maximum armor-salvage durability.
+        #   SLUS 0x8003CC70..0x8003CCAC interpolates by salvage armor percentage;
+        #   0x8003C404 writes the resulting HP. These are not Stock/Hotrod variants.
         slug = re.sub(r"[^a-z0-9]+", "_", read_cstr(p_veh).lower()).strip("_")
         roster.append(
             {
@@ -1262,12 +1297,14 @@ def read_vehicle_roster_from_exe() -> list[dict]:
                 "front_wheel_mesh": fw,
                 "rear_wheel_mesh": rw,
                 "raw_stats": {
-                    "top_speed": u[22],
-                    "acceleration": u[9],
-                    "armor": u[21],
-                    "avoidance": u[23],
+                    "top_speed": code[spec_off + 44],
+                    "acceleration": code[spec_off + 45],
+                    "armor": code[spec_off + 46],
+                    "avoidance": code[spec_off + 47],
                     "mass": u[21],
-                    "hp_stock": u[12],
+                    "hp_base": u[12],
+                    "hp_armor_max": u[13],
+                    "hp_stock": u[12],  # Legacy aliases; kept for older manifests/clients.
                     "hp_upgraded": u[13],
                 },
             }
@@ -1283,6 +1320,10 @@ def prepare_texture_bundles(
     native_sources: list[str] | None = None,
     ai_override_dir: Path | None = None,
     ai_prefix: str = "tex",
+    fallback_ai_override_dir: Path | None = None,
+    ai_max_dim: int = 768,
+    ai_texture_limits: dict | None = None,
+    surface_profiles: dict | None = None,
 ) -> tuple[list[dict], int]:
     bundles = []
     ai_used = 0
@@ -1293,9 +1334,14 @@ def prepare_texture_bundles(
             src_img = native_hd_textures[ti] if native_hd_textures is not None else img
             src_tag = native_sources[ti] if native_sources is not None else "shell"
             ai_file = (ai_override_dir / f"{ai_prefix}_{ti:02d}.png") if ai_override_dir is not None else None
+            if (ai_file is None or not ai_file.exists()) and fallback_ai_override_dir is not None:
+                ai_file = fallback_ai_override_dir / f"{ai_prefix}_{ti:02d}.png"
 
             if ai_file is not None and ai_file.exists():
-                hd_img = load_ai_override_texture(ai_file, src_img, max_dim=768)
+                limits = (ai_texture_limits or {}).get(str(ti), {})
+                hd_img = load_ai_override_texture(ai_file, src_img,
+                    max_dim=min(ai_max_dim, int(limits.get('max_dim', ai_max_dim))),
+                    max_pixels=min(512 * 512, int(limits.get('max_pixels', 512 * 512))))
                 is_ai = True
                 ai_used += 1
             else:
@@ -1304,15 +1350,19 @@ def prepare_texture_bundles(
                 hd_img = upscale_texture_hd(src_img, scale=up_scale, max_dim=512)
                 is_ai = False
 
+            profile = (surface_profiles or {}).get('textures', {}).get(str(ti))
             if is_wheel_lib:
                 pbr = {"wheel": generate_pbr_maps(hd_img, is_wheel=True, is_ai=is_ai)}
             else:
                 pbr = {
-                    "std": generate_pbr_maps(hd_img, is_wheel=False, clearcoat=False, is_ai=is_ai),
-                    "clearcoat": generate_pbr_maps(hd_img, is_wheel=False, clearcoat=True, is_ai=is_ai),
-                    "wheel": generate_pbr_maps(hd_img, is_wheel=True, is_ai=is_ai),
+                    "std": generate_pbr_maps(hd_img, is_wheel=False, clearcoat=False, is_ai=is_ai, surface_profile=profile),
+                    "clearcoat": generate_pbr_maps(hd_img, is_wheel=False, clearcoat=True, is_ai=is_ai, surface_profile=profile),
+                    "wheel": generate_pbr_maps(hd_img, is_wheel=True, is_ai=is_ai, surface_profile=profile),
                 }
-            bundles.append({"albedo": hd_img, "pbr": pbr, "ai": is_ai})
+            bundle = {"albedo": hd_img, "pbr": pbr, "ai": is_ai}
+            if profile:
+                bundle['surface_profile'] = profile
+            bundles.append(bundle)
     return bundles, ai_used
 
 
@@ -1644,10 +1694,11 @@ def build_vehicle_variant_glb(
     hd_mode: bool = False,
     use_wide_rear: bool = False,
     veh_index: int = -1,
+    surface_profiles: dict | None = None,
 ) -> dict:
     parts = veh_xobf["parts"]
     anim_textures = veh_xobf.get("anim_textures", {})
-    builder = GlbBuilder(hd_mode=hd_mode)
+    builder = GlbBuilder(hd_mode=hd_mode, surface_profiles=surface_profiles)
     body_buckets: dict[int, dict] = {}
     wheel_nodes_data: list[tuple[str, dict[int, dict], tuple[float, float, float], bool]] = []
     # Animated flipbook nodes: list of (node_name, buckets_dict)
@@ -2054,6 +2105,10 @@ def main() -> None:
             native_upgraded_cnt = sum(1 for s in native_srcs if s != "shell")
 
         tex_ps1, _ = prepare_texture_bundles(veh_xobf["textures"], hd_mode=False)
+        limits_path = AI_OVERRIDE_DIR / f"{vi:02d}_{slug}" / "texture_limits.json"
+        texture_limits = json.loads(limits_path.read_text(encoding="utf-8")) if limits_path.is_file() else {}
+        profiles_path = AI_OVERRIDE_DIR / f"{vi:02d}_{slug}" / 'surface_profiles.json'
+        surface_profiles = json.loads(profiles_path.read_text(encoding='utf-8')) if profiles_path.is_file() else {}
         tex_hd, ai_cnt = prepare_texture_bundles(
             veh_xobf["textures"],
             hd_mode=True,
@@ -2061,7 +2116,21 @@ def main() -> None:
             native_sources=native_srcs,
             ai_override_dir=AI_OVERRIDE_DIR / f"{vi:02d}_{slug}",
             ai_prefix="tex",
+            ai_texture_limits=texture_limits,
+            surface_profiles=surface_profiles,
         )
+
+        # Wheel UVs differ between cars. Local overrides refine this vehicle's
+        # original rims without replacing other cars' wheel designs or assets.
+        vehicle_wheels_hd = wheel_bundles_hd_ai
+        vehicle_wheel_dir = AI_OVERRIDE_DIR / f"{vi:02d}_{slug}" / "_wheels"
+        if vehicle_wheel_dir.is_dir():
+            vehicle_wheels_hd, _ = prepare_texture_bundles(
+                wheels_xobf["textures"], hd_mode=True, is_wheel_lib=True,
+                ai_override_dir=vehicle_wheel_dir, ai_prefix="wheel",
+                fallback_ai_override_dir=AI_OVERRIDE_DIR / "_wheels",
+                ai_max_dim=384,
+            )
 
         # Save HD albedo + normal + metalrough maps for inspection / editing
         v_hd_dir = OUT_HD_TEX / f"{vi:02d}_{slug}"
@@ -2101,7 +2170,7 @@ def main() -> None:
                 veh_xobf,
                 tex_hd,
                 wheels_xobf,
-                wheel_bundles_hd_ai if ai_cnt > 0 else wheel_bundles_hd_native,
+                vehicle_wheels_hd if ai_cnt > 0 else wheel_bundles_hd_native,
                 root_idx,
                 info["front_wheel_mesh"],
                 info["rear_wheel_mesh"],
@@ -2109,6 +2178,7 @@ def main() -> None:
                 hd_mode=True,
                 use_wide_rear=wide_rear,
                 veh_index=vi,
+                surface_profiles=surface_profiles,
             )
             variants_ps1[var_name] = {"file": f"assets/vehicles/ps1/{glb_ps1.name}", **m_ps1}
             variants_hd[var_name] = {"file": f"assets/vehicles/hd/{glb_hd.name}", **m_hd}
@@ -2141,6 +2211,11 @@ def main() -> None:
         )
 
     manifest_path.write_text(json.dumps({"vehicles": manifest_vehicles}, indent=2), encoding="utf-8")
+    # Keep the authored Livingston replacement when regenerating native assets.
+    recipe = AI_OVERRIDE_DIR.parent / 'custom_models/04_livingston_truck/recipe.json'
+    if (only_set is None or 4 in only_set) and recipe.is_file():
+        from remake_livingston import rebuild_livingston
+        rebuild_livingston()
     elapsed = time.perf_counter() - t0
     print(f"\nRemaster pipeline finished in {elapsed:.1f}s!")
     print(f"  PS1 GLBs : {ps1_dir}")

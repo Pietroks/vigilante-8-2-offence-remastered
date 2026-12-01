@@ -1,0 +1,194 @@
+{
+  "tool": "built-in image_gen",
+  "vehicle_index": 1,
+  "textures": [
+    {
+      "texture": 0,
+      "generated_file": "exec-9c83c756-78f7-498e-9ce2-f6f0c3b3fa04.png",
+      "crop": [
+        0,
+        0,
+        1122,
+        1402
+      ],
+      "output_size": [
+        458,
+        572
+      ],
+      "reference_size": [
+        64,
+        80
+      ]
+    },
+    {
+      "texture": 5,
+      "generated_file": "exec-5bf1da2e-1436-4cd4-8021-887d4224b4c0.png",
+      "crop": [
+        0,
+        179,
+        2128,
+        543
+      ],
+      "output_size": [
+        768,
+        134
+      ],
+      "reference_size": [
+        448,
+        78
+      ]
+    },
+    {
+      "texture": 8,
+      "generated_file": "exec-6c056459-4f76-41bb-8e5f-5fbf0f311963.png",
+      "crop": [
+        0,
+        0,
+        2172,
+        724
+      ],
+      "output_size": [
+        768,
+        256
+      ],
+      "reference_size": [
+        96,
+        32
+      ]
+    },
+    {
+      "texture": 15,
+      "generated_file": "exec-366af68a-64dd-4630-975d-9fd6aea79719.png",
+      "crop": [
+        0,
+        160,
+        2172,
+        623
+      ],
+      "output_size": [
+        768,
+        160
+      ],
+      "reference_size": [
+        192,
+        40
+      ]
+    },
+    {
+      "texture": 17,
+      "generated_file": "exec-10ad9ce2-aa7a-4c1e-845a-ba3dd7e01f6f.png",
+      "crop": [
+        0,
+        167,
+        2163,
+        542
+      ],
+      "output_size": [
+        768,
+        136
+      ],
+      "reference_size": [
+        440,
+        78
+      ]
+    },
+    {
+      "texture": 20,
+      "generated_file": "exec-a77130e2-909a-4e85-8ebd-4b14fbfeab8c.png",
+      "crop": [
+        0,
+        0,
+        1832,
+        858
+      ],
+      "output_size": [
+        748,
+        351
+      ],
+      "reference_size": [
+        64,
+        30
+      ]
+    },
+    {
+      "texture": 25,
+      "generated_file": "exec-c4c7cdaf-c1da-43b1-b851-423c87755186.png",
+      "crop": [
+        0,
+        0,
+        1199,
+        1312
+      ],
+      "output_size": [
+        490,
+        535
+      ],
+      "reference_size": [
+        128,
+        140
+      ]
+    },
+    {
+      "texture": 30,
+      "generated_file": "exec-d4ee1961-48a5-4638-b335-53dc3542e18d.png",
+      "crop": [
+        1,
+        132,
+        2172,
+        584
+      ],
+      "output_size": [
+        768,
+        160
+      ],
+      "reference_size": [
+        192,
+        40
+      ]
+    },
+    {
+      "texture": 23,
+      "reuses_texture": 0,
+      "reason": "Native source pixels of texture 00 and 23 are identical"
+    },
+    {
+      "texture": 10,
+      "generated_file": "exec-5b725b7c-10a5-4333-8e36-12923f5d4a08.png",
+      "crop": [
+        0,
+        0,
+        1774,
+        887
+      ],
+      "output_size": [
+        724,
+        362
+      ],
+      "reference_size": [
+        96,
+        48
+      ],
+      "revision": "Removed an invented vertical lamp to match the native radiator grille"
+    }
+  ],
+  "wheels": [
+    {
+      "texture": 1,
+      "generated_file": "exec-3523ab1e-b31e-4232-98b4-955a9cccf78a.png",
+      "output_size": [
+        384,
+        384
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "texture": 3,
+      "generated_file": "exec-bc9a6bc7-a452-451f-bb15-63fe453b2ca1.png",
+      "output_size": [
+        384,
+        384
+      ],
+      "native_alpha_restored_by_exporter": true
+    }
+  ]
+}

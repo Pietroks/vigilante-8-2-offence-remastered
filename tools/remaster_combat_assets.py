@@ -808,6 +808,55 @@ def _export_xobf1_pickup_glb(
 # ---------------------------------------------------------------------------
 # 6. Main Entrypoint
 # ---------------------------------------------------------------------------
+def export_native_special_projectiles(manifest: dict) -> None:
+    """TBOLT.DLL 0x568..0x588 selects car-bank root 3, or root 2 on rand&3==0.
+
+    0x80042478 reads the current car's bank, so stock and Hotrod are distinct.
+    Preserve both native meshes; do not substitute generic rockets or shock rings.
+    """
+    for variant, filename in [('stock', 'COMMON.EXP'), ('upgraded', 'HOTRODS.EXP')]:
+        entries = rv.extract_xobf_entries(rv.ROOT / 'SHARED' / filename)
+        bank = rv.parse_xobf(*entries[1])
+        for quality, hd in [('ps1', False), ('hd', True)]:
+            textures, _ = rv.prepare_texture_bundles(bank['textures'], hd_mode=hd)
+            for form, part in [('regular', 3), ('rare', 2)]:
+                key = f'wheel_fortune_{variant}_{form}'
+                path = OUT_COMBAT / quality / f'proj_{key}.glb'
+                meta = _export_c19_part_glb(bank, textures, part, path, hd, center_xz=True)
+                entry = manifest['projectiles'].setdefault(key, {})
+                entry[quality] = path.relative_to(OUT_COMBAT.parent.parent).as_posix()
+                entry.update(native_source=f'SHARED/{filename}', bank_index=1, root_part=part, tris=meta['tris'])
+    manifest.setdefault('native_specials', {})['wheel_fortune'] = dict(
+        source='SHARED/TBOLT.DLL', fire_entry='0x540',
+        rare_probability=[1, 4], regular_part=3, rare_part=2,
+        regular_impulse_units=64, rare_impulse_units=96,
+        launcher_verified=True, damage_timing_verified=False)
+    # Direct car-bank model selections in the retail firing callbacks.
+    # Never infer model roots from the English weapon name.
+    native_parts = {10: [('rift_blade', 2)], 14: [('hard_time', 1), ('hard_time_burst', 2)],
+                    0: [('tantrum', 2)], 4: [('rolling_thunder', 1)],
+                    5: [('invasion_ufo', 3)],
+                    11: [('disco_ball', 4), ('disco_ray_0', 3), ('disco_ray_1', 1), ('disco_ray_2', 2)]}
+    for variant, filename in [('stock', 'COMMON.EXP'), ('upgraded', 'HOTRODS.EXP')]:
+        entries = rv.extract_xobf_entries(rv.ROOT / 'SHARED' / filename)
+        for bank_index, parts in native_parts.items():
+            bank = rv.parse_xobf(*entries[bank_index])
+            for quality, hd in [('ps1', False), ('hd', True)]:
+                textures, _ = rv.prepare_texture_bundles(bank['textures'], hd_mode=hd)
+                for name, root in parts:
+                    key = f'{name}_{variant}'
+                    path = OUT_COMBAT / quality / f'proj_{key}.glb'
+                    meta = _export_c19_part_glb(bank, textures, root, path, hd, center_xz=True)
+                    entry = manifest['projectiles'].setdefault(key, {})
+                    entry[quality] = path.relative_to(OUT_COMBAT.parent.parent).as_posix()
+                    entry.update(native_source=f'SHARED/{filename}', bank_index=bank_index, root_part=root, tris=meta['tris'])
+    # Blazin' Glory clones the original bike model, rather than generic rockets.
+    vehicles = json.loads((OUT_COMBAT.parent / 'vehicles' / 'manifest.json').read_text())['vehicles']
+    for variant in ['stock', 'upgraded']:
+        manifest['projectiles'][f'blazin_glory_{variant}'] = {
+            quality: vehicles[2]['variants'][variant][quality]['file'] for quality in ['ps1', 'hd']}
+
+
 def main() -> None:
     t0 = time.perf_counter()
     print("Loading SHARED/COMMON.EXP, LEVELS/ROUTE66.EXP (XOBF[1]) & SHARED/HUD.TBL...")
@@ -979,6 +1028,7 @@ def main() -> None:
             _export_xobf1_pickup_glb(x1, x1_tb, pi, qdir / fname, hd_mode, scale=sc, ground_y=gy, subdivide=sub)
             manifest_out["salvage"].setdefault(svid, {})[q_name] = f"assets/combat/{q_name}/{fname}"
 
+    export_native_special_projectiles(manifest_out)
     (OUT_COMBAT / "combat_manifest.json").write_text(json.dumps(manifest_out, indent=2), encoding="utf-8")
 
     # 5) Patch exact PS1 weapon hardpoints for ALL 18 cars (COMMON for Stock, HOTRODS for Hotrod!)
@@ -996,4 +1046,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if '--specials-only' in sys.argv:
+        manifest_path = OUT_COMBAT / 'combat_manifest.json'
+        manifest = json.loads(manifest_path.read_text())
+        export_native_special_projectiles(manifest)
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+        print('Exported native Wheel O\' Fortune projectiles (stock/Hotrod, regular/rare, PS1/HD).')
+    else:
+        main()

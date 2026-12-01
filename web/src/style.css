@@ -269,6 +269,34 @@ body {
   min-width: 0;
 }
 
+.roster-pose { object-fit: contain; flex-shrink: 0; }
+.pilot-identity { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.pilot-art { flex: 0 0 116px; height: 204px; display: grid; place-items: center; padding: 10px 6px 22px 18px; background-size: 100% 100%; background-repeat: no-repeat; }
+.pilot-art img { width: 100%; height: 100%; }
+.pilot-identity img { object-fit: contain; filter: drop-shadow(0 0 12px rgba(255, 140, 43, 0.22)); }
+.pilot-identity strong, .pilot-identity span { display: block; }
+.pilot-identity strong { font-size: 19px; margin: 5px 0; }
+.pilot-label { font-size: 10px; letter-spacing: 2px; color: var(--amber); }
+#pilot-faction { font-size: 12px; color: var(--muted); }
+.quest-pilot-pose { float: left; width: 54px; height: 89px; object-fit: contain; margin: 8px 12px 8px 0; }
+.quest-briefing::after { content: ''; display: block; clear: both; }
+.pilot-biography { margin-top: 10px; font-size: 12px; line-height: 1.6; }
+.pilot-biography summary { cursor: pointer; color: var(--amber); }
+.pilot-biography p { margin: 6px 0; }
+.pilot-language { color: var(--muted); font-size: 10px; }
+#pilot-biography { white-space: pre-line; max-height: 250px; overflow-y: auto; }
+.original-media-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.original-media-controls > span { font-size: 11px; color: var(--muted); }
+.original-media-controls p { width: 100%; font-size: 11px; color: var(--muted); }
+.original-cinema { margin: auto; width: min(900px, 94vw); max-height: 94dvh; overflow: auto; padding: 22px; background: #10131c; color: var(--text); border: 1px solid var(--border); border-radius: 12px; }
+.original-cinema::backdrop { background: rgba(0, 0, 0, 0.86); }
+.cinema-heading, .cinema-picker { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cinema-heading { justify-content: space-between; }
+.cinema-heading h2 { font-size: 21px; }
+.cinema-note, .original-cinema [role="status"] { color: var(--muted); font-size: 13px; margin: 12px 0; }
+.cinema-picker select { flex: 1; min-width: 140px; padding: 8px; background: #1c2130; color: var(--text); border: 1px solid var(--border); border-radius: 5px; }
+.original-cinema video { display: block; width: 100%; max-height: 62dvh; margin-top: 16px; background: #000; }
+
 .veh-item-name {
   font-size: 13px;
   font-weight: 600;

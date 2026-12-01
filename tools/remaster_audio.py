@@ -7,8 +7,8 @@ Forensically decodes Sony PlayStation 1 SPU-ADPCM sound banks & Redbook CD-DA tr
   2. extracted/LEVELS/ROUTE66.EXP -> SND  (8 authentic Meteor Crater / Route 66 stage SFX)
   3. extracted/SHARED/COMMON.EXP  -> SND  (18 unique vehicle engines + horns + driver taunts + specials)
   4. extracted/SHELL/SOUNDS.SND           (14 authentic Garage / Menu UI SFX)
-  5. Redbook CD-DA Track 02 ("Boogie Fever" — Meteor Crater), Track 03 ("Return to Houston"),
-     and Track 17 (Menu / Garage Funk Theme)
+  5. Redbook CD-DA tracks 02–17, with titles extracted from SLUS_008.68.
+     Track 17 has no corresponding title in the retail title table.
 
 Applies clean PS3-era HD audio remastering while preserving 100% original PS1 identity & levels:
   - Exact 5-filter Sony SPU-ADPCM decoding (leading silent SPU lead-in block stripped, DC removed)
@@ -34,6 +34,9 @@ import wave
 from pathlib import Path
 
 import numpy as np
+
+from extract_presentation import read_music_metadata
+from audit_specials import read_special_audit
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTRACTED = ROOT / "extracted"
@@ -155,23 +158,23 @@ SHARED_SFX_META = {
 # Every vehicle plays VEH[2] (Driver Special Catchphrase, play_2d_full) + its exact DLL weapon SFX:
 VEHICLE_DLL_SPECIALS = {
     0:  {"dll": "WUNDER.DLL",   "veh_sfx": [3],    "shared_sfx": ["exp_large"],       "loud": False}, # Wonderwagon: Tantrum Gun
-    1:  {"dll": "TBOLT.DLL",    "veh_sfx": [3],    "shared_sfx": ["missile_whoosh"],  "loud": False}, # Thunderbolt: Bass Quake
+    1:  {"dll": "TBOLT.DLL",    "veh_sfx": [3],    "shared_sfx": ["missile_whoosh"],  "loud": False}, # Thunderbolt: Wheel O' Fortune
     2:  {"dll": "STNTBIKE.DLL", "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": True},  # Dakota: Rocket Booster (4 is 2x!)
     3:  {"dll": "TOWTRUCK.DLL", "veh_sfx": [4, 5], "shared_sfx": [],                  "loud": True},  # Samson: Wrecking Hook (5 is 2x!)
     4:  {"dll": "TRUCK.DLL",    "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": False}, # Livingston: Rolling Thunder
-    5:  {"dll": "CARAVLLE.DLL", "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": False}, # Xanadu RV: Alien Abduction
-    6:  {"dll": "CORSAIR.DLL",  "veh_sfx": [3],    "shared_sfx": [],                  "loud": False}, # Palomino XIII: Super Laser
-    7:  {"dll": "ELGUERRO.DLL", "veh_sfx": [3],    "shared_sfx": ["missile_whoosh"],  "loud": False}, # El Guerrero: Lemming Missiles
+    5:  {"dll": "CARAVLLE.DLL", "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": False}, # Xanadu RV: Super Invasion
+    6:  {"dll": "CORSAIR.DLL",  "veh_sfx": [3],    "shared_sfx": [],                  "loud": False}, # Palomino XIII: Mega Collider
+    7:  {"dll": "ELGUERRO.DLL", "veh_sfx": [3],    "shared_sfx": ["missile_whoosh"],  "loud": False}, # El Guerrero: Lemming Missile
     8:  {"dll": "BUS.DLL",      "veh_sfx": [],     "shared_sfx": ["flame_burst"],     "loud": False}, # Blue Burro Bus: Smog Check
-    9:  {"dll": "EXCELSR.DLL",  "veh_sfx": [3],    "shared_sfx": ["special_beam"],    "loud": False}, # Excelsior: Lightning Bolt
-    10: {"dll": "TSUNAMI.DLL",  "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": False}, # Tsunami: Riptide Wave
-    11: {"dll": "MARATHON.DLL", "veh_sfx": [3],    "shared_sfx": ["missile_whoosh"],  "loud": False}, # Marathon: Photon Pulse
-    12: {"dll": "LUNAR.DLL",    "veh_sfx": [3],    "shared_sfx": ["laser_zap"],       "loud": False}, # Moon Trekker: Lunar Gravity
-    13: {"dll": "GRBLDER.DLL",  "veh_sfx": [3, 4, 6], "shared_sfx": [],               "loud": False}, # Grubb Dual Loader: Scrap Crusher
-    14: {"dll": "STINGER.DLL",  "veh_sfx": [5, 4], "shared_sfx": [],                  "loud": False}, # Chrono Stinger: Time Warp
-    15: {"dll": "VERTIGO.DLL",  "veh_sfx": [4, 3], "shared_sfx": ["special_pickup"],  "loud": False}, # Vertigo: Sonic Disruptor
-    16: {"dll": "HALFTRAK.DLL", "veh_sfx": [3, 4], "shared_sfx": ["artillery_blast"], "loud": False}, # Goliath: Rail Artillery
-    17: {"dll": "FRONTIER.DLL", "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": False}, # Wapiti 4WD: Coyote Swarm
+    9:  {"dll": "EXCELSR.DLL",  "veh_sfx": [3],    "shared_sfx": ["special_beam"],    "loud": False}, # Excelsior: Chain Lightning
+    10: {"dll": "TSUNAMI.DLL",  "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": False}, # Tsunami: Rift Blade
+    11: {"dll": "MARATHON.DLL", "veh_sfx": [3],    "shared_sfx": ["missile_whoosh"],  "loud": False}, # Marathon: Disco Inferno
+    12: {"dll": "LUNAR.DLL",    "veh_sfx": [3],    "shared_sfx": ["laser_zap"],       "loud": False}, # Moon Trekker: Collector
+    13: {"dll": "GRBLDER.DLL",  "veh_sfx": [3, 4, 6], "shared_sfx": [],               "loud": False}, # Grubb Dual Loader: Compactor
+    14: {"dll": "STINGER.DLL",  "veh_sfx": [5, 4], "shared_sfx": [],                  "loud": False}, # Chrono Stinger: Hard Time
+    15: {"dll": "VERTIGO.DLL",  "veh_sfx": [4, 3], "shared_sfx": ["special_pickup"],  "loud": False}, # Vertigo: Star Power
+    16: {"dll": "HALFTRAK.DLL", "veh_sfx": [3, 4], "shared_sfx": ["artillery_blast"], "loud": False}, # Goliath: Hades Gate
+    17: {"dll": "FRONTIER.DLL", "veh_sfx": [3, 4], "shared_sfx": [],                  "loud": False}, # Wapiti 4WD: Tribal Magic
 }
 
 # Authentic ROUTE66.EXP XOBF[0] -> SND (8 stage-specific SFX with exact ROUTE66.DLL levels!)
@@ -483,6 +486,7 @@ def export_cdda_track(track_num: int, out_mp3: Path) -> float:
 
 
 def main() -> None:
+    special_audio = read_special_audit()
     t0 = time.perf_counter()
     OUT_AUDIO.mkdir(parents=True, exist_ok=True)
     for sub in ("shared", "route66", "vehicles", "ui", "music"):
@@ -609,7 +613,10 @@ def main() -> None:
             }
 
         # Embed exact SHARED/*.DLL special weapon sound recipe!
-        v_entry["special_recipe"] = VEHICLE_DLL_SPECIALS.get(vi, {"dll": "", "veh_sfx": [3], "shared_sfx": [], "loud": False})
+        v_entry["special_recipe"] = {
+            **VEHICLE_DLL_SPECIALS.get(vi, {"dll": "", "veh_sfx": [3], "shared_sfx": [], "loud": False}),
+            "fire_samples": special_audio[vi]["fire_samples"],
+        }
         manifest["vehicles"].append(v_entry)
     print(f"   Exported all {len(manifest['vehicles'])} vehicle audio profiles.")
 
@@ -632,24 +639,7 @@ def main() -> None:
 
     # 5. Authentic Redbook CD-DA Soundtrack Tracks! (skip re-encoding if already mastered!)
     print("5) Mastering Redbook CD-DA Soundtrack Tracks (Meteor Crater, Route 66 Alt, Garage Theme) ...")
-    tracks_to_export = [
-        {"track": 2,  "id": "route66_main",     "title": "02 • Boogie Fever (Meteor Crater)",  "role": "arena",  "level": 0.44},
-        {"track": 3,  "id": "route66_alt",      "title": "03 • Return to Houston",             "role": "arena",  "level": 0.44},
-        {"track": 4,  "id": "bayou_funk",       "title": "04 • Louisiana Bayou Funk",          "role": "arena",  "level": 0.44},
-        {"track": 5,  "id": "harbor_groove",    "title": "05 • California Harbor Groove",      "role": "arena",  "level": 0.44},
-        {"track": 6,  "id": "launch_pad",       "title": "06 • Florida Launch Pad",            "role": "arena",  "level": 0.44},
-        {"track": 7,  "id": "nuclear_plant",    "title": "07 • Minnesota Nuclear Plant",       "role": "arena",  "level": 0.44},
-        {"track": 8,  "id": "alaska_pipeline",  "title": "08 • Alaska Pipeline Blues",         "role": "arena",  "level": 0.44},
-        {"track": 9,  "id": "utah_ski_rush",    "title": "09 • Utah Winter Ski Rush",          "role": "arena",  "level": 0.44},
-        {"track": 10, "id": "steel_mill",       "title": "10 • Pennsylvania Steel Mill",       "role": "arena",  "level": 0.44},
-        {"track": 11, "id": "mojave_chase",     "title": "11 • Mojave Highway Chase",          "role": "arena",  "level": 0.44},
-        {"track": 12, "id": "coyote_ambush",    "title": "12 • Coyote Ambush Funk",            "role": "arena",  "level": 0.44},
-        {"track": 13, "id": "omar_overdrive",   "title": "13 • OMAR Overdrive",                "role": "arena",  "level": 0.44},
-        {"track": 14, "id": "vigilante_strut",  "title": "14 • Vigilante Strut",               "role": "arena",  "level": 0.44},
-        {"track": 15, "id": "disco_inferno",    "title": "15 • 70s Disco Inferno",             "role": "arena",  "level": 0.44},
-        {"track": 16, "id": "final_showdown",   "title": "16 • Final Showdown",                "role": "arena",  "level": 0.44},
-        {"track": 17, "id": "garage_theme",     "title": "17 • V8: 2nd Offense Garage Groove", "role": "garage", "level": 0.38},
-    ]
+    tracks_to_export = read_music_metadata()
     for tr in tracks_to_export:
         out_mp3 = OUT_AUDIO / "music" / f"track_{tr['track']:02d}_{tr['id']}.mp3"
         if out_mp3.exists() and out_mp3.stat().st_size > 100_000:

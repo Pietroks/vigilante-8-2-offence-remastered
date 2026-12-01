@@ -1,0 +1,145 @@
+{
+  "tool": "built-in image_gen",
+  "vehicle_index": 2,
+  "textures": [
+    {
+      "id": "00",
+      "generated_file": "exec-3aca2dbd-dfd2-434b-9b34-413f3a6d13c3.png",
+      "reference_size": [
+        512,
+        296
+      ],
+      "output_size": [
+        673,
+        389
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "12",
+      "generated_file": "exec-f70893e3-b82f-475a-8410-3a365bc4e2a7.png",
+      "reference_size": [
+        512,
+        252
+      ],
+      "output_size": [
+        730,
+        359
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "03",
+      "generated_file": "exec-ec8363b5-4a08-4e0c-b0b2-f5ff81b64346.png",
+      "reference_size": [
+        96,
+        100
+      ],
+      "output_size": [
+        369,
+        384
+      ],
+      "native_alpha_restored_by_exporter": true,
+      "revision": 1,
+      "material": "painted enamel fender, not fabric"
+    },
+    {
+      "id": "11",
+      "generated_file": "exec-46f8d590-e00a-42b2-b2fe-d04b50163496.png",
+      "reference_size": [
+        96,
+        200
+      ],
+      "output_size": [
+        246,
+        512
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "23",
+      "generated_file": "exec-69f6bea7-3edc-49ac-b455-1787723691c9.png",
+      "reference_size": [
+        96,
+        198
+      ],
+      "output_size": [
+        248,
+        512
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "14",
+      "generated_file": "exec-4208b88f-c30e-4af5-932d-72d29d4113b5.png",
+      "reference_size": [
+        80,
+        120
+      ],
+      "output_size": [
+        256,
+        384
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "15",
+      "generated_file": "exec-7ea8b80c-39af-4a1f-8cbe-3bace21982af.png",
+      "reference_size": [
+        80,
+        32
+      ],
+      "output_size": [
+        384,
+        154
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "06",
+      "generated_file": "exec-e2ced6ec-9e73-4852-baf3-cc736bcd8c81.png",
+      "reference_size": [
+        400,
+        400
+      ],
+      "output_size": [
+        384,
+        384
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "wheel00",
+      "generated_file": "exec-dffcbe82-18b6-4079-a46d-0632f54ce9d7.png",
+      "reference_size": [
+        48,
+        48
+      ],
+      "output_size": [
+        384,
+        384
+      ],
+      "native_alpha_restored_by_exporter": true
+    },
+    {
+      "id": "16",
+      "reuses_texture": 3,
+      "reason": "Same nine-star blue panel motif"
+    },
+    {
+      "id": "19",
+      "reuses_texture": 6,
+      "reason": "Same original wire-spoke wheel family; native cutout mask reapplied independently"
+    },
+    {
+      "id": "20",
+      "reuses_texture": 6,
+      "reason": "Same original wire-spoke wheel family; native cutout mask reapplied independently"
+    },
+    {
+      "id": "wheel01",
+      "reuses_asset": "assets_remastered/ai_overrides/01_thunderbolt/_wheels/wheel_01.png",
+      "reason": "Identical native shared wheel-library texture index 1"
+    }
+  ]
+}

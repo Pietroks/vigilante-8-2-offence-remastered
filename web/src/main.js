@@ -1,9 +1,16 @@
 import * as THREE from "three";
+import { applyVehicleSurface } from "./vehicleSurfaces.js";
+import { blockTerrainStep } from "./drivingPhysics.js";
+import { getHandlingDimensions, getHandlingProfile, stepVehicleHandling, resetHandling } from "./vehicleHandling.js";
+import { stepVehicleSuspension, resetSuspension } from "./vehicleSuspension.js";
+import { PoseInterpolation } from "./poseInterpolation.js";
+import { ChaseHeightFilter } from "./chaseHeightFilter.js";
+import { createBrowserBenchmark } from "./browserBenchmark.js";
 import { FrameTiming } from "./frameTiming.js";
 import { PerformanceMonitor } from "./performanceMonitor.js";
 import { getQualitySettings, getRenderPixelRatio, AdaptiveResolution } from "./graphicsQuality.js";
 import { ArenaPropBatch } from "./arenaPropBatch.js";
-import { cloneAssetInstance } from "./assetInstances.js";
+import { cloneAssetInstance, disposeAssetInstance, disposeTransientVehicleEffects } from "./assetInstances.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -13,8 +20,10 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { FXAAShader } from "three/examples/jsm/shaders/FXAAShader.js";
-import { ArenaCombatSystem, WEAPONS_DB, MAX_WEAPON_SLOTS, getNormalizedVehicleStats } from "./arenaCombat.js";
+import { ArenaCombatSystem, VEHICLE_SPECIALS, WEAPONS_DB, MAX_WEAPON_SLOTS, getNormalizedVehicleStats } from "./arenaCombat.js";
 import { ArenaAudioEngine } from "./arenaAudio.js";
+import { NativeMediaPlayer } from "./nativeMedia.js";
+import { normalizeVehicleIndex, readGameKey } from "./inputPolicy.js";
 import { ArenaDecalSystem } from "./arenaDecals.js";
 import { NextGenVfxSystem } from "./arenaVfxNextGen.js";
 import { ArenaLivingWorldSystem } from "./arenaLivingWorld.js";
@@ -36,17 +45,22 @@ import {
 // ---------------------------------------------------------------------------
 // Scene, Camera & Renderer Setup
 // ---------------------------------------------------------------------------
+const browserBenchmark = createBrowserBenchmark();
+const benchmarkSize = browserBenchmark && new URLSearchParams(location.search).get('benchmark_resolution') === '720p'
+  ? { width: 1280, height: 720 } : null;
+const getRenderViewport = () => benchmarkSize || { width: window.innerWidth, height: window.innerHeight };
+const initialViewport = getRenderViewport();
 const container = document.getElementById("viewport");
 const loadingEl = document.getElementById("loading");
 
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.15, 1800);
+const camera = new THREE.PerspectiveCamera(42, initialViewport.width / initialViewport.height, 0.15, 1800);
 camera.position.set(5.4, 2.7, 6.2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
 renderer.info.autoReset = false;
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initialViewport.width, initialViewport.height);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -55,6 +69,11 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
+if (benchmarkSize) {
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.setProperty('height', 'auto', 'important');
+}
+renderer.domElement.addEventListener("webglcontextlost", () => browserBenchmark?.fail("WebGL context lost"));
 
 // Post-Processing Composer for Next-Gen Remake HD (Optional GTAO + UnrealBloom + Volumetric God Rays/Grade + ACES Output)
 const composer = new EffectComposer(renderer);
@@ -691,6 +710,7 @@ function createFloorWashMaterial(theme) {
 }
 
 function attachThrusterFX(markerNode, theme) {
+  const firstEffect = markerNode.children.length;
   const isCyan = theme === "cyan";
   const nozzleY = Math.max(markerNode.position.y, 0.45);
   const plumeH = Math.min(Math.max(nozzleY * 0.92, 0.48), 0.88);
@@ -761,6 +781,7 @@ function attachThrusterFX(markerNode, theme) {
   const pts = new THREE.Points(pGeo, pMat);
   markerNode.add(pts);
   state.thrusterSparks.push({ pts, phases, angles, drop: nozzleY - 0.04, rTop });
+  for (const child of markerNode.children.slice(firstEffect)) child.userData.transientVehicleFX = true;
 }
 
 function upgradeToPhysicalMaterial(mat) {
@@ -843,6 +864,10 @@ function applyMaterialSettings(root, isArenaWorld = false) {
     for (let mi = 0; mi < mats.length; mi++) {
       const mat = mats[mi];
       if (mat.userData?.pitchBlackPortal || mat.name === "pitch_black_portal") {
+        if (mat.isMeshBasicMaterial && mat.userData?.pitchBlackPortal) {
+          meshIsPitchBlack = true;
+          continue;
+        }
         // Authentic PS1 pitch-black Mine Tunnel & Observatory Garage Bay interior opening!
         const blackMat = new THREE.MeshBasicMaterial({
           color: 0x000000,
@@ -853,6 +878,7 @@ function applyMaterialSettings(root, isArenaWorld = false) {
         blackMat.userData = { pitchBlackPortal: true };
         if (Array.isArray(obj.material)) obj.material[mi] = blackMat;
         else obj.material = blackMat;
+        mat.dispose();
         meshIsPitchBlack = true;
         continue;
       }
@@ -912,6 +938,7 @@ function applyMaterialSettings(root, isArenaWorld = false) {
         }
       }
 
+      if (!isPS1) applyVehicleSurface(mat);
       for (const texKey of ["map", "normalMap", "roughnessMap", "metalnessMap"]) {
         const tex = mat[texKey];
         if (!tex) continue;
@@ -968,14 +995,14 @@ function applyRenderMode(reloadModel = true) {
     livingWorld.setVisible(true);
     nextGenVfx.setQuality(quality);
   }
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setSize(getRenderViewport().width, getRenderViewport().height, false);
   applyEnvironment(currentEnv);
 
   document.getElementById("btn-mode-remaster").classList.toggle("active", !isPS1);
   document.getElementById("btn-mode-ps1").classList.toggle("active", isPS1);
 
   if (reloadModel && state.manifest) {
-    loadVehicle(state.vehicleIdx, state.variant, state.sceneMode === "garage");
+    loadVehicle(state.vehicleIdx, state.variant, state.sceneMode === "garage").catch(showLoadError);
     if (state.sceneMode === "arena") {
       loadArenaAssets().catch(showLoadError);
     }
@@ -988,16 +1015,41 @@ function applyRenderMode(reloadModel = true) {
 }
 
 function applyResolutionSettings() {
-  const pr = getRenderPixelRatio(state.qualityPreset, window.innerWidth, window.innerHeight, window.devicePixelRatio, adaptiveResolution.scale);
+  const viewport = getRenderViewport();
+  const pr = getRenderPixelRatio(state.qualityPreset, viewport.width, viewport.height, window.devicePixelRatio, adaptiveResolution.scale);
   renderer.setPixelRatio(pr);
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setSize(getRenderViewport().width, getRenderViewport().height, false);
   composer.setPixelRatio(pr);
-  composer.setSize(window.innerWidth, window.innerHeight);
-  bloomPass.setSize(Math.floor(window.innerWidth * pr * 0.5), Math.floor(window.innerHeight * pr * 0.5));
-  fxaaPass.uniforms.resolution.value.set(1 / Math.max(1, Math.floor(window.innerWidth * pr)), 1 / Math.max(1, Math.floor(window.innerHeight * pr)));
+  composer.setSize(viewport.width, viewport.height);
+  bloomPass.setSize(Math.floor(viewport.width * pr * 0.5), Math.floor(viewport.height * pr * 0.5));
+  fxaaPass.uniforms.resolution.value.set(1 / Math.max(1, Math.floor(viewport.width * pr)), 1 / Math.max(1, Math.floor(viewport.height * pr)));
 }
 
 function updateVehicleUI(veh, varBundle) {
+  const identity = veh.presentation;
+  const pose = identity?.poses?.[0];
+  document.getElementById('pilot-art').style.backgroundImage = identity?.background ? `url('/${identity.background}')` : '';
+  for (const id of ['pilot-pose', 'quest-pilot-pose']) {
+    const image = document.getElementById(id);
+    image.hidden = !pose;
+    if (pose) image.src = `/${pose}`;
+    else image.removeAttribute('src');
+    image.alt = `Imagem original de ${veh.driver}`;
+  }
+  document.getElementById('pilot-name').textContent = veh.driver;
+  document.getElementById('pilot-faction').textContent = identity?.faction || '';
+  document.getElementById('pilot-profile').hidden = !identity?.biography;
+  document.getElementById('pilot-age').textContent = identity?.age ? `Idade: ${identity.age}` : '';
+  document.getElementById('pilot-special').textContent = identity?.special_name ? `Especial: ${identity.special_name}` : '';
+  document.getElementById('pilot-biography').textContent = identity?.biography || '';
+  const saved = combatSystem.progressStore.load(state.vehicleIdx);
+  const upgrades = saved.bonuses;
+  const best = saved.bestQuestSeconds;
+  document.getElementById('vehicle-progress').textContent =
+    `SAVE • Salvage ${saved.salvage} • VEL ${upgrades.speed}/5 • ACEL ${upgrades.accel}/5 • BLIND ${upgrades.armor}/5 • ESQUIVA ${upgrades.avoid}/5` +
+    ` • Hotrod: ${saved.hotrodUnlocked ? 'EVOLUÍDO' : 'SEM EVOLUÇÃO SALVA'}` +
+    ` • Quest: ${saved.questCompleted ? 'CONCLUÍDA' : 'PENDENTE'}` +
+    (best ? ` • Melhor tempo: ${String(Math.floor(best / 60)).padStart(2, '0')}:${String(Math.floor(best % 60)).padStart(2, '0')}` : '');
   const qualityKey = state.renderMode === "ps1" ? "ps1" : "hd";
   const varMeta = varBundle[qualityKey];
   const ps1Meta = varBundle.ps1;
@@ -1007,15 +1059,8 @@ function updateVehicleUI(veh, varBundle) {
   document.getElementById("veh-meta").textContent =
     `ID #${String(veh.index).padStart(2, "0")} • Overlay: SHARED/${veh.dll.toUpperCase()}.DLL`;
 
-  // Normalize raw stats from SLUS_008.68 across the 18 vehicles for visual bars
-  const all = state.manifest.vehicles;
-  const norm = (key) => {
-    const vals = all.map((v) => v.raw_stats[key]);
-    const lo = Math.min(...vals);
-    const hi = Math.max(...vals);
-    if (hi === lo) return 60;
-    return Math.round(18 + ((veh.raw_stats[key] - lo) / (hi - lo)) * 82);
-  };
+  // Native selection ratings use four separate bytes, with 200 as full scale.
+  const norm = (key) => Math.max(0, Math.min(100, veh.raw_stats[key] / 2));
   document.getElementById("stat-speed").style.width = `${norm("top_speed")}%`;
   document.getElementById("stat-accel").style.width = `${norm("acceleration")}%`;
   document.getElementById("stat-armor").style.width = `${norm("armor")}%`;
@@ -1031,8 +1076,9 @@ function updateVehicleUI(veh, varBundle) {
       qualityKey === "hd"
         ? `${varMeta.total_tris.toLocaleString("pt-BR")} <span class="sub-val">(PS1: ${ps1Meta.total_tris})</span>`
         : `${varMeta.total_tris.toLocaleString("pt-BR")}`;
-    const texLabel =
-      qualityKey === "hd"
+    const texLabel = qualityKey === 'hd' && varMeta.geometry_source === 'authored'
+      ? `${varMeta.texture_images} <span class="sub-val">mapas • materiais PBR</span>`
+      : qualityKey === "hd"
         ? veh.ai_overrides_count > 0
           ? `${veh.textures_count} <span class="sub-val">(${veh.native_hd_matched} Nat 4× + ${veh.ai_overrides_count} IA)</span>`
           : veh.native_hd_matched > 0
@@ -1040,7 +1086,7 @@ function updateVehicleUI(veh, varBundle) {
           : `${veh.textures_count} × 4× + PBR`
         : `${veh.textures_count} TIM`;
 
-    document.getElementById("tech-title").textContent = "TELEMETRIA DO ASSET EXTRAÍDO";
+    document.getElementById("tech-title").textContent = varMeta.geometry_source === 'authored' ? 'MODELO REMASTERIZADO' : "TELEMETRIA DO ASSET EXTRAÍDO";
     document.getElementById("tech-info").innerHTML = `
       <div class="tech-cell"><div class="tech-label">Triângulos</div><div class="tech-val">${trisLabel}</div></div>
       <div class="tech-cell"><div class="tech-label">Texturas</div><div class="tech-val">${texLabel}</div></div>
@@ -1053,6 +1099,8 @@ function updateVehicleUI(veh, varBundle) {
 
   document.querySelectorAll(".veh-item").forEach((el, idx) => {
     el.classList.toggle("active", idx === state.vehicleIdx);
+    const icon = state.manifest.vehicles[idx].presentation?.icons?.[idx === state.vehicleIdx ? 2 : 1];
+    if (icon && el.querySelector('img')) el.querySelector('img').src = `/${icon}`;
   });
 }
 
@@ -1299,7 +1347,8 @@ let questChanging = false;
 
 function showLoadError(error) {
   console.error(error);
-  loadingEl.textContent = `Não foi possível carregar o jogo: ${error.message}. Recarregue a página para tentar novamente.`;
+  const message = error?.message || (typeof error === 'string' ? error : 'Falha ao carregar um recurso');
+  loadingEl.textContent = `Não foi possível carregar o jogo: ${message}. Recarregue a página para tentar novamente.`;
   loadingEl.classList.add("visible");
 }
 
@@ -1392,7 +1441,9 @@ async function loadArenaAssetsInternal(mySeq) {
   arenaPropBatch?.dispose();
   arenaPropBatch = null;
   while (arenaWorldGroup.children.length) {
-    arenaWorldGroup.remove(arenaWorldGroup.children[0]);
+    const child = arenaWorldGroup.children[0];
+    disposeAssetInstance(child);
+    arenaWorldGroup.remove(child);
   }
   arenaState.pickups = [];
 
@@ -1478,7 +1529,7 @@ function resetCarToSpawn(spawnIdx = 0) {
   c.vy = 0;
   c.yaw = sp.yaw;
   c.speed = 0;
-  c.steer = 0;
+  resetHandling(c);
   c.pitch = 0;
   c.roll = 0;
   c.grounded = true;
@@ -1532,7 +1583,7 @@ function teleportArenaLandmark(key) {
   c.vy = 0;
   c.yaw = pt.yaw;
   c.speed = 0;
-  c.steer = 0;
+  resetHandling(c);
   c.grounded = true;
   arenaState.chaseInit = false;
   syncArenaCarTransform();
@@ -1563,6 +1614,7 @@ function setArenaCameraMode(mode) {
 
 async function setSceneMode(mode) {
   if (state.sceneMode === mode) return;
+  nativeMedia.stopVoice();
   state.sceneMode = mode;
   const isArena = mode === "arena";
   document.body.classList.toggle("mode-arena", isArena);
@@ -1611,7 +1663,7 @@ async function setSceneMode(mode) {
     applyRenderMode(false);
     // Reframe showroom camera on current car
     if (state.manifest) {
-      loadVehicle(state.vehicleIdx, state.variant, true);
+      await loadVehicle(state.vehicleIdx, state.variant, true);
     }
   }
 }
@@ -1808,6 +1860,7 @@ function triggerTotaledKillCam() {
 
 function applyQualityPreset(preset, announce = false) {
   state.qualityPreset = getQualitySettings(preset) === getQualitySettings('balanced') ? 'balanced' : preset;
+  preset = state.qualityPreset;
   adaptiveResolution.reset();
   performanceMonitor.reset();
   const chkGtao = document.getElementById("chk-gtao");
@@ -1833,6 +1886,17 @@ function applyQualityPreset(preset, announce = false) {
 }
 
 const audioEngine = new ArenaAudioEngine();
+const nativeMedia = new NativeMediaPlayer({
+  audioEngine,
+  onStatus: (message) => { document.getElementById('original-media-status').textContent = message; },
+  onPauseChange: () => {
+    for (const key of Object.keys(arenaState.keys)) arenaState.keys[key] = false;
+    arenaState.mouseFire = false;
+    frameTiming.reset();
+  },
+});
+audioEngine.playOutcomeVoice = (vehicle, success) => nativeMedia.playOutcomeVoice(vehicle, success);
+audioEngine.stopOutcomeVoice = () => nativeMedia.stopVoice();
 const arenaDecals = new ArenaDecalSystem(arenaGroup, sampleArenaHeight);
 const nextGenVfx = new NextGenVfxSystem(arenaGroup, sampleArenaHeight, ARIZONA_SUN_DIR, arenaState.car);
 
@@ -1861,7 +1925,7 @@ const combatSystem = new ArenaCombatSystem({
     const veh = state.manifest?.vehicles?.[state.vehicleIdx];
     if (state.variant === "stock" && veh?.variants?.upgraded) {
       audioEngine.playUI("ui_upgrade_car");
-      loadVehicle(state.vehicleIdx, "upgraded", false);
+      loadVehicle(state.vehicleIdx, "upgraded", false).catch(showLoadError);
     }
   },
   onHitDamage: triggerHitDamageMarker,
@@ -1934,7 +1998,7 @@ function renderWeaponStripUI() {
       <img class="wep-icon" src="/assets/combat/hud/icon_special.png" alt="SPECIAL" style="opacity:0.35" />
       <div class="wep-name" style="color:#39ff88">CAIXA VERDE</div>
     `;
-  spBtn.title = `${spInfo.name} — ${spInfo.desc}`;
+  spBtn.title = spInfo.name;
   spBtn.addEventListener("click", () => {
     if (p.specialAmmo > 0) combatSystem.selectSlot(3);
   });
@@ -2059,9 +2123,9 @@ function updateBattleHUD(dt) {
       factionEl.textContent = q.kind === "briefcase"
         ? `🔭 Observatório: ${q.observatoryAlive ? "PROTEGIDO" : "DESTRUÍDO"}`
         : q.kind === "bomb" ? `⛽ Postos destruídos: ${q.stationsDestroyed} / ${q.stationsTotal}`
-        : `🚓 Polícia: ${q.policeEvaded ? "SEM PERSEGUIÇÃO" : "DESPISTE AS VIATURAS"}`;
+        : `🚓 Polícia: ${q.policeClear ? "SEM PERSEGUIÇÃO" : "DESPISTE AS VIATURAS"}`;
       factionEl.classList.toggle("done", q.kind === "briefcase" ? q.observatoryAlive
-        : q.kind === "bomb" ? q.stationsDestroyed >= q.stationsTotal : q.policeEvaded);
+        : q.kind === "bomb" ? q.stationsDestroyed >= q.stationsTotal : q.policeClear);
       factionEl.classList.toggle("warn", q.failed);
       const resultEl = document.getElementById("quest-result");
       resultEl.textContent = q.completed ? `VITÓRIA! ${p.score} PTS • ${mm}:${ss}`
@@ -2160,9 +2224,9 @@ function updateArenaDriving(dt, elapsed) {
   const k = arenaState.keys;
   const gp = pollGamepad();
   const veh = state.manifest ? state.manifest.vehicles[state.vehicleIdx] : null;
-  const alive = combatSystem.player.deadTimer <= 0;
+  const alive = combatSystem.player.deadTimer <= 0 && !c.nativeControl;
 
-  // Authentic SLUS_008.68 stat scaling -> true per-vehicle Top Speed, Accel & Avoidance!
+  // Preserve the native relative ratings in the remaster handling model.
   const vStats = getNormalizedVehicleStats(veh?.raw_stats);
 
   const keyThrottle = (k["keyw"] || k["arrowup"] ? 1 : 0) - (k["keys"] || k["arrowdown"] ? 1 : 0);
@@ -2184,178 +2248,88 @@ function updateArenaDriving(dt, elapsed) {
   const hB = sampleArenaHeight(c.x - fx * 1.9, c.z - fz * 1.9, c.y);
   const hL = sampleArenaHeight(c.x + rx * 1.3, c.z + rz * 1.3, c.y);
   const hR = sampleArenaHeight(c.x - rx * 1.3, c.z - rz * 1.3, c.y);
-  const slopeSin = Math.max(-0.65, Math.min(0.65, (hF - hB) / 3.8));
+  const forwardGrade = (hF - hB) / 3.8;
+  const lateralGrade = (hL - hR) / 2.6;
 
-  let fwdSpeed = c.vx * fx + c.vz * fz;
-  let latSpeed = c.vx * rx + c.vz * rz;
   const isHovering = alive && combatSystem.player.hoverTimer > 0;
+  const profile = arenaState.handlingProfile ||= getHandlingProfile(vStats);
+  const handling = stepVehicleHandling(c, dt, {
+    stats: vStats, profile, bonuses: combatSystem.player.salvageBonuses,
+    throttle, steer: steerIn, handbrake, boost, hovering: isHovering,
+    forwardGrade, lateralGrade,
+  });
+  const fwdSpeed = handling.forwardSpeed;
+  const latSpeed = handling.lateralSpeed;
+  const nfx = Math.sin(c.yaw), nfz = Math.cos(c.yaw);
+  const nrx = Math.cos(c.yaw), nrz = -Math.sin(c.yaw);
 
-  if (c.grounded || isHovering) {
-    // 1) Engine torque curve (+ Salvage Speed/Accel upgrades!) — true SLUS_008.68 per-vehicle curves!
-    const sb = combatSystem.player.salvageBonuses;
-    const flatEqSpd = (32.5 + vStats.spdNorm * 16.5 + (sb.speed || 0) * 2.0) * (isHovering ? 1.18 : 1.0);
-    const baseThrust = (23.0 + vStats.accNorm * 22.0 + (sb.accel || 0) * 2.2) * (isHovering ? 1.15 : 1.0);
-    let engineAcc = 0;
-    if (throttle > 0) {
-      // Torque tapers smoothly above flatEqSpd instead of clamping — downhill gravity keeps accelerating!
-      const rpmFactor = Math.max(0.18, 1.0 - Math.max(0, fwdSpeed) / (flatEqSpd * 1.48));
-      engineAcc = throttle * baseThrust * rpmFactor;
-      if (boost) engineAcc += 28.0; // real jet afterburner thrust!
-    } else if (throttle < 0) {
-      engineAcc = fwdSpeed > 1.5 ? throttle * 46.0 : throttle * 20.0;
-    }
-
-    // 2) Quadratic aerodynamic drag + rolling resistance (natural racing-game top speed equilibrium!)
-    const aeroDrag = (isHovering ? 0.0068 : 0.0088) * fwdSpeed * Math.abs(fwdSpeed);
-    const rollDrag = (isHovering ? 0.24 : handbrake ? 3.2 : Math.abs(throttle) < 0.05 ? 0.55 : 0.14) * fwdSpeed;
-
-    // 3) REAL downhill / uphill gravity along slope (-g * sin(theta)); zero slope drag when hovering!
-    const slopeGravityAcc = isHovering ? 0.0 : -28.0 * slopeSin;
-
-    fwdSpeed += (engineAcc - aeroDrag - rollDrag + slopeGravityAcc) * dt;
-    if (Math.abs(throttle) < 0.05 && Math.abs(fwdSpeed) < 0.12 && (isHovering || Math.abs(slopeSin) < 0.04)) {
-      fwdSpeed = 0;
-    }
-
-    // 4) Realistic lateral tire grip scaled by Avoidance agility (air-cushion glide when hovering!)
-    const avoidScale = 0.88 + vStats.avdNorm * 0.28 + (sb.avoid || 0) * 0.03;
-    const latGrip = (isHovering ? 3.1 : handbrake ? 1.8 : 6.2) * avoidScale;
-    latSpeed *= Math.exp(-latGrip * dt);
-  } else {
-    // Airborne gentle air drag
-    fwdSpeed *= Math.exp(-0.18 * dt);
-    latSpeed *= Math.exp(-0.25 * dt);
-  }
-
-  // Smooth speed-sensitive steering scaled by SLUS_008.68 Avoidance agility!
-  const sbAvoid = combatSystem.player.salvageBonuses?.avoid || 0;
-  const agilityMult = 0.84 + vStats.avdNorm * 0.38 + sbAvoid * 0.04;
-  const targetSteer = steerIn * (handbrake && !isHovering ? 1.32 : 1.0);
-  c.steer += (targetSteer - c.steer) * Math.min(1, dt * (8.8 + vStats.avdNorm * 3.0));
-  const lowSpeedFactor = isHovering ? 1.0 : Math.min(Math.abs(fwdSpeed) / 7.5, 1.0);
-  const highSpeedStability = 1.0 / (1.0 + Math.abs(fwdSpeed) * 0.011);
-  const revSign = fwdSpeed >= -0.2 ? 1 : -1;
-  const turnRate = (handbrake && !isHovering ? 2.55 : isHovering ? 2.25 : 2.05) * agilityMult * lowSpeedFactor * highSpeedStability;
-  c.yaw += c.steer * turnRate * revSign * dt;
-
-  // Reconstruct world velocity (preserving momentum into drifts!)
-  const nfx = Math.sin(c.yaw);
-  const nfz = Math.cos(c.yaw);
-  const nrx = Math.cos(c.yaw);
-  const nrz = -Math.sin(c.yaw);
-  c.vx = nfx * fwdSpeed + nrx * latSpeed;
-  c.vz = nfz * fwdSpeed + nrz * latSpeed;
-  c.speed = Math.hypot(c.vx, c.vz) * (fwdSpeed >= -0.2 ? 1 : -1);
-
-  c.x += c.vx * dt;
-  c.z += c.vz * dt;
-
-  // Keep inside playable Meteor Crater canyon basin
-  const w = arenaState.meta.world;
-  const pad = 16;
-  if (c.x < w.min_x + pad) { c.x = w.min_x + pad; c.vx = Math.abs(c.vx) * 0.35; }
-  if (c.x > w.max_x - pad) { c.x = w.max_x - pad; c.vx = -Math.abs(c.vx) * 0.35; }
-  if (c.z < w.min_z + pad) { c.z = w.min_z + pad; c.vz = Math.abs(c.vz) * 0.35; }
-  if (c.z > w.max_z - pad) { c.z = w.max_z - pad; c.vz = -Math.abs(c.vz) * 0.35; }
-
-  // Exact native PS1 3D OBB & Convex Half-Space collision (height-aware: passes cleanly under Billboards & through alleys!)
-  const preColSpd = Math.hypot(c.vx, c.vz);
-  const hitDoors = resolveCarAgainstArenaColliders(
-    c,
-    arenaState.carRadius,
-    2.1,
-    arenaState.meta,
-    combatSystem.disabledColliderNodes
-  );
-  const wallImpact = preColSpd - Math.hypot(c.vx, c.vz);
-  if (wallImpact > 6.5) {
-    audioEngine.playCarImpact(c.x, c.y + 1.0, c.z, wallImpact);
-    nextGenVfx.spawnSparkBurst(c.x, c.y + 0.95, c.z, Math.min(24, Math.round(wallImpact * 1.5)), 13);
-  } else if (wallImpact > 1.8 && preColSpd > 6.0) {
-    audioEngine.playCarScrape(c.x, c.y + 0.85, c.z, Math.min(0.68, wallImpact / 7.5));
-    nextGenVfx.spawnSparkBurst(c.x, c.y + 0.85, c.z, 5, 9);
-  }
-  for (const dn of hitDoors) {
-    combatSystem.breakDoor(dn, true, false);
-  }
-
-  // Gravity + terrain landing OR Authentic PS1 I_Hover Pod Flight (hold Space to ascend up to +19m!)
-  const wasGrounded = c.grounded;
-  const prevVy = c.vy;
   const groundY = sampleArenaHeight(c.x, c.z, c.y);
-  if (isHovering) {
-    const hoverCeiling = groundY + 19.0;
-    const hoverCruise = groundY + 2.4 + Math.sin(elapsed * 4.2) * 0.24;
-    if (handbrake) {
-      // Holding Space thrusts cleanly upward to fly over Meteor Crater & reach elevated Mesa pickups!
-      c.vy += (c.y < hoverCeiling ? 24.0 : -8.0) * dt;
-      c.vy = Math.max(-6.0, Math.min(13.5, c.vy));
-    } else if (c.y > hoverCruise + 0.8) {
-      // Gentle controlled glide descent when releasing Space
-      c.vy -= 9.5 * dt;
-      c.vy = Math.max(-7.5, c.vy);
-    } else {
-      // Smooth spring-damped hover cushion at cruise height above terrain
-      c.vy += ((hoverCruise - c.y) * 14.0 - c.vy * 5.2) * dt;
+  if (!c.nativeControl) {
+    const oldX = c.x, oldZ = c.z;
+    c.x += c.vx * dt;
+    c.z += c.vz * dt;
+    blockTerrainStep(c, oldX, oldZ, sampleArenaHeight, isHovering);
+
+    // Keep inside playable Meteor Crater canyon basin
+    const w = arenaState.meta.world;
+    const pad = 16;
+    if (c.x < w.min_x + pad) { c.x = w.min_x + pad; c.vx = Math.abs(c.vx) * 0.35; }
+    if (c.x > w.max_x - pad) { c.x = w.max_x - pad; c.vx = -Math.abs(c.vx) * 0.35; }
+    if (c.z < w.min_z + pad) { c.z = w.min_z + pad; c.vz = Math.abs(c.vz) * 0.35; }
+    if (c.z > w.max_z - pad) { c.z = w.max_z - pad; c.vz = -Math.abs(c.vz) * 0.35; }
+
+    // Exact native PS1 3D OBB & Convex Half-Space collision (height-aware: passes cleanly under Billboards & through alleys!)
+    const preColSpd = Math.hypot(c.vx, c.vz);
+    const hitDoors = resolveCarAgainstArenaColliders(
+      c,
+      arenaState.carRadius,
+      profile.collisionHeight,
+      arenaState.meta,
+      combatSystem.disabledColliderNodes
+    );
+    const wallImpact = preColSpd - Math.hypot(c.vx, c.vz);
+    if (wallImpact > 6.5) {
+      audioEngine.playCarImpact(c.x, c.y + 1.0, c.z, wallImpact);
+      nextGenVfx.spawnSparkBurst(c.x, c.y + 0.95, c.z, Math.min(24, Math.round(wallImpact * 1.5)), 13);
+    } else if (wallImpact > 1.8 && preColSpd > 6.0) {
+      audioEngine.playCarScrape(c.x, c.y + 0.85, c.z, Math.min(0.68, wallImpact / 7.5));
+      nextGenVfx.spawnSparkBurst(c.x, c.y + 0.85, c.z, 5, 9);
     }
-    c.y += c.vy * dt;
-    if (c.y < groundY + 0.7) {
-      c.y = groundY + 0.7;
-      if (c.vy < 0) c.vy = 0;
+    for (const dn of hitDoors) {
+      combatSystem.breakDoor(dn, true, false);
     }
-    c.grounded = false;
-  } else {
-    c.vy -= 26.0 * dt;
-    c.y += c.vy * dt;
-      if (c.y <= groundY) {
-        if (c.grounded && fwdSpeed > 22 && slopeSin < -0.22 && c.y < groundY - 0.14) {
-          c.grounded = false;
-        } else {
-          c.y = groundY;
-          if (!wasGrounded && prevVy < -3.0) {
-            // Pilar 1: Real weight-scaled landing suspension compression!
-            c.suspVel = (c.suspVel || 0) + Math.max(-5.8, prevVy * (0.22 + vStats.mass * 0.08));
-          }
-          if (!wasGrounded && prevVy < -5.5) {
-            audioEngine.playLanding(c.x, c.y, c.z, -prevVy);
-          }
-          c.vy = Math.max(0, slopeSin * Math.max(fwdSpeed, 0) * 0.38);
-          c.grounded = true;
-        }
-      } else if (c.y > groundY + 0.38) {
-        c.grounded = false;
+
+    // Gravity + terrain landing OR Authentic PS1 I_Hover Pod Flight (hold Space to ascend up to +19m!)
+    if (isHovering) {
+      const hoverCeiling = groundY + 19.0;
+      const hoverCruise = groundY + 2.4 + Math.sin(elapsed * 4.2) * 0.24;
+      if (handbrake) {
+        // Holding Space thrusts cleanly upward to fly over Meteor Crater & reach elevated Mesa pickups!
+        c.vy += (c.y < hoverCeiling ? 24.0 : -8.0) * dt;
+        c.vy = Math.max(-6.0, Math.min(13.5, c.vy));
+      } else if (c.y > hoverCruise + 0.8) {
+        // Gentle controlled glide descent when releasing Space
+        c.vy -= 9.5 * dt;
+        c.vy = Math.max(-7.5, c.vy);
+      } else {
+        // Smooth spring-damped hover cushion at cruise height above terrain
+        c.vy += ((hoverCruise - c.y) * 14.0 - c.vy * 5.2) * dt;
       }
+      c.y += c.vy * dt;
+      if (c.y < groundY + 0.7) {
+        c.y = groundY + 0.7;
+        if (c.vy < 0) c.vy = 0;
+      }
+      c.grounded = false;
+      if (c.suspension) resetSuspension(c);
+      c.pitch += (Math.max(-0.26, Math.min(0.26, -c.vy * 0.022 + throttle * 0.06)) - c.pitch) * (1 - Math.exp(-6.5 * dt));
+      c.roll += (-c.steer * 0.22 - c.roll) * (1 - Math.exp(-6.5 * dt));
+    } else {
+      const contact = stepVehicleSuspension(c, dt, profile, sampleArenaHeight);
+      if (contact.landingSpeed > 5.5) audioEngine.playLanding(c.x, c.y, c.z, contact.landingSpeed);
+    }
   }
-
-  // Pilar 1: Mass-scaled chassis spring-damper + independent per-wheel suspension travel!
-  const massFactor = 0.72 + vStats.mass * 0.34; // 0.90 (Dakota) .. 1.40 (Livingston Semi)
-  const springK = 68.0 / massFactor;
-  const damperC = 11.2 / Math.sqrt(massFactor);
-  c.suspY = c.suspY || 0;
-  c.suspVel = c.suspVel || 0;
-  const offroadBump = c.grounded && !isHovering && Math.abs(fwdSpeed) > 6
-    ? Math.sin(elapsed * 21.0 + c.x * 0.35 + c.z * 0.35) * Math.min(0.035, Math.abs(fwdSpeed) * 0.0011)
-    : 0;
-  if (isHovering) {
-    c.suspY *= Math.exp(-8.0 * dt);
-    c.suspVel = 0;
-  } else {
-    const suspAcc = -springK * (c.suspY - offroadBump) - damperC * c.suspVel;
-    c.suspVel += suspAcc * dt;
-    c.suspY = Math.max(-0.30, Math.min(0.24, c.suspY + c.suspVel * dt));
-  }
-  arenaCarPivot.position.y = c.suspY;
-
-  // Dynamic body pitch/roll scaled by real vehicle mass (heavier trucks/buses lean & squat more!)
-  const bodySquat = (throttle > 0 ? -0.024 * (boost ? 1.8 : 1.0) : throttle < 0 && fwdSpeed > 2 ? 0.036 : 0) * massFactor;
-  const cornerRoll = -c.steer * Math.min(Math.abs(fwdSpeed) / 30, 1.0) * (isHovering ? 0.22 : 0.072 * massFactor);
-  const targetPitch = isHovering
-    ? Math.max(-0.26, Math.min(0.26, -c.vy * 0.022 + throttle * 0.06))
-    : (c.grounded ? -Math.atan2(hF - hB, 3.8) : Math.max(-0.45, Math.min(0.45, -c.vy * 0.025))) + bodySquat;
-  const targetRoll = (c.grounded && !isHovering ? Math.atan2(hL - hR, 2.6) : 0) + cornerRoll;
-  const alignRate = Math.min(1, dt * (c.grounded ? 11.0 / Math.sqrt(massFactor) : isHovering ? 6.5 : 3.5));
-  c.pitch += (targetPitch - c.pitch) * alignRate;
-  c.roll += (targetRoll - c.roll) * alignRate;
+  arenaCarPivot.position.y = 0;
 
   // Spin wheels around X + steer front knuckles around Y + smooth V8:2O Hover-Pod fold + independent wheel strut travel!
   arenaState.hoverFold = (arenaState.hoverFold || 0) + ((isHovering ? 1 : 0) - (arenaState.hoverFold || 0)) * Math.min(1, dt * 8.0);
@@ -2366,7 +2340,7 @@ function updateArenaDriving(dt, elapsed) {
     wn.rotation.z = foldSign * arenaState.hoverFold * (Math.PI * 0.48);
   }
   for (const fw of state.frontWheelNodes) {
-    fw.rotation.y = c.steer * (isHovering ? 0.15 : 0.42);
+    fw.rotation.y = isHovering ? c.steer * 0.15 : handling.steeringAngle;
   }
   // Per-wheel independent strut compression/rebound against terrain/deck height beneath each wheel!
   const suspLerp = Math.min(1, dt * 16.0);
@@ -2376,14 +2350,14 @@ function updateArenaDriving(dt, elapsed) {
       targetTravel = 0;
     } else if (!c.grounded) {
       // Airborne realistic suspension droop (wheels hang downward on extended struts!)
-      targetTravel = -0.18;
+      targetTravel = -profile.droopTravel;
     } else {
       const wWorldX = c.x + nrx * ws.lx + nfx * ws.lz;
       const wWorldZ = c.z + nrz * ws.lx + nfz * ws.lz;
       const wGround = sampleArenaHeight(wWorldX, wWorldZ, c.y);
       // Local wheel plane offset compensating for chassis pitch/roll + chassis spring compression
       const chassisPlaneY = c.y + c.suspY - ws.lz * Math.sin(c.pitch) + ws.lx * Math.sin(c.roll);
-      targetTravel = Math.max(-0.22, Math.min(0.22, wGround - chassisPlaneY));
+      targetTravel = Math.max(-profile.droopTravel, Math.min(profile.bumpTravel, wGround - chassisPlaneY));
     }
     ws.travel += (targetTravel - ws.travel) * suspLerp;
     ws.node.position.y = ws.baseY + ws.travel;
@@ -2433,7 +2407,11 @@ function updateArenaDriving(dt, elapsed) {
   const mphColor = mph >= 110 ? "#ff4757" : mph >= 85 ? "#ffd166" : "#ff8c2b";
   for (const id of ["arena-speed", "hud-top-mph"]) {
     const el = document.getElementById(id);
-    if (el) { el.textContent = String(mph); el.style.color = mphColor; }
+    if (el) {
+      el.textContent = String(mph);
+      el.style.color = mphColor;
+      el.title = `${Math.round(absSpd * 3.6)} km/h (${mph} MPH)`;
+    }
   }
 
   // Animate PS3 Golden-Hour Sky Cirrus Clouds & Drifting Sunlit Desert Dust Motes!
@@ -2479,8 +2457,17 @@ function updateArenaDriving(dt, elapsed) {
   if (combatSystem.quest.active && (combatSystem.quest.completed || combatSystem.quest.failed)) audioEngine.stopAllArenaLoops();
   else audioEngine.updateArenaSpatialLoops(combatSystem);
 
+  arenaState.cameraLookBack = Boolean(k["keyc"] || gp?.lookBack);
+  arenaState.cameraBoost = boost;
+}
+
+const chaseHeightFilter = new ChaseHeightFilter();
+function updateArenaCamera(dt, elapsed, c) {
   // Smooth spring-damped Chase Camera with racing-style dynamic FOV punch + Look-Back Rearview ([C]) + blast shake!
-  const lookBack = Boolean(k["keyc"] || gp?.lookBack);
+  const lookBack = Boolean(arenaState.cameraLookBack);
+  const boost = Boolean(arenaState.cameraBoost);
+  const absSpd = Math.hypot(arenaState.car.vx, arenaState.car.vz);
+  const nfx = Math.sin(c.yaw), nfz = Math.cos(c.yaw);
   const rvBadge = document.getElementById("rearview-badge");
   if (rvBadge) rvBadge.classList.toggle("hidden", !lookBack || arenaState.cameraMode !== "chase");
 
@@ -2492,14 +2479,15 @@ function updateArenaDriving(dt, elapsed) {
     }
     const camDist = 11.2 + Math.min(4.2, absSpd * 0.075);
     const camHeight = 4.45;
+    const filteredHeight = chaseHeightFilter.update(c.y, dt, { grounded: arenaState.car.grounded, reset: !arenaState.chaseInit });
     const dirSign = lookBack ? -1 : 1;
     const tx = c.x - nfx * camDist * dirSign;
     const tz = c.z - nfz * camDist * dirSign;
     const minCamY = sampleArenaHeight(tx, tz) + 1.8;
-    const ty = Math.max(c.y + camHeight, minCamY);
+    const ty = Math.max(filteredHeight + camHeight, minCamY);
 
     const lx = c.x + nfx * 7.5 * dirSign;
-    const ly = c.y + 1.85;
+    const ly = filteredHeight + 1.85;
     const lz = c.z + nfz * 7.5 * dirSign;
 
     const toggledLookBack = lookBack !== Boolean(arenaState.prevLookBack);
@@ -2516,9 +2504,8 @@ function updateArenaDriving(dt, elapsed) {
       arenaState.chaseLook.lerp(_chaseTargetLook.set(lx, ly, lz), kLook);
     }
 
-    // Subtle off-road speed rumble + combat explosion camera shake
-    const speedRumble = c.grounded && absSpd > 18 ? (absSpd - 18) * 0.0022 : 0;
-    const shakeMag = combatSystem.player.shake * 0.55 + speedRumble;
+    // Only impacts shake the camera. Speed alone must not make the image vibrate.
+    const shakeMag = combatSystem.player.shake * 0.55;
     const shX = shakeMag ? (Math.sin(elapsed * 53) * shakeMag) : 0;
     const shY = shakeMag ? (Math.cos(elapsed * 67) * shakeMag * 0.8) : 0;
 
@@ -2531,41 +2518,57 @@ function updateArenaDriving(dt, elapsed) {
 }
 
 let loadSeq = 0;
+let requestedVehicleIndex = null;
 
 async function loadVehicle(index, variant = state.variant, reframeCamera = true) {
   if (!state.manifest) return;
+  nativeMedia.stopVoice();
   const mySeq = ++loadSeq;
-  const previousVehicle = state.vehicleIdx;
   const total = state.manifest.vehicles.length;
-  state.vehicleIdx = ((index % total) + total) % total;
-  if (previousVehicle !== state.vehicleIdx && combatSystem.quest.active) combatSystem.setGameMode("ffa");
-  const veh = state.manifest.vehicles[state.vehicleIdx];
+  if (!total) throw new Error('Nenhum veículo disponível.');
+  const vehicleIndex = normalizeVehicleIndex(index, total);
+  requestedVehicleIndex = vehicleIndex;
+  const veh = state.manifest.vehicles[vehicleIndex];
 
   if (!veh.variants[variant]) {
     variant = "stock";
   }
-  state.variant = variant;
   const varBundle = veh.variants[variant];
   const qualityKey = state.renderMode === "ps1" ? "ps1" : "hd";
   const varMeta = varBundle[qualityKey];
-  updateVehicleUI(veh, varBundle);
-  audioEngine.preloadVehicleAudio(state.vehicleIdx);
-
+  loadingEl.textContent = `Carregando ${veh.name}…`;
   loadingEl.classList.add("visible");
   const url = `/${varMeta.file}`;
 
   let gltfScene;
-  if (modelCache.has(url)) {
-    gltfScene = cloneAssetInstance(modelCache.get(url));
-  } else {
-    const gltf = await loader.loadAsync(url);
-    modelCache.set(url, gltf.scene);
-    gltfScene = cloneAssetInstance(gltf.scene);
+  try {
+    if (modelCache.has(url)) {
+      gltfScene = cloneAssetInstance(modelCache.get(url));
+    } else {
+      const gltf = await loader.loadAsync(url);
+      modelCache.set(url, gltf.scene);
+      gltfScene = cloneAssetInstance(gltf.scene);
+    }
+  } catch (error) {
+    if (mySeq !== loadSeq) return;
+    requestedVehicleIndex = null;
+    throw error;
   }
 
-  if (mySeq !== loadSeq) return; // superseded by newer selection
+  if (mySeq !== loadSeq) { disposeAssetInstance(gltfScene); return; }
+  const previousVehicle = state.vehicleIdx;
+  state.vehicleIdx = vehicleIndex;
+  state.variant = variant;
+  requestedVehicleIndex = null;
+  if (previousVehicle !== vehicleIndex && combatSystem.quest.active) combatSystem.setGameMode('ffa');
+  updateVehicleUI(veh, varBundle);
+  audioEngine.preloadVehicleAudio(vehicleIndex);
 
   // Replace current vehicle in BOTH Garage anchor and Arena pivot
+  for (const parent of [vehicleAnchor, arenaCarPivot]) {
+    disposeTransientVehicleEffects(parent);
+    disposeAssetInstance(parent);
+  }
   while (vehicleAnchor.children.length) vehicleAnchor.remove(vehicleAnchor.children[0]);
   while (arenaCarPivot.children.length) arenaCarPivot.remove(arenaCarPivot.children[0]);
 
@@ -2585,6 +2588,8 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
   state.wheelNodes = rig.wheelNodes;
   state.frontWheelNodes = rig.frontWheelNodes;
   state.wheelSusp = rig.wheelSusp;
+  arenaState.handlingProfile = getHandlingProfile(getNormalizedVehicleStats(veh.raw_stats), getHandlingDimensions(veh, variant, state.renderMode), rig.wheelSusp);
+  resetHandling(arenaState.car);
   state.animGroups = rig.animGroups;
   const thrusterNodes = rig.thrusterNodes;
 
@@ -2615,6 +2620,7 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
     const podZ = isUp ? 1.66 : 1.98;
     for (const side of [-1, 1]) {
       const podNode = new THREE.Group();
+      podNode.userData.transientVehicleFX = true;
       podNode.position.set(side * podX, podY, podZ);
       const coneH = isUp ? 0.24 : 0.14;
       const plumeGeo = new THREE.CylinderGeometry(0.24, 0.14, coneH, 20, 6, true);
@@ -2696,12 +2702,17 @@ async function loadVehicle(index, variant = state.variant, reframeCamera = true)
 // Initialize UI & Event Listeners
 // ---------------------------------------------------------------------------
 function wireUI() {
+  nativeMedia.bindDialog(document.getElementById('original-cinema'));
+  document.getElementById('btn-original-cinema').addEventListener('click', () => nativeMedia.openCinema());
+  for (const [id, success] of [['btn-original-win-voice', true], ['btn-original-loss-voice', false]]) {
+    document.getElementById(id).addEventListener('click', () => nativeMedia.playOutcomeVoice(state.vehicleIdx, success));
+  }
   audioEngine.onTrackChanged = (track) => {
     const select = document.getElementById('sel-ost-track');
     if (select) select.value = track.id;
   };
-  document.getElementById("btn-view-garage").addEventListener("click", () => setSceneMode("garage"));
-  document.getElementById("btn-view-arena").addEventListener("click", () => setSceneMode("arena"));
+  document.getElementById("btn-view-garage").addEventListener("click", () => setSceneMode("garage").catch(showLoadError));
+  document.getElementById("btn-view-arena").addEventListener("click", () => setSceneMode("arena").catch(showLoadError));
   document.getElementById("btn-arena-menu")?.addEventListener("click", () => {
     const open = document.body.classList.toggle("arena-menu-open");
     document.getElementById("btn-arena-menu")?.classList.toggle("active", open);
@@ -2768,11 +2779,11 @@ function wireUI() {
 
   document.getElementById("btn-var-stock").addEventListener("click", () => {
     audioEngine.playUI("ui_upgrade_car");
-    loadVehicle(state.vehicleIdx, "stock", state.sceneMode === "garage");
+    loadVehicle(state.vehicleIdx, "stock", state.sceneMode === "garage").catch(showLoadError);
   });
   document.getElementById("btn-var-upgraded").addEventListener("click", () => {
     audioEngine.playUI("ui_upgrade_car");
-    loadVehicle(state.vehicleIdx, "upgraded", state.sceneMode === "garage");
+    loadVehicle(state.vehicleIdx, "upgraded", state.sceneMode === "garage").catch(showLoadError);
   });
 
   document.getElementById("btn-cam-chase").addEventListener("click", () => setArenaCameraMode("chase"));
@@ -2832,15 +2843,16 @@ function wireUI() {
   });
 
   window.addEventListener("keydown", (e) => {
-    const code = e.code.toLowerCase();
+    const input = readGameKey(e, nativeMedia.isOpen);
+    if (!input) return;
+    const code = input.code;
     arenaState.keys[code] = true;
+    if (state.sceneMode === 'arena' && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'space', 'tab'].includes(code)) e.preventDefault();
+    if (!input.singlePress) return;
 
     if (state.sceneMode === "arena") {
-      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "space", "tab"].includes(code)) {
-        e.preventDefault();
-      }
       const kl = e.key.toLowerCase();
-      if (kl === "c") {
+      if (input.toggleCamera) {
         setArenaCameraMode(arenaState.cameraMode === "chase" ? "free" : "chase");
       } else if (kl === "m") {
         const open = document.body.classList.toggle("arena-menu-open");
@@ -2878,13 +2890,13 @@ function wireUI() {
         resetCarToSpawn(0);
       }
     } else {
-      if (e.key === "ArrowRight") { audioEngine.playUI("ui_select_car"); loadVehicle(state.vehicleIdx + 1); }
-      else if (e.key === "ArrowLeft") { audioEngine.playUI("ui_select_car"); loadVehicle(state.vehicleIdx - 1); }
+      if (e.key === "ArrowRight") { audioEngine.playUI("ui_select_car"); loadVehicle((requestedVehicleIndex ?? state.vehicleIdx) + 1).catch(showLoadError); }
+      else if (e.key === "ArrowLeft") { audioEngine.playUI("ui_select_car"); loadVehicle((requestedVehicleIndex ?? state.vehicleIdx) - 1).catch(showLoadError); }
     }
 
     if (e.key.toLowerCase() === "u") {
       audioEngine.playUI("ui_upgrade_car");
-      loadVehicle(state.vehicleIdx, state.variant === "stock" ? "upgraded" : "stock", state.sceneMode === "garage");
+      loadVehicle(state.vehicleIdx, state.variant === "stock" ? "upgraded" : "stock", state.sceneMode === "garage").catch(showLoadError);
     } else if (e.key.toLowerCase() === "r") {
       state.renderMode = state.renderMode === "remaster" ? "ps1" : "remaster";
       applyRenderMode();
@@ -2931,7 +2943,7 @@ function wireUI() {
   }, { passive: true });
 
   window.addEventListener("resize", () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = getRenderViewport().width / getRenderViewport().height;
     camera.updateProjectionMatrix();
     applyRenderMode(false);
   });
@@ -2940,9 +2952,17 @@ function wireUI() {
 async function boot() {
   wireUI();
   applyEnvironment("sunset");
+  applyQualityPreset(state.qualityPreset);
 
   const res = await fetch("/assets/vehicles/manifest.json");
   state.manifest = await res.json();
+  const presentation = await fetch('/assets/presentation/manifest.json').then((r) => {
+    if (!r.ok) throw new Error(`Presentation HTTP ${r.status}`);
+    return r.json();
+  }).catch((error) => { console.warn('Imagens dos pilotos indisponíveis:', error); return null; });
+  for (const vehicle of state.manifest.vehicles) {
+    vehicle.presentation = presentation?.pilots.find((p) => p.vehicle_index === vehicle.index);
+  }
 
   const listEl = document.getElementById("vehicle-list");
   state.manifest.vehicles.forEach((v, idx) => {
@@ -2950,6 +2970,7 @@ async function boot() {
     btn.className = "veh-item";
     btn.innerHTML = `
       <span class="veh-idx">${String(idx + 1).padStart(2, "0")}</span>
+      ${v.presentation?.icons ? `<img class="roster-pose" src="/${v.presentation.icons[1]}" width="32" height="32" loading="lazy" alt="" />` : ''}
       <span class="veh-item-text">
         <span class="veh-item-name">${v.name}</span>
         <span class="veh-item-driver">${v.driver}</span>
@@ -2957,7 +2978,7 @@ async function boot() {
     `;
     btn.addEventListener("click", () => {
       audioEngine.playUI("ui_select_car");
-      loadVehicle(idx, state.variant, state.sceneMode === "garage");
+      loadVehicle(idx, state.variant, state.sceneMode === "garage").catch(showLoadError);
     });
     listEl.appendChild(btn);
   });
@@ -3015,6 +3036,16 @@ async function boot() {
     loadVehicle,
     setSceneMode,
     applyQualityPreset,
+    exerciseSpecial: (index) => {
+      const pc = arenaState.car;
+      const veh = state.manifest.vehicles[index];
+      if (!veh) throw new Error('Índice de especial inválido');
+      const x = pc.x + 22, z = pc.z + 18;
+      const actor = { x, y: sampleArenaHeight(x, z, pc.y), z,
+        yaw: Math.atan2(pc.x - x, pc.z - z), pitch: 0, vx: 0, vy: 0, vz: 0,
+        alive: true, vehIdx: index, variant: 'stock', name: veh.name };
+      combatSystem.executeUniqueSpecial(actor, actor, VEHICLE_SPECIALS[index], 'player');
+    },
     getPerformanceSnapshot: () => ({
       fps: frameTiming.fps,
       drawCalls: renderer.info.render.calls,
@@ -3026,6 +3057,19 @@ async function boot() {
       quality: state.qualityPreset,
     }),
   };
+  if (browserBenchmark) {
+    const gl = renderer.getContext();
+    const gpu = gl.getExtension('WEBGL_debug_renderer_info');
+    browserBenchmark.start(window.__V8_DEBUG, {
+      renderer: gl.getParameter(gpu ? gpu.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      renderTarget: benchmarkSize ? "1280x720" : "viewport",
+      devicePixelRatio: window.devicePixelRatio,
+      pixelRatio: renderer.getPixelRatio(),
+      vehicle: state.manifest.vehicles[state.vehicleIdx].name,
+      variant: state.variant,
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -3035,6 +3079,7 @@ const clock = new THREE.Clock();
 let treadPhase = 0;
 let fxPhase = 0;
 const frameTiming = new FrameTiming();
+const carPresentation = new PoseInterpolation();
 let shadowSeconds = 0;
 const adaptiveResolution = new AdaptiveResolution();
 const performanceMonitor = new PerformanceMonitor();
@@ -3051,7 +3096,9 @@ function simulateFrame(dt, elapsed) {
       }
     }
   } else {
+    carPresentation.begin(arenaState.car);
     updateArenaDriving(dt, elapsed);
+    carPresentation.end(arenaState.car);
   }
 
   // Animate flipbooks: Goliath Halftrack rolling tank treads & Palomino/Tsunami energy domes
@@ -3103,7 +3150,7 @@ function simulateFrame(dt, elapsed) {
     if (state.sceneMode === "garage") {
       vehicleAnchor.position.y = hoverBob;
     } else {
-      arenaCarPivot.position.y = hoverBob;
+      arenaCarPivot.position.y = combatSystem.player.hoverTimer > 0 ? hoverBob : 0;
     }
   }
 
@@ -3113,15 +3160,20 @@ function animate() {
   requestAnimationFrame(animate);
   const cpuStart = performance.now();
   const realDelta = clock.getDelta();
-  if (document.hidden) { frameTiming.reset(); return; }
+  if (document.hidden || nativeMedia.isOpen || browserBenchmark?.finished) { frameTiming.reset(); return; }
   const scale = arenaState.killCamTimer > 0 ? 0.28 : 1;
   if (arenaState.killCamTimer > 0) {
     arenaState.killCamTimer = Math.max(0, arenaState.killCamTimer - realDelta);
     if (arenaState.killCamTimer === 0) document.getElementById("killcam-vignette")?.classList.remove("active");
   }
+  browserBenchmark?.input();
   frameTiming.advance(realDelta, scale, simulateFrame);
   if (state.sceneMode === 'arena' && !arenaLoading) {
     const visualDelta = Math.min(realDelta, 0.25) * scale;
+    const visualCar = carPresentation.sample(arenaState.car, frameTiming.accumulator / frameTiming.step);
+    arenaCarRoot.position.set(visualCar.x, visualCar.y, visualCar.z);
+    arenaCarRoot.rotation.set(visualCar.pitch, visualCar.yaw, visualCar.roll);
+    updateArenaCamera(visualDelta, frameTiming.elapsed + frameTiming.accumulator, visualCar);
     updateBattleHUD(visualDelta);
     arenaDecals.update(visualDelta);
     nextGenVfx.update(visualDelta, frameTiming.elapsed);
@@ -3153,6 +3205,14 @@ function animate() {
   }
   if (state.sceneMode === 'arena' && !arenaLoading) {
     performanceMonitor.record(realDelta, performance.now() - cpuStart, renderer.info.render.calls, renderer.info.render.triangles);
+    browserBenchmark?.frame(realDelta, {
+      speedKmh: Math.hypot(arenaState.car.vx, arenaState.car.vz) * 3.6,
+      x: arenaState.car.x, y: arenaState.car.y, z: arenaState.car.z,
+      drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+      quality: state.qualityPreset, mode: state.renderMode,
+      resolution: `${renderer.domElement.width}×${renderer.domElement.height}`,
+      dead: combatSystem.player.deadTimer > 0,
+    }, () => renderer.domElement.toDataURL("image/jpeg", 0.85));
     metricsSeconds += realDelta;
     if (metricsSeconds >= 0.5) {
       metricsSeconds = 0;

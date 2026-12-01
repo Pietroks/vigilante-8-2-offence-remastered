@@ -1,0 +1,2668 @@
+{
+  "voices": [
+    {
+      "vehicle_index": 0,
+      "stem": "SHEILA",
+      "driver": "Sheila",
+      "source": "SHARED/SHEILA.XA",
+      "source_sha256": "446dca1c26dee7164d4e3d6b0f25cfa22e7225a4661c0cd8955096b19c27a8a3",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 21,
+          "file": "assets/media/voices/sheila_0.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 11,
+          "file": "assets/media/voices/sheila_1.mp3",
+          "duration": 1.173,
+          "size": 12322,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 17,
+          "file": "assets/media/voices/sheila_2.mp3",
+          "duration": 1.813,
+          "size": 18852,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 16,
+          "file": "assets/media/voices/sheila_3.mp3",
+          "duration": 1.707,
+          "size": 17807,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 25,
+          "file": "assets/media/voices/sheila_4.mp3",
+          "duration": 2.667,
+          "size": 27473,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 20,
+          "file": "assets/media/voices/sheila_5.mp3",
+          "duration": 2.133,
+          "size": 21987,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 1,
+      "stem": "TORQUE",
+      "driver": "John Torque",
+      "source": "SHARED/TORQUE.XA",
+      "source_sha256": "5e6c4ecc4b0e0925ae20c5aaa8933db2d8218af58624064932df0fc44b1f37a5",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 20,
+          "file": "assets/media/voices/torque_0.mp3",
+          "duration": 2.133,
+          "size": 21987,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 17,
+          "file": "assets/media/voices/torque_1.mp3",
+          "duration": 1.813,
+          "size": 18852,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 21,
+          "file": "assets/media/voices/torque_2.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 15,
+          "file": "assets/media/voices/torque_3.mp3",
+          "duration": 1.6,
+          "size": 16762,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 17,
+          "file": "assets/media/voices/torque_4.mp3",
+          "duration": 1.813,
+          "size": 18852,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 15,
+          "file": "assets/media/voices/torque_5.mp3",
+          "duration": 1.6,
+          "size": 16762,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 2,
+      "stem": "TRIO",
+      "driver": "Flying All Star Trio",
+      "source": "SHARED/TRIO.XA",
+      "source_sha256": "266de7f35d27b28e2409431725e437100a45b26795485c0fd3c84b03c3df6d77",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 37,
+          "file": "assets/media/voices/trio_0.mp3",
+          "duration": 3.947,
+          "size": 40273,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 29,
+          "file": "assets/media/voices/trio_1.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 22,
+          "file": "assets/media/voices/trio_2.mp3",
+          "duration": 2.347,
+          "size": 24077,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 27,
+          "file": "assets/media/voices/trio_3.mp3",
+          "duration": 2.88,
+          "size": 29562,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 36,
+          "file": "assets/media/voices/trio_4.mp3",
+          "duration": 3.84,
+          "size": 38966,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 31,
+          "file": "assets/media/voices/trio_5.mp3",
+          "duration": 3.307,
+          "size": 33742,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 3,
+      "stem": "HOUSTON",
+      "driver": "Houston",
+      "source": "SHARED/HOUSTON.XA",
+      "source_sha256": "5f1dd0bf46bd24c178a5fa8835920eee2e1b0576776604c6b5e822e50f8fe6df",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 19,
+          "file": "assets/media/voices/houston_0.mp3",
+          "duration": 2.027,
+          "size": 20942,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 20,
+          "file": "assets/media/voices/houston_1.mp3",
+          "duration": 2.133,
+          "size": 21987,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 18,
+          "file": "assets/media/voices/houston_2.mp3",
+          "duration": 1.92,
+          "size": 19897,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 19,
+          "file": "assets/media/voices/houston_3.mp3",
+          "duration": 2.027,
+          "size": 20942,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 15,
+          "file": "assets/media/voices/houston_4.mp3",
+          "duration": 1.6,
+          "size": 16762,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 15,
+          "file": "assets/media/voices/houston_5.mp3",
+          "duration": 1.6,
+          "size": 16762,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 4,
+      "stem": "CONVOY",
+      "driver": "Convoy",
+      "source": "SHARED/CONVOY.XA",
+      "source_sha256": "2ec77b9bfa6ba215e704a9a5427ba749fb75e87ddd891515296ae4d222f9cbc7",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 26,
+          "file": "assets/media/voices/convoy_0.mp3",
+          "duration": 2.773,
+          "size": 28518,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 28,
+          "file": "assets/media/voices/convoy_1.mp3",
+          "duration": 2.987,
+          "size": 30607,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 44,
+          "file": "assets/media/voices/convoy_2.mp3",
+          "duration": 4.693,
+          "size": 47587,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 37,
+          "file": "assets/media/voices/convoy_3.mp3",
+          "duration": 3.947,
+          "size": 40273,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 39,
+          "file": "assets/media/voices/convoy_4.mp3",
+          "duration": 4.16,
+          "size": 42362,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 25,
+          "file": "assets/media/voices/convoy_5.mp3",
+          "duration": 2.667,
+          "size": 27473,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 5,
+      "stem": "CULTSMEN",
+      "driver": "Dave's Cultsmen",
+      "source": "SHARED/CULTSMEN.XA",
+      "source_sha256": "c509eca6d2e7b21e8d502f592c4ce9629947a92817686357fd53eeca2a848bac",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 29,
+          "file": "assets/media/voices/cultsmen_0.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 29,
+          "file": "assets/media/voices/cultsmen_1.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 30,
+          "file": "assets/media/voices/cultsmen_2.mp3",
+          "duration": 3.2,
+          "size": 32697,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 24,
+          "file": "assets/media/voices/cultsmen_3.mp3",
+          "duration": 2.56,
+          "size": 26166,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 31,
+          "file": "assets/media/voices/cultsmen_4.mp3",
+          "duration": 3.307,
+          "size": 33742,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 38,
+          "file": "assets/media/voices/cultsmen_5.mp3",
+          "duration": 4.053,
+          "size": 41318,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 6,
+      "stem": "DALLAS",
+      "driver": "Dallas 13",
+      "source": "SHARED/DALLAS.XA",
+      "source_sha256": "4e0020c0f6628295d7c0cd66e0c9b698d40c5d45e5d2633a2dd03afbcea4bd39",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 26,
+          "file": "assets/media/voices/dallas_0.mp3",
+          "duration": 2.773,
+          "size": 28518,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 24,
+          "file": "assets/media/voices/dallas_1.mp3",
+          "duration": 2.56,
+          "size": 26166,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 46,
+          "file": "assets/media/voices/dallas_2.mp3",
+          "duration": 4.907,
+          "size": 49677,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 10,
+          "file": "assets/media/voices/dallas_3.mp3",
+          "duration": 1.067,
+          "size": 11277,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 15,
+          "file": "assets/media/voices/dallas_4.mp3",
+          "duration": 1.6,
+          "size": 16762,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 21,
+          "file": "assets/media/voices/dallas_5.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 7,
+      "stem": "NINA",
+      "driver": "Nina Loco",
+      "source": "SHARED/NINA.XA",
+      "source_sha256": "8a7e66727a991fdcd02b7bbecae383fa342bc5c81f933f860ff608d06f5e9385",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 19,
+          "file": "assets/media/voices/nina_0.mp3",
+          "duration": 2.027,
+          "size": 20942,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 18,
+          "file": "assets/media/voices/nina_1.mp3",
+          "duration": 1.92,
+          "size": 19897,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 24,
+          "file": "assets/media/voices/nina_2.mp3",
+          "duration": 2.56,
+          "size": 26166,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 14,
+          "file": "assets/media/voices/nina_3.mp3",
+          "duration": 1.493,
+          "size": 15718,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 36,
+          "file": "assets/media/voices/nina_4.mp3",
+          "duration": 3.84,
+          "size": 38966,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 26,
+          "file": "assets/media/voices/nina_5.mp3",
+          "duration": 2.773,
+          "size": 28518,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 8,
+      "stem": "MOLO",
+      "driver": "Molo",
+      "source": "SHARED/MOLO.XA",
+      "source_sha256": "83183b50aa81409b40a75baca738d3359ec54af716dd8aca3c86004397fda149",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 23,
+          "file": "assets/media/voices/molo_0.mp3",
+          "duration": 2.453,
+          "size": 25122,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 25,
+          "file": "assets/media/voices/molo_1.mp3",
+          "duration": 2.667,
+          "size": 27473,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 22,
+          "file": "assets/media/voices/molo_2.mp3",
+          "duration": 2.347,
+          "size": 24077,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 31,
+          "file": "assets/media/voices/molo_3.mp3",
+          "duration": 3.307,
+          "size": 33742,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 22,
+          "file": "assets/media/voices/molo_4.mp3",
+          "duration": 2.347,
+          "size": 24077,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 20,
+          "file": "assets/media/voices/molo_5.mp3",
+          "duration": 2.133,
+          "size": 21987,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 9,
+      "stem": "CLYDE",
+      "driver": "Lord Clyde",
+      "source": "SHARED/CLYDE.XA",
+      "source_sha256": "4d96f8f06942a23fe8e7ca98d2ec8adfdc8d2f6a486e27d761f08ed8332e52e1",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 45,
+          "file": "assets/media/voices/clyde_0.mp3",
+          "duration": 4.8,
+          "size": 48632,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 21,
+          "file": "assets/media/voices/clyde_1.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 60,
+          "file": "assets/media/voices/clyde_2.mp3",
+          "duration": 6.4,
+          "size": 64566,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 39,
+          "file": "assets/media/voices/clyde_3.mp3",
+          "duration": 4.16,
+          "size": 42362,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 36,
+          "file": "assets/media/voices/clyde_4.mp3",
+          "duration": 3.84,
+          "size": 38966,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 41,
+          "file": "assets/media/voices/clyde_5.mp3",
+          "duration": 4.373,
+          "size": 44452,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 10,
+      "stem": "OBAKE",
+      "driver": "Obake",
+      "source": "SHARED/OBAKE.XA",
+      "source_sha256": "ec281e051540a72568f07b25591d0d2d8fb933423cc482dd39073d4b377036e9",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 35,
+          "file": "assets/media/voices/obake_0.mp3",
+          "duration": 3.733,
+          "size": 37922,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 30,
+          "file": "assets/media/voices/obake_1.mp3",
+          "duration": 3.2,
+          "size": 32697,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 25,
+          "file": "assets/media/voices/obake_2.mp3",
+          "duration": 2.667,
+          "size": 27473,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 24,
+          "file": "assets/media/voices/obake_3.mp3",
+          "duration": 2.56,
+          "size": 26166,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 22,
+          "file": "assets/media/voices/obake_4.mp3",
+          "duration": 2.347,
+          "size": 24077,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 34,
+          "file": "assets/media/voices/obake_5.mp3",
+          "duration": 3.627,
+          "size": 36877,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 11,
+      "stem": "BOOGIE",
+      "driver": "Boogie",
+      "source": "SHARED/BOOGIE.XA",
+      "source_sha256": "48fd6f60503f27f617fb345ee307f54671baa66c91eabdebff434df0c38ed5ec",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 29,
+          "file": "assets/media/voices/boogie_0.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 23,
+          "file": "assets/media/voices/boogie_1.mp3",
+          "duration": 2.453,
+          "size": 25122,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 30,
+          "file": "assets/media/voices/boogie_2.mp3",
+          "duration": 3.2,
+          "size": 32697,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 29,
+          "file": "assets/media/voices/boogie_3.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 27,
+          "file": "assets/media/voices/boogie_4.mp3",
+          "duration": 2.88,
+          "size": 29562,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 34,
+          "file": "assets/media/voices/boogie_5.mp3",
+          "duration": 3.627,
+          "size": 36877,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 12,
+      "stem": "BOBO",
+      "driver": "Astronaut Bob O.",
+      "source": "SHARED/BOBO.XA",
+      "source_sha256": "81b68cc260bc97f6a4fa1cbae5d40811e0ceb44b9c86db28ed7209d5b1280780",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 21,
+          "file": "assets/media/voices/bobo_0.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 27,
+          "file": "assets/media/voices/bobo_1.mp3",
+          "duration": 2.88,
+          "size": 29562,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 30,
+          "file": "assets/media/voices/bobo_2.mp3",
+          "duration": 3.2,
+          "size": 32697,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 24,
+          "file": "assets/media/voices/bobo_3.mp3",
+          "duration": 2.56,
+          "size": 26166,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 27,
+          "file": "assets/media/voices/bobo_4.mp3",
+          "duration": 2.88,
+          "size": 29562,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 29,
+          "file": "assets/media/voices/bobo_5.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 13,
+      "stem": "GARBAGE",
+      "driver": "Garbage Man",
+      "source": "SHARED/GARBAGE.XA",
+      "source_sha256": "9f1fe672c931888936337976441becf717ea5e86bd53a0b800e68205ce19785e",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 29,
+          "file": "assets/media/voices/garbage_0.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 19,
+          "file": "assets/media/voices/garbage_1.mp3",
+          "duration": 2.027,
+          "size": 20942,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 16,
+          "file": "assets/media/voices/garbage_2.mp3",
+          "duration": 1.707,
+          "size": 17807,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 21,
+          "file": "assets/media/voices/garbage_3.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 43,
+          "file": "assets/media/voices/garbage_4.mp3",
+          "duration": 4.587,
+          "size": 46542,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 26,
+          "file": "assets/media/voices/garbage_5.mp3",
+          "duration": 2.773,
+          "size": 28518,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 14,
+      "stem": "CHASE",
+      "driver": "Agent R. Chase",
+      "source": "SHARED/CHASE.XA",
+      "source_sha256": "ebfdc261514087d9677275abf16f23f8054e0a8fe3eebed8e5e10f67108654ab",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 23,
+          "file": "assets/media/voices/chase_0.mp3",
+          "duration": 2.453,
+          "size": 25122,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 28,
+          "file": "assets/media/voices/chase_1.mp3",
+          "duration": 2.987,
+          "size": 30607,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 30,
+          "file": "assets/media/voices/chase_2.mp3",
+          "duration": 3.2,
+          "size": 32697,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 35,
+          "file": "assets/media/voices/chase_3.mp3",
+          "duration": 3.733,
+          "size": 37922,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 28,
+          "file": "assets/media/voices/chase_4.mp3",
+          "duration": 2.987,
+          "size": 30607,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 31,
+          "file": "assets/media/voices/chase_5.mp3",
+          "duration": 3.307,
+          "size": 33742,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 15,
+      "stem": "CHASSEY",
+      "driver": "Chassey Blue",
+      "source": "SHARED/CHASSEY.XA",
+      "source_sha256": "906431f2e84af34012d67abf7e9f50110c3e4d7dc5aac81bcfba9a90a98ca7cb",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 23,
+          "file": "assets/media/voices/chassey_0.mp3",
+          "duration": 2.453,
+          "size": 25122,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 29,
+          "file": "assets/media/voices/chassey_1.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 24,
+          "file": "assets/media/voices/chassey_2.mp3",
+          "duration": 2.56,
+          "size": 26166,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 30,
+          "file": "assets/media/voices/chassey_3.mp3",
+          "duration": 3.2,
+          "size": 32697,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 27,
+          "file": "assets/media/voices/chassey_4.mp3",
+          "duration": 2.88,
+          "size": 29562,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 29,
+          "file": "assets/media/voices/chassey_5.mp3",
+          "duration": 3.093,
+          "size": 31652,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 16,
+      "stem": "PADRE",
+      "driver": "Padre Destino",
+      "source": "SHARED/PADRE.XA",
+      "source_sha256": "57a48f8caa80d5fda1e463707499f5df4bb1217e7a0e92af154ee956c9c0bc2b",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 32,
+          "file": "assets/media/voices/padre_0.mp3",
+          "duration": 3.413,
+          "size": 34787,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 21,
+          "file": "assets/media/voices/padre_1.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 30,
+          "file": "assets/media/voices/padre_2.mp3",
+          "duration": 3.2,
+          "size": 32697,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 37,
+          "file": "assets/media/voices/padre_3.mp3",
+          "duration": 3.947,
+          "size": 40273,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 23,
+          "file": "assets/media/voices/padre_4.mp3",
+          "duration": 2.453,
+          "size": 25122,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 34,
+          "file": "assets/media/voices/padre_5.mp3",
+          "duration": 3.627,
+          "size": 36877,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vehicle_index": 17,
+      "stem": "DUSTY",
+      "driver": "Dusty 'Earth'",
+      "source": "SHARED/DUSTY.XA",
+      "source_sha256": "88684d27011c74e619bd681b22956a2a967798c631525b0621d5192e984da69f",
+      "clips": [
+        {
+          "channel": 0,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 21,
+          "file": "assets/media/voices/dusty_0.mp3",
+          "duration": 2.24,
+          "size": 23032,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 1,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 40,
+          "file": "assets/media/voices/dusty_1.mp3",
+          "duration": 4.267,
+          "size": 43407,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 2,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 28,
+          "file": "assets/media/voices/dusty_2.mp3",
+          "duration": 2.987,
+          "size": 30607,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 3,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 34,
+          "file": "assets/media/voices/dusty_3.mp3",
+          "duration": 3.627,
+          "size": 36877,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 4,
+          "file_id": 1,
+          "outcome": "win",
+          "sector_count": 33,
+          "file": "assets/media/voices/dusty_4.mp3",
+          "duration": 3.52,
+          "size": 35832,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        },
+        {
+          "channel": 5,
+          "file_id": 1,
+          "outcome": "loss",
+          "sector_count": 27,
+          "file": "assets/media/voices/dusty_5.mp3",
+          "duration": 2.88,
+          "size": 29562,
+          "streams": [
+            {
+              "codec_name": "mp3",
+              "sample_rate": "44100",
+              "channels": 1,
+              "r_frame_rate": "0/0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "id": "actlogo",
+      "kind": "logo",
+      "label": "Activision",
+      "vehicle_index": null,
+      "source": "MOVIES/ACTLOGO.STR",
+      "source_sha256": "9725159f31175bd8312912f559d272fc9b8598ac60e2217e64731e15945582d2",
+      "file": "assets/media/videos/actlogo.mp4",
+      "duration": 15.093,
+      "size": 757409,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "bobo",
+      "kind": "ending",
+      "label": "Final de Astronaut Bob O.",
+      "vehicle_index": 12,
+      "source": "MOVIES/BOBO.STR",
+      "source_sha256": "1da7a47a42cf32f3d90abf0b64deaff41c9e408bfb95d4d08a6455c4e0b5678a",
+      "file": "assets/media/videos/bobo.mp4",
+      "duration": 34.026,
+      "size": 2502767,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "chase",
+      "kind": "ending",
+      "label": "Final de Agent R. Chase",
+      "vehicle_index": 14,
+      "source": "MOVIES/CHASE.STR",
+      "source_sha256": "7d0d097904923399b625ddcbf538b28088158aa432878f25f52e106a9e4c5ace",
+      "file": "assets/media/videos/chase.mp4",
+      "duration": 35.946,
+      "size": 2212794,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "chassey",
+      "kind": "ending",
+      "label": "Final de Chassey Blue",
+      "vehicle_index": 15,
+      "source": "MOVIES/CHASSEY.STR",
+      "source_sha256": "c5feae65c1ada020f78d1d4b9d8b1ebda8da8d6307d52efdcc691d1312864f43",
+      "file": "assets/media/videos/chassey.mp4",
+      "duration": 42.933,
+      "size": 2259872,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "clyde",
+      "kind": "ending",
+      "label": "Final de Lord Clyde",
+      "vehicle_index": 9,
+      "source": "MOVIES/CLYDE.STR",
+      "source_sha256": "36b7f00f9dc4c09e2c96980d530e24c650f5aecee578d3965eba741c6285629f",
+      "file": "assets/media/videos/clyde.mp4",
+      "duration": 32.533,
+      "size": 1554215,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "convoy",
+      "kind": "ending",
+      "label": "Final de Convoy",
+      "vehicle_index": 4,
+      "source": "MOVIES/CONVOY.STR",
+      "source_sha256": "06bef63bfcbaa69bd3e8c497995501acf427815c5e7fefb16953a0669eab093b",
+      "file": "assets/media/videos/convoy.mp4",
+      "duration": 32.373,
+      "size": 2774115,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "dallas",
+      "kind": "ending",
+      "label": "Final de Dallas 13",
+      "vehicle_index": 6,
+      "source": "MOVIES/DALLAS.STR",
+      "source_sha256": "c54487be0e270dd63d4a8527767504ac1a7c4af7de919107c428a6099dd4d2b2",
+      "file": "assets/media/videos/dallas.mp4",
+      "duration": 34.506,
+      "size": 2365837,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo1",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 1",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO1.STR",
+      "source_sha256": "62a302d2cc6c23abfe60d114a565ed86b6111cc44259c34407c746a62d6f8061",
+      "file": "assets/media/videos/demo1.mp4",
+      "duration": 30.506,
+      "size": 7670052,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 1,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo2",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 2",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO2.STR",
+      "source_sha256": "630d63ef0e8c7818e284a23e5f47e99df715b311ae225ef0e5493dca38f233c5",
+      "file": "assets/media/videos/demo2.mp4",
+      "duration": 31.466,
+      "size": 6977920,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo3",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 3",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO3.STR",
+      "source_sha256": "9ed5c2b110c146c24bca814527cc2bcc2f6c4b05d01adc1b5086b70d32f23fca",
+      "file": "assets/media/videos/demo3.mp4",
+      "duration": 31.68,
+      "size": 4386526,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo4",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 4",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO4.STR",
+      "source_sha256": "b0617b03be95e019b6f24f65d67daf0a78fa035d4e22efe8ca5f0b87b865a5db",
+      "file": "assets/media/videos/demo4.mp4",
+      "duration": 32.213,
+      "size": 6839510,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 1,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo5",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 5",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO5.STR",
+      "source_sha256": "222edbf435e6aad0545eaf3039fcae0f965ff9e05226e2467525c22a53b16a96",
+      "file": "assets/media/videos/demo5.mp4",
+      "duration": 30.506,
+      "size": 7670052,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 1,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo6",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 6",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO6.STR",
+      "source_sha256": "79da0dece8ffd7bbf307dc67e548658f813fae5e85a26354c41ebedc869a12c9",
+      "file": "assets/media/videos/demo6.mp4",
+      "duration": 30.08,
+      "size": 6413833,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 1,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo7",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 7",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO7.STR",
+      "source_sha256": "ac569a6c0f39d02b3a94277b6fd8bdaddc1472d42cc3f80cb8270e4570caa996",
+      "file": "assets/media/videos/demo7.mp4",
+      "duration": 28.8,
+      "size": 5867048,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 1,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "demo8",
+      "kind": "demo",
+      "label": "Demonstra\u00e7\u00e3o 8",
+      "vehicle_index": null,
+      "source": "MOVIES/DEMO8.STR",
+      "source_sha256": "112bd7de967ada5c4394a4e73ddf6e07e60b1232bea0a824582705c0d2bc3168",
+      "file": "assets/media/videos/demo8.mp4",
+      "duration": 31.466,
+      "size": 4756726,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "garbage",
+      "kind": "ending",
+      "label": "Final de Garbage Man",
+      "vehicle_index": 13,
+      "source": "MOVIES/GARBAGE.STR",
+      "source_sha256": "660e902fb8d6e9b74f5dad33951670c19f3a209396d2316157ed1a9075cf2a3b",
+      "file": "assets/media/videos/garbage.mp4",
+      "duration": 37.76,
+      "size": 2513926,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "houston",
+      "kind": "ending",
+      "label": "Final de Houston",
+      "vehicle_index": 3,
+      "source": "MOVIES/HOUSTON.STR",
+      "source_sha256": "75779886211c62ee3d6eeff160fa160777aeb79f09969133bc33881fb815ae9b",
+      "file": "assets/media/videos/houston.mp4",
+      "duration": 35.573,
+      "size": 2796173,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "intro",
+      "kind": "intro",
+      "label": "Introdu\u00e7\u00e3o",
+      "vehicle_index": null,
+      "source": "MOVIES/INTRO.STR",
+      "source_sha256": "fe2e4d18a5d8712580b29360df440ef7c07cc5848ccaae0a3294375ba38e1e3f",
+      "file": "assets/media/videos/intro.mp4",
+      "duration": 124.213,
+      "size": 10086646,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "luxoflux",
+      "kind": "logo",
+      "label": "Luxoflux",
+      "vehicle_index": null,
+      "source": "MOVIES/LUXOFLUX.STR",
+      "source_sha256": "c1ee4eff35f56e0f3662105912046b6bef20a3f934439b8bca3e83636eceae18",
+      "file": "assets/media/videos/luxoflux.mp4",
+      "duration": 6.0,
+      "size": 341119,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 448,
+          "height": 160,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "molo",
+      "kind": "ending",
+      "label": "Final de Molo",
+      "vehicle_index": 8,
+      "source": "MOVIES/MOLO.STR",
+      "source_sha256": "a5e128dd903a717a54a5767761bd57be68940e8a7bf4e3ca562a086475fab992",
+      "file": "assets/media/videos/molo.mp4",
+      "duration": 32.373,
+      "size": 1908607,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "nina",
+      "kind": "ending",
+      "label": "Final de Nina Loco",
+      "vehicle_index": 7,
+      "source": "MOVIES/NINA.STR",
+      "source_sha256": "ed4e1e3e74a29e53884503ce6c67b400fe31ff9da9524fa7c08bac068196aa3a",
+      "file": "assets/media/videos/nina.mp4",
+      "duration": 39.413,
+      "size": 1992952,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "obake",
+      "kind": "ending",
+      "label": "Final de Obake",
+      "vehicle_index": 10,
+      "source": "MOVIES/OBAKE.STR",
+      "source_sha256": "325aefdafb509e90a70522616053cc5e8633206c9909bbef6dd66bf943fcdb46",
+      "file": "assets/media/videos/obake.mp4",
+      "duration": 23.84,
+      "size": 2052463,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "padre",
+      "kind": "ending",
+      "label": "Final de Padre Destino",
+      "vehicle_index": 16,
+      "source": "MOVIES/PADRE.STR",
+      "source_sha256": "63b9766390419cd0d6a787c4432184124bd138b0636cbc122764b3dd59f2c091",
+      "file": "assets/media/videos/padre.mp4",
+      "duration": 23.733,
+      "size": 2901753,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "sheila",
+      "kind": "ending",
+      "label": "Final de Sheila",
+      "vehicle_index": 0,
+      "source": "MOVIES/SHEILA.STR",
+      "source_sha256": "9f7bc987c698c706b2a7ee1abcb82f266635ba2ca063e82785ad5f85e58927e2",
+      "file": "assets/media/videos/sheila.mp4",
+      "duration": 25.867,
+      "size": 1497987,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "torque",
+      "kind": "ending",
+      "label": "Final de John Torque",
+      "vehicle_index": 1,
+      "source": "MOVIES/TORQUE.STR",
+      "source_sha256": "8738a6fbd2b9a853e8a24105bcb545213a3ef9504806e70c7391c2e08a87a010",
+      "file": "assets/media/videos/torque.mp4",
+      "duration": 29.76,
+      "size": 1371300,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    },
+    {
+      "id": "trio",
+      "kind": "ending",
+      "label": "Final de Flying All Star Trio",
+      "vehicle_index": 2,
+      "source": "MOVIES/TRIO.STR",
+      "source_sha256": "6defd1afcd77ed8234fe5d67b7a1bcf9a91285b0abd4408d38cc2f46f9550841",
+      "file": "assets/media/videos/trio.mp4",
+      "duration": 29.706,
+      "size": 1942753,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 320,
+          "height": 176,
+          "r_frame_rate": "15/1"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0"
+        }
+      ]
+    }
+  ],
+  "source": "Retail USA SLUS_008.68",
+  "voice_rule": {
+    "routine": "0x80013268..0x80013290",
+    "win_channels": [
+      0,
+      2,
+      4
+    ],
+    "loss_channels": [
+      1,
+      3,
+      5
+    ]
+  }
+}

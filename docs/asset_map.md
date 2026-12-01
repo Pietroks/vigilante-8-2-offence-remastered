@@ -4,7 +4,7 @@
 - **Volume ID:** `V8_SECOND_OFFENSE` (`PLAYSTATION`, Mode 2 / 2352 bytes por setor)
 - **Executável principal:** `SLUS_008.68` (`376.832 B`, carga em `0x80010000`, `PC=0x80011540`)
 - **Faixas de áudio (CDDA):** `Track 02` a `Track 17` (16 faixas da trilha sonora em PCM 16-bit 44.1 kHz estéreo)
-- **Mídia Mode 2 Form 2 (não extraída por padrão):** 26 vídeos em `MOVIES/*.STR` + 18 bancos de voz em `SHARED/*.XA`
+- **Mídia Mode 2 Form 2 (extraída pelo pipeline de mídia, não pelo extrator padrão):** 26 vídeos em `MOVIES/*.STR` + 18 bancos de voz em `SHARED/*.XA`
 - **Arquivos de dados extraídos:** 84 arquivos (`19,60 MB`) em `extracted/` via `tools/extract_iso.py`
 
 ---
@@ -51,6 +51,8 @@ Principais chunks dentro de `FORM:TERR`:
 - `FORM:OBJ ` — Instâncias de objetos posicionados no mapa (prédios, postes, árvores, pickups, spawns) com `HEAD`, `BSPI` e `LGHT`.
 
 ### 3.2 Objeto 3D `FORM:XOBF` → Chunk `BIN ` (Little-Endian)
+
+**Exceção das tabelas de imagens:** em `SHELL/POSES.TBL`, cada registro apontado pela tabela de offsets começa com quatro bytes (`u16 width`, `u16 height`) antes do header TIM. Foram decodificados 55 registros de 224×368 lendo o TIM a partir de `offset + 4`. Depois do TIM de cada pose há alinhamento de quatro bytes e um bitstream MDEC v2 com a camada colorida; exportar apenas o TIM produz uma silhueta incompleta. Em `CHARSEL1.TBL`, os registros 0..8 são TIM, mas 9..12 são imagens MDEC precedidas por largura/altura. Não se deve tratar todos os registros `.TBL` como um único tipo.
 Verificado em `SHARED/HOTRODS.EXP`:
 
 | Offset | Tipo | Campo |
@@ -72,3 +74,25 @@ Verificado em `SHARED/HOTRODS.EXP`:
 3. **Decodificador de Arenas (`LEVELS/*.EXP` → terreno + `FORM:OBJ` + céu + estradas + água → `.glTF` / JSON)**.
 4. **Extrator de Áudio** (trilha sonora CDDA `Track 02–17` → OGG/MP3 + SFX `.SND` / vozes `.XA`).
 5. **Protótipo Remaster no Navegador (Vite + Three.js / WebGPU)** carregando os veículos e arenas extraídos com iluminação moderna, sombras, texturas HD e física veicular!
+
+## Apresentação nativa extraída — 01/12/2026
+
+`tools/extract_presentation.py` exporta `SHELL/POSES.TBL` para `web/public/assets/presentation/`: 55 PNGs RGBA sem alterações de pixels e um manifesto com três poses para cada um dos 18 pilotos. Cada registro tem quatro bytes de largura/altura antes do TIM comprimido. Esses PNGs `pose_XX.png` são apenas as máscaras, mantidas como fonte auxiliar. A correção atual decodifica o MDEC alinhado logo após cada TIM e exporta os retratos coloridos `portrait_XX.png`; são estes que o manifesto entrega à interface.
+
+A tabela de títulos musicais em `SLUS_008.68` (arquivo `0x541B0`, RAM `0x800639B0`) contém 15 ponteiros. O índice é convertido em faixa CD-DA por +2 na rotina de reprodução do disco do jogo (`0x8001D884`). Os títulos atualizados ficam no manifesto de áudio sem mudar IDs e nomes dos MP3s exportados. Não há título correspondente à faixa 17 nessa tabela.
+
+## Mídia XA/STR e áudio de especiais — 01/12/2026
+
+`python tools/extract_native_media.py` extrai os 18 XA e 26 STR diretamente dos setores brutos do disco e converte para `web/public/assets/media/`. Requer FFmpeg/FFprobe no PATH. Aceita `--voices-only` ou `--videos-only`. Os brutos ficam em `extracted/` e intermediários em `assets_extracted/`, ambos ignorados pelo Git.
+
+O manifesto liga 108 MP3s aos 18 IDs de veículo usando o identificador curto da tabela nativa de pilotos. Cada banco contém canais 0..5 de resultado. Subheaders distinguem arquivo, canal e áudio de padding; não se assume que a ordem dos streams detectados pelo FFmpeg corresponda ao número do canal XA. Os MP4s H.264/AAC preservam a dimensão/FPS dos 26 STR e são carregados individualmente. `preload=none` e ausência de `src` inicial evitam download no carregamento do jogo.
+
+`python tools/audit_specials.py` gera `docs/native_specials_audit.json` e atualiza `special_recipe.fire_samples` no manifesto de áudio. A lista contém chamadas diretas de som do banco do veículo alcançáveis no evento de disparo. As demais chamadas ficam no inventário com fase `other`. Não é uma tradução completa dos especiais ou uma inferência dos seus valores de dano/tempo.
+
+## Camadas de retratos e dados oficiais dos pilotos
+
+Cada registro de POSES.TBL usa a sequência `width:u16, height:u16, TIM, padding até múltiplo de 4, MDEC v2`. O bitstream começa por `u16 tamanho`, `u16 0x3800`, `u16 quantização`, `u16 versão=2`. FFmpeg decodifica a cor com `-f image2 -c:v mdec -video_size WxH`; a saída RGB é combinada à luminância do TIM como alfa. A decodificação anterior somente do TIM não recuperava o personagem completo.
+
+`OPTTABLE.TBL[0..17]` fornece folhas TIM de rostos 32×96 (três quadros por piloto). Os registros 18..35 fornecem idade, especial e biografia, sem necessidade de inventar nomes. `CHARSEL1.TBL[9..11]` contém os painéis MDEC 240×421 das três facções. O extrator registra offsets das camadas e dos textos no manifesto para permitir nova conferência.
+
+`remaster_combat_assets.py --specials-only` recupera os projéteis Wheel O' Fortune de COMMON[1]/HOTRODS[1], roots 3 normal e 2 raro, com PS1/HD separados. A seleção de variante está em TBOLT.DLL 0x548..0x588. Geometria e lançamento foram recuperados; unidades de dano/tempo ainda não estão portadas integralmente.

@@ -9,11 +9,13 @@
       "front_wheel_mesh": 16,
       "rear_wheel_mesh": 12,
       "raw_stats": {
-        "top_speed": 22702,
-        "acceleration": 28739,
-        "armor": 6144,
-        "avoidance": 39723,
+        "top_speed": 174,
+        "acceleration": 88,
+        "armor": 43,
+        "avoidance": 155,
         "mass": 6144,
+        "hp_base": 683,
+        "hp_armor_max": 983,
         "hp_stock": 683,
         "hp_upgraded": 983
       },
@@ -267,17 +269,19 @@
       "front_wheel_mesh": 4,
       "rear_wheel_mesh": 8,
       "raw_stats": {
-        "top_speed": 44232,
-        "acceleration": 37945,
-        "armor": 10649,
-        "avoidance": 13403,
+        "top_speed": 200,
+        "acceleration": 172,
+        "armor": 91,
+        "avoidance": 52,
         "mass": 10649,
+        "hp_base": 903,
+        "hp_armor_max": 1203,
         "hp_stock": 903,
         "hp_upgraded": 1203
       },
       "textures_count": 32,
       "native_hd_matched": 32,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 10,
       "meshes_count": 7,
       "variants": {
         "upgraded": {
@@ -307,7 +311,7 @@
               "height": 2.393,
               "length": 6.797
             },
-            "file_size": 793380
+            "file_size": 4490616
           }
         },
         "stock": {
@@ -337,7 +341,7 @@
               "height": 1.928,
               "length": 6.366
             },
-            "file_size": 755456
+            "file_size": 4582520
           }
         }
       },
@@ -525,17 +529,19 @@
       "front_wheel_mesh": 0,
       "rear_wheel_mesh": 0,
       "raw_stats": {
-        "top_speed": 26280,
-        "acceleration": 28736,
-        "armor": 2048,
-        "avoidance": 44569,
+        "top_speed": 168,
+        "acceleration": 102,
+        "armor": 25,
+        "avoidance": 174,
         "mass": 2048,
+        "hp_base": 1200,
+        "hp_armor_max": 1800,
         "hp_stock": 1200,
         "hp_upgraded": 1800
       },
       "textures_count": 29,
       "native_hd_matched": 24,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 11,
       "meshes_count": 31,
       "variants": {
         "upgraded": {
@@ -565,7 +571,7 @@
               "height": 2.37,
               "length": 3.149
             },
-            "file_size": 1542364
+            "file_size": 3037228
           }
         },
         "stock": {
@@ -595,7 +601,7 @@
               "height": 2.142,
               "length": 3.761
             },
-            "file_size": 2148840
+            "file_size": 4318844
           }
         }
       },
@@ -783,17 +789,19 @@
       "front_wheel_mesh": 8,
       "rear_wheel_mesh": 8,
       "raw_stats": {
-        "top_speed": 26267,
-        "acceleration": 11395,
-        "armor": 12902,
-        "avoidance": 14208,
+        "top_speed": 155,
+        "acceleration": 102,
+        "armor": 128,
+        "avoidance": 55,
         "mass": 12902,
+        "hp_base": 1069,
+        "hp_armor_max": 1369,
         "hp_stock": 1069,
         "hp_upgraded": 1369
       },
       "textures_count": 42,
       "native_hd_matched": 36,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 14,
       "meshes_count": 7,
       "variants": {
         "upgraded": {
@@ -823,7 +831,7 @@
               "height": 3.277,
               "length": 6.767
             },
-            "file_size": 1112928
+            "file_size": 3384608
           }
         },
         "stock": {
@@ -853,7 +861,7 @@
               "height": 2.846,
               "length": 7.09
             },
-            "file_size": 1355100
+            "file_size": 4432696
           }
         }
       },
@@ -1041,11 +1049,13 @@
       "front_wheel_mesh": 24,
       "rear_wheel_mesh": 28,
       "raw_stats": {
-        "top_speed": 18969,
-        "acceleration": 5267,
-        "armor": 18432,
-        "avoidance": 8136,
+        "top_speed": 25,
+        "acceleration": 74,
+        "armor": 200,
+        "avoidance": 31,
         "mass": 18432,
+        "hp_base": 1400,
+        "hp_armor_max": 1700,
         "hp_stock": 1400,
         "hp_upgraded": 1700
       },
@@ -1071,17 +1081,72 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/livingston_truck_upgraded.glb",
-            "body_tris": 1684,
-            "wheel_tris": 2176,
-            "total_tris": 3860,
+            "body_tris": 25792,
+            "wheel_tris": 32640,
+            "total_tris": 58432,
             "shared_wheels": 6,
             "thrusters": 0,
             "dimensions": {
-              "width": 4.868,
-              "height": 4.612,
-              "length": 8.1
+              "width": 4.42,
+              "height": 4.483,
+              "length": 9.85
             },
-            "file_size": 1036464
+            "file_size": 2132240,
+            "geometry_source": "authored",
+            "texture_images": 4,
+            "primitive_count": 36,
+            "rear_extension": 1.35,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_2",
+                "position": [
+                  1.58197021484375,
+                  0.65234375,
+                  3.0828857421875
+                ]
+              },
+              {
+                "name": "wheel_fr_3",
+                "position": [
+                  -1.58612060546875,
+                  0.6524658203125,
+                  3.0828857421875
+                ]
+              },
+              {
+                "name": "wheel_rl_4",
+                "position": [
+                  1.58624267578125,
+                  0.65252685546875,
+                  -4.54317626953125
+                ]
+              },
+              {
+                "name": "wheel_rr_5",
+                "position": [
+                  -1.58624267578125,
+                  0.65252685546875,
+                  -4.54317626953125
+                ]
+              },
+              {
+                "name": "wheel_ml_6",
+                "position": [
+                  1.58624267578125,
+                  0.65252685546875,
+                  -3.1400390625
+                ]
+              },
+              {
+                "name": "wheel_mr_7",
+                "position": [
+                  -1.58624267578125,
+                  0.65252685546875,
+                  -3.1400390625
+                ]
+              }
+            ],
+            "collision_center_z": -0.6850001811981201
           }
         },
         "stock": {
@@ -1101,17 +1166,72 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/livingston_truck_stock.glb",
-            "body_tris": 1560,
-            "wheel_tris": 2176,
-            "total_tris": 3736,
+            "body_tris": 24860,
+            "wheel_tris": 32640,
+            "total_tris": 57500,
             "shared_wheels": 6,
             "thrusters": 0,
             "dimensions": {
-              "width": 4.86,
-              "height": 4.446,
-              "length": 8.231
+              "width": 4.42,
+              "height": 4.483,
+              "length": 9.85
             },
-            "file_size": 1874516
+            "file_size": 2093748,
+            "geometry_source": "authored",
+            "texture_images": 4,
+            "primitive_count": 36,
+            "rear_extension": 1.35,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_13",
+                "position": [
+                  1.58599853515625,
+                  0.65264892578125,
+                  2.97686767578125
+                ]
+              },
+              {
+                "name": "wheel_fr_14",
+                "position": [
+                  -1.585693359375,
+                  0.65277099609375,
+                  2.9771728515625
+                ]
+              },
+              {
+                "name": "wheel_rl_15",
+                "position": [
+                  1.5860595703125,
+                  0.65234375,
+                  -4.64864501953125
+                ]
+              },
+              {
+                "name": "wheel_rr_16",
+                "position": [
+                  -1.5860595703125,
+                  0.65234375,
+                  -4.64864501953125
+                ]
+              },
+              {
+                "name": "wheel_ml_17",
+                "position": [
+                  1.5860595703125,
+                  0.652587890625,
+                  -3.24605712890625
+                ]
+              },
+              {
+                "name": "wheel_mr_18",
+                "position": [
+                  -1.5860595703125,
+                  0.652587890625,
+                  -3.24605712890625
+                ]
+              }
+            ],
+            "collision_center_z": -0.6850001811981201
           }
         }
       },
@@ -1119,44 +1239,44 @@
         "upgraded": {
           "hd": {
             "bumper": [
-              -0.007,
-              1.685,
-              4.049
-            ],
-            "rockets": [
-              1.038,
-              2.389,
-              1.395
-            ],
-            "homing": [
-              -0.006,
-              3.804,
-              0.191
-            ],
-            "cannon": [
-              -0.004,
-              2.522,
-              3.295
-            ],
-            "mortar": [
-              1.26,
-              3.347,
-              0.115
-            ],
-            "mines": [
-              -0.003,
-              0.912,
-              -4.074
+              0,
+              1.12,
+              4.03
             ],
             "mg": [
-              -1.325,
-              1.84,
-              3.357
+              -1.45,
+              2.03,
+              3.16
+            ],
+            "cannon": [
+              0,
+              2.61,
+              2.72
+            ],
+            "rockets": [
+              1.46,
+              2.73,
+              0.7
+            ],
+            "homing": [
+              -0.72,
+              4.28,
+              0.25
+            ],
+            "mortar": [
+              0,
+              4.28,
+              -1.24
+            ],
+            "mines": [
+              0,
+              1.15,
+              -5.55
             ],
             "special": [
-              -0.001,
-              3.228,
-              1.161
+              0.72,
+              4.28,
+              0.25
             ]
           },
           "ps1": {
@@ -1205,44 +1325,44 @@
         "stock": {
           "hd": {
             "bumper": [
-              -0.005,
-              1.577,
-              3.837
-            ],
-            "rockets": [
-              0.949,
-              2.726,
-              1.203
-            ],
-            "homing": [
-              -0.984,
-              3.473,
-              1.299
-            ],
-            "cannon": [
-              -0.003,
-              2.792,
-              3.19
-            ],
-            "mortar": [
-              -0.004,
-              3.527,
-              0.77
-            ],
-            "mines": [
-              -0.002,
-              1.166,
-              -4.179
+              0,
+              1.12,
+              4.03
             ],
             "mg": [
-              1.198,
-              1.777,
-              3.142
+              -1.45,
+              2.03,
+              3.16
+            ],
+            "cannon": [
+              0,
+              2.61,
+              2.72
+            ],
+            "rockets": [
+              1.46,
+              2.73,
+              0.7
+            ],
+            "homing": [
+              -0.72,
+              4.11,
+              0.25
+            ],
+            "mortar": [
+              0,
+              4.11,
+              -1.24
+            ],
+            "mines": [
+              0,
+              1.15,
+              -5.55
             ],
             "special": [
-              -0.0,
-              3.498,
-              1.056
+              0.72,
+              4.11,
+              0.25
             ]
           },
           "ps1": {
@@ -1288,6 +1408,11 @@
             ]
           }
         }
+      },
+      "visual_rebuild": {
+        "version": 1,
+        "source": "authored rounded geometry",
+        "recipe": "tools/remake_livingston.py"
       }
     },
     {
@@ -1299,11 +1424,13 @@
       "front_wheel_mesh": 0,
       "rear_wheel_mesh": 0,
       "raw_stats": {
-        "top_speed": 22585,
-        "acceleration": 8774,
-        "armor": 14336,
-        "avoidance": 18328,
+        "top_speed": 57,
+        "acceleration": 88,
+        "armor": 152,
+        "avoidance": 71,
         "mass": 14336,
+        "hp_base": 1179,
+        "hp_armor_max": 1479,
         "hp_stock": 1179,
         "hp_upgraded": 1479
       },
@@ -1557,11 +1684,13 @@
       "front_wheel_mesh": 0,
       "rear_wheel_mesh": 0,
       "raw_stats": {
-        "top_speed": 40629,
-        "acceleration": 14972,
-        "armor": 12288,
-        "avoidance": 9332,
+        "top_speed": 181,
+        "acceleration": 158,
+        "armor": 116,
+        "avoidance": 36,
         "mass": 12288,
+        "hp_base": 1014,
+        "hp_armor_max": 1314,
         "hp_stock": 1014,
         "hp_upgraded": 1314
       },
@@ -1815,11 +1944,13 @@
       "front_wheel_mesh": 20,
       "rear_wheel_mesh": 40,
       "raw_stats": {
-        "top_speed": 33448,
-        "acceleration": 25923,
-        "armor": 11264,
-        "avoidance": 17511,
+        "top_speed": 168,
+        "acceleration": 130,
+        "armor": 103,
+        "avoidance": 68,
         "mass": 11264,
+        "hp_base": 959,
+        "hp_armor_max": 1259,
         "hp_stock": 959,
         "hp_upgraded": 1259
       },
@@ -2073,11 +2204,13 @@
       "front_wheel_mesh": 32,
       "rear_wheel_mesh": 32,
       "raw_stats": {
-        "top_speed": 11840,
-        "acceleration": 8784,
-        "armor": 16384,
-        "avoidance": 14512,
+        "top_speed": 64,
+        "acceleration": 46,
+        "armor": 176,
+        "avoidance": 56,
         "mass": 16384,
+        "hp_base": 1290,
+        "hp_armor_max": 1590,
         "hp_stock": 1290,
         "hp_upgraded": 1590
       },
@@ -2331,11 +2464,13 @@
       "front_wheel_mesh": 20,
       "rear_wheel_mesh": 20,
       "raw_stats": {
-        "top_speed": 33415,
-        "acceleration": 18496,
-        "armor": 13516,
-        "avoidance": 9612,
+        "top_speed": 135,
+        "acceleration": 130,
+        "armor": 140,
+        "avoidance": 37,
         "mass": 13516,
+        "hp_base": 1124,
+        "hp_armor_max": 1424,
         "hp_stock": 1124,
         "hp_upgraded": 1424
       },
@@ -2589,11 +2724,13 @@
       "front_wheel_mesh": 0,
       "rear_wheel_mesh": 0,
       "raw_stats": {
-        "top_speed": 51400,
-        "acceleration": 47715,
-        "armor": 3072,
-        "avoidance": 29215,
+        "top_speed": 200,
+        "acceleration": 200,
+        "armor": 31,
+        "avoidance": 114,
         "mass": 3072,
+        "hp_base": 628,
+        "hp_armor_max": 928,
         "hp_stock": 628,
         "hp_upgraded": 928
       },
@@ -2847,11 +2984,13 @@
       "front_wheel_mesh": 36,
       "rear_wheel_mesh": 36,
       "raw_stats": {
-        "top_speed": 15469,
-        "acceleration": 48921,
-        "armor": 4096,
-        "avoidance": 51237,
+        "top_speed": 109,
+        "acceleration": 60,
+        "armor": 37,
+        "avoidance": 200,
         "mass": 4096,
+        "hp_base": 655,
+        "hp_armor_max": 955,
         "hp_stock": 655,
         "hp_upgraded": 955
       },
@@ -3105,11 +3244,13 @@
       "front_wheel_mesh": 0,
       "rear_wheel_mesh": 0,
       "raw_stats": {
-        "top_speed": 8353,
-        "acceleration": 14963,
-        "armor": 9830,
-        "avoidance": 39491,
+        "top_speed": 161,
+        "acceleration": 32,
+        "armor": 67,
+        "avoidance": 154,
         "mass": 9830,
+        "hp_base": 793,
+        "hp_armor_max": 1093,
         "hp_stock": 793,
         "hp_upgraded": 1093
       },
@@ -3363,11 +3504,13 @@
       "front_wheel_mesh": 24,
       "rear_wheel_mesh": 28,
       "raw_stats": {
-        "top_speed": 6490,
-        "acceleration": 12355,
-        "armor": 17408,
-        "avoidance": 10172,
+        "top_speed": 90,
+        "acceleration": 25,
+        "armor": 188,
+        "avoidance": 39,
         "mass": 17408,
+        "hp_base": 1345,
+        "hp_armor_max": 1645,
         "hp_stock": 1345,
         "hp_upgraded": 1645
       },
@@ -3621,11 +3764,13 @@
       "front_wheel_mesh": 48,
       "rear_wheel_mesh": 44,
       "raw_stats": {
-        "top_speed": 42427,
-        "acceleration": 47660,
-        "armor": 7372,
-        "avoidance": 28721,
+        "top_speed": 187,
+        "acceleration": 165,
+        "armor": 49,
+        "avoidance": 112,
         "mass": 7372,
+        "hp_base": 710,
+        "hp_armor_max": 1010,
         "hp_stock": 710,
         "hp_upgraded": 1010
       },
@@ -3879,11 +4024,13 @@
       "front_wheel_mesh": 48,
       "rear_wheel_mesh": 48,
       "raw_stats": {
-        "top_speed": 47810,
-        "acceleration": 40499,
-        "armor": 9216,
-        "avoidance": 23863,
+        "top_speed": 194,
+        "acceleration": 186,
+        "armor": 55,
+        "avoidance": 93,
         "mass": 9216,
+        "hp_base": 738,
+        "hp_armor_max": 1038,
         "hp_stock": 738,
         "hp_upgraded": 1038
       },
@@ -4137,11 +4284,13 @@
       "front_wheel_mesh": 0,
       "rear_wheel_mesh": 0,
       "raw_stats": {
-        "top_speed": 15521,
-        "acceleration": 12675,
-        "armor": 15360,
-        "avoidance": 6564,
+        "top_speed": 161,
+        "acceleration": 60,
+        "armor": 164,
+        "avoidance": 25,
         "mass": 15360,
+        "hp_base": 1234,
+        "hp_armor_max": 1534,
         "hp_stock": 1234,
         "hp_upgraded": 1534
       },
@@ -4395,11 +4544,13 @@
       "front_wheel_mesh": 52,
       "rear_wheel_mesh": 52,
       "raw_stats": {
-        "top_speed": 29883,
-        "acceleration": 16752,
-        "armor": 10240,
-        "avoidance": 24399,
+        "top_speed": 187,
+        "acceleration": 116,
+        "armor": 79,
+        "avoidance": 95,
         "mass": 10240,
+        "hp_base": 848,
+        "hp_armor_max": 1148,
         "hp_stock": 848,
         "hp_upgraded": 1148
       },

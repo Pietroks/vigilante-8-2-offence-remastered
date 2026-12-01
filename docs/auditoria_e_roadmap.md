@@ -1,10 +1,197 @@
 # Auditoria Técnica & Roadmap — Vigilante 8: 2nd Offense Remake
 
+### Especiais e IA — 01/12/2026
+
+IA adaptada à física: frenagem antecipada, recuperação de derrapadas, busca de rotas ponderada, detecção de obstáculos à frente, perfis táticos e elenco variado no FFA. Nove especiais receberam correções parciais de lançamento/ativação com evidência nativa; os outros nove ainda estão pendentes. **A reprodução completa dos 18 especiais ainda não foi concluída.** Detalhes, limites e tabela por veículo em [especiais_e_ia.md](especiais_e_ia.md).
+
+Validação: 130 testes JavaScript, 17 Python, build e 742 referências HTTP aprovados. Teste real de carga com 18 ativações: 30,4 FPS médios na Intel HD Graphics 630, sem erros capturados, alvo 720p adaptativo; não é certificação de fidelidade PS1.
+
+
+### Validação real no navegador — 01/12/2026
+
+Foi possível validar o jogo em execução apesar da falha de inicialização das ferramentas de controle do navegador. Um teste opt-in roda dentro da própria página local, aplica entrada de condução e coleta os quadros realmente renderizados. O coletor recebe o relatório somente em loopback. A GPU identificada pelo WebGL foi **Intel HD Graphics 630**, via ANGLE/Direct3D11. Veículo: **Tsunami stock**; modo **Remaster**, preset **Equilibrado**. Cada coleta teve 5 s de aquecimento e aproximadamente 25 s medidos. Não houve erros de execução ou de console capturados nessas três coletas.
+
+| Coleta | Resolução efetiva | FPS médio | p95 do quadro | Maior quadro |
+|---|---|---:|---:|---:|
+| Painel, primeira execução | 439 × 901 | 49,9 | 31,3 ms | 401,4 ms |
+| Painel, segunda execução | 439 × 901 | 53,2 | 30,5 ms | 196,6 ms |
+| Renderizador com alvo 720p | 1280 × 720 → 1152 × 648 | 30,6 | 51,0 ms | 252,9 ms |
+
+O alvo 720p foi aplicado ao renderizador e ao aspecto da câmera dentro do painel, sem redimensionar a janela do sistema. A resolução adaptativa caiu para 90% durante a terceira coleta. Portanto o resultado não equivale a 720p fixo, nem a uma medição em tela cheia. A primeira coleta usou uma versão do roteiro que também acelerava durante o aquecimento; as demais aqueceram paradas. Há variação de cena/combate entre execuções, e os testes não são um benchmark determinístico para comparar pequenas diferenças de desempenho.
+
+Conclusão observada: o preset Equilibrado fica próximo de 30 FPS nessa GPU e nesse alvo de resolução, com picos de tempo de quadro que ainda merecem investigação. O resultado do painel estreito não sustenta promessa de 60 FPS em tela cheia. As médias de velocidade das três coletas ficaram em aproximadamente 49–54 km/h; houve movimento em 72–83% dos quadros, passando por aceleração, frenagem, curva, freio de mão e desaceleração. Capturas do canvas foram gravadas e inspecionadas, mas um roteiro automático e imagens isoladas não substituem avaliação subjetiva de dirigibilidade nem inspeção visual contínua de todos os veículos/mapas.
+
+Relatórios locais (ignorados pelo Git): `assets_extracted/diagnostics/browser_benchmark_run1.json`, `browser_benchmark_run2.json`, `browser_benchmark_720p.json`; capturas `browser_benchmark_run2.jpg` e `browser_benchmark_720p.jpg` na mesma pasta. Dados de ambiente e resolução constam nos JSONs. O código do teste só é ativado em localhost com `benchmark=1`, não salva progresso obtido na condução automática e pausa a página de teste ao concluir/cancelar. O coletor não envia dados para serviços externos.
+
+Reproduzir: iniciar `python tools/collect_browser_benchmark.py`, servir a build em `http://127.0.0.1:5173/` e abrir `/?mode=arena&veh=10&var=stock&quality=balanced&benchmark=1&benchmark_resolution=720p`. Manter a aba visível até o relatório; Escape cancela. `benchmark_resolution=720p` é opcional; sem ele a coleta usa o tamanho atual do painel. Reabrir o endereço normal para jogar sem o roteiro.
+
+Validação do suporte ao teste: **118 testes JavaScript aprovados**, build de produção aprovada e 714 referências de recursos verificadas por caminho, capitalização e HTTP. Os testes do coletor de quadros verificam aquecimento, FPS real, inclusão de travadas e limite de armazenamento sem distorcer a contagem total.
+
+
+### Carga por pneu, suspensão por veículo e câmera — 01/12/2026
+
+A terceira etapa transforma a carga nos apoios em limites individuais de aderência. Antes, a suspensão limitava principalmente a tração pela contagem de rodas apoiadas. Agora a distribuição das forças das molas é combinada com uma transferência inercial longitudinal e lateral, dependente da altura estimada do centro de gravidade, entre-eixos e largura de apoio. O total disponível é normalizado à fração de contatos: rodas sem apoio não recebem carga, e a transferência não cria capacidade adicional de tração.
+
+Cada pneu resolve sua própria elipse entre aceleração/frenagem e força lateral. Concentrar carga em um lado reduz a eficiência total por sensibilidade à carga. A frenagem usa distribuição maior na dianteira; o freio de mão atua na traseira e reduz sua aderência lateral. A saturação relativa dos eixos influencia a resposta angular da direção, diferenciando perda de frente e perda de traseira. O modelo continua preservando inércia e dissipação em curvas sem acelerador.
+
+A personalidade dos 18 veículos passa a incluir coeficientes próprios de mola, amortecimento de compressão e de retorno, curso, resistência à rolagem, distribuição de frenagem e recuperação lateral. Esses coeficientes são derivados da massa, agilidade e dimensões nativas, com entre-eixos medido dos modelos do jogador quando disponível. Não são uma nova tabela de atributos originais nem dados reais de engenharia dos veículos: centro de gravidade e coeficientes são estimativas calibradas do remaster. Os atributos extraídos e a progressão continuam preservados. Hover mantém seu controle separado; apoios virtuais de quatro pontos continuam sendo usados na moto e em veículos sem rodas convencionais.
+
+A câmera recebe um filtro vertical separado da suspensão, com pequena zona morta e resposta mais rápida no ar ou em grandes mudanças de altura. Isso reduz a transmissão de vibrações curtas sem esconder saltos; teletransportes e reinicializações reposicionam o filtro. A física permanece em passos fixos e a apresentação continua interpolada.
+
+Estado dos seis pontos solicitados:
+
+| Ponto | Implementação atual | Limitação prática |
+|---|---|---|
+| Inércia | Velocidade mundial independente do giro da carroceria; recuperação gradual | Resposta angular assistida para controle arcade |
+| Pneus | Elipse por roda, sensibilidade à carga e saturação dos eixos | Sem modelo térmico ou composto de pneu |
+| Suspensão/câmera | Quatro apoios, mola, compressão/retorno e filtro vertical de câmera | Chassi híbrido, não corpo rígido completo |
+| Transferência de peso | Carga redistribuída afeta tração, frenagem e direção | Combina estimativa inercial com as forças da suspensão |
+| Colisões | Massa, retângulos orientados, impulso no contato, atrito e giro | Sem deformação ou capotamento físico completo |
+| Personalidade | 18 perfis distintos derivados dos dados e geometria disponíveis | Ajuste da sensação ao volante ainda exige teste visual |
+
+Validação: **114 testes JavaScript aprovados**, build de produção aprovada e velocidades de equilíbrio recalculadas sem alteração dos resultados da etapa anterior (104–145 km/h padrão, aproximadamente 184–193 km/h com nitro, plano sem upgrades). Os 10 testes novos cobrem distribuição dianteira/traseira, simetria lateral, altura do centro de gravidade, rodas sem contato, conservação da carga total, elipse individual, freio de mão traseiro, autoridade da direção, 18 perfis distintos, manobras combinadas e filtragem da câmera a 30/60/144 Hz. Verificação HTTP dos recursos feita contra o servidor local. Sem novos passes gráficos ou bibliotecas; FPS e sensação de gameplay ainda não foram medidos no navegador.
+
+
+### Suspensão, contato e impactos — 01/12/2026
+
+Segunda etapa da modernização implementada. Jogador e rivais usam quatro pontos de contato com molas e amortecedores para mover verticalmente o chassi. O amortecimento considera a velocidade relativa ao terreno sob cada apoio, permitindo subir rampas sem frear artificialmente a variação de altitude. A posição e inclinação inicial se ajustam ao apoio quando o veículo nasce em terreno inclinado. Amostras de degraus fora do curso da suspensão não elevam o carro para cima de uma parede. Um limite de compressão e previsão de contato absorvem aterrissagens rápidas sem atravessar o piso.
+
+A fração de apoios carregados limita a aderência, e a direção perde autoridade quando os apoios dianteiros estão no ar. Inclinação da carroceria e transferência de carga respondem à aceleração e às curvas. Foi removida a oscilação senoidal artificial de terreno; a carroceria agora se move pela resposta da suspensão. Os modelos com propulsores só recebem o pequeno movimento visual de flutuação quando os Hover Pods estão ativos.
+
+As colisões entre veículos usam retângulos orientados derivados de dimensões nativas, separação proporcional à massa, folga vertical, impulso no ponto de contato e atrito tangencial. Batidas centrais tendem a retirar velocidade; impactos deslocados geram rotação. A rotação por impacto tem amortecimento separado da direção. O cenário mantém seus volumes e regras de passagem originais, recebendo resposta angular no ponto de apoio aproximado da carroceria. Dano de abalroamento mantém as regras existentes, mas não adiciona novamente o impulso genérico de dano. Armas mantêm seu knockback. Reinícios e portais limpam o histórico de suspensão e rotação residual.
+
+Limites: modelo arcade híbrido, com suspensão vertical e inclinação amortecida em torno do apoio do terreno; não é um corpo rígido completo de seis graus de liberdade. Motocicleta e veículos sem rodas convencionais usam uma área virtual de quatro apoios para estabilidade. Não há simulação nova de equilíbrio de moto, deformação estrutural ou capotamento físico. O cenário ainda usa as consultas nativas de colisão existentes, não uma malha física nova.
+
+Validação: **104 testes JavaScript aprovados** e build de produção aprovada. Novos testes cobrem conservação de momento e dissipação de energia em impactos centrais, rotação simétrica em impactos deslocados, resposta de massas diferentes, folga vertical, contatos já em separação, paredes, dano de abalroamento sem impulso duplicado, apoio estático sem oscilação, rampas e inclinação lateral, aterrissagem rápida, perda parcial de tração, exclusão de paredões, transferência de carga e os 18 veículos dirigindo sobre terreno ondulado com suspensão e pneus integrados. Sem passes gráficos nem bibliotecas novas; FPS e sensação ao volante ainda precisam de validação visual no navegador.
+
+
+### Inércia e orçamento de aderência — 01/12/2026
+
+Implementada a primeira etapa da modernização da dirigibilidade: a orientação do carro não gira mais o vetor de velocidade. A trajetória só muda com forças laterais finitas. A rotação tem resposta gradual conforme massa, agilidade nativa e entre-eixos. O entre-eixos do jogador usa a posição dos eixos do modelo quando disponível, com fallback nas dimensões nativas; rivais usam dimensões nativas. O modelo de aderência é compartilhado pelo jogador e pela IA.
+
+Aceleração, frenagem e força lateral disputam uma elipse de aderência. Acelerar ou frear com os pneus saturados reduz a capacidade de corrigir a curva. O freio de mão reduz aderência lateral, permite derrapagem e não produz marcha à ré sozinho. Soltar o volante ou contraesterçar recupera a trajetória gradualmente. O modelo inclui uma aproximação de transferência longitudinal de peso que afeta a resposta da direção; a inclinação visual responde às acelerações filtradas em vez de apenas ao botão pressionado. Ainda não é suspensão física completa de quatro rodas, nem uma implementação nova de colisões com torque pelo ponto de impacto.
+
+No ar, esterçar não redireciona a velocidade. Hover mantém sua propulsão e controle separados. Reinícios, teletransportes e trocas de modelo limpam a rotação residual. Upgrades de velocidade, aceleração e agilidade continuam ativos. Coeficientes são calibração do remaster, sem alegação de reproduzir unidades de física PS1 ou GTA V.
+
+A velocidade de equilíbrio sem nitro continua em 104–145 km/h sem upgrades. Com o novo limite dos pneus, o nitro passa a aproximadamente 184–193 km/h nas mesmas condições. A tabela da seção abaixo foi atualizada e substitui os valores anteriores do nitro. `tools/report_vehicle_speeds.mjs` agora chama o mesmo integrador usado no jogo.
+
+Validação: **87 testes JavaScript aprovados**, incluindo conservação/dissipação de energia em curvas sem aceleração, inércia no ar, aderência combinada, frenagem, marcha à ré, simetria de direção, recuperação de derrapagem, sequência de manobras para os 18 veículos e atualização real da IA nos modos PS1/remaster com rodas e marcas de pneus. As verificações anteriores de encostas também usam o integrador novo. Build de produção aprovada; teste visual de dirigibilidade e medição de FPS no navegador continuam pendentes. O modelo usa operações escalares, sem dependências ou passes gráficos adicionais.
+
+
+### Dirigibilidade, encostas e câmera — 01/12/2026
+
+O relato de subir montanhas sem resistência revelou gravidade limitada por um valor de inclinação truncado, torque sem perda de apoio em encostas e reposicionamento vertical ilimitado para a altura do terreno. A física agora considera os gradientes longitudinal e lateral, reduz a tração progressivamente em encostas de 28° a 48°, aplica gravidade na superfície e bloqueia saltos de altura incompatíveis com uma rampa. Isso vale para jogador e rivais; Hover Pods mantêm sua exceção de voo. Embalo pode levar o carro até parte de uma rampa, sem criar uma barreira invisível por ângulo. A velocidade vertical de apoio acompanha a variação efetiva de altura, substituindo o impulso para cima aplicado repetidamente em subidas.
+
+A vibração artificial da câmera por velocidade foi removida; impactos ainda podem sacudi-la. Carro e câmera usam a mesma posição interpolada entre passos da física de 60 Hz, e a câmera é atualizada a cada quadro renderizado. Isso evita repetição de poses em monitores de frequência maior que 60 Hz. Os efeitos de suspensão do chassi foram preservados. O velocímetro continua em MPH; seu tooltip também mostra km/h.
+
+Validação: **76 testes JavaScript aprovados**, incluindo rampas para os 18 veículos, perda de embalo, descidas, encostas laterais, degraus, exceção de hover, upgrades e interpolação a 144 Hz. Build de produção aprovada. A validação visual no navegador continua pendente devido à falha de inicialização da ferramenta de automação; não é uma medição de FPS nem uma avaliação de sensação ao volante.
+
+Velocidades abaixo são o equilíbrio numérico em terreno plano, acelerador total, sem colisões nem hover. Não são limites rígidos: descidas podem acelerar mais. A coluna padrão não tem upgrades; a coluna nitro também não tem upgrades; a última usa velocidade e aceleração no nível 5 sem nitro. As relações entre atributos vêm do jogo original, mas as unidades e a curva de motor são calibradas para o remaster, não constantes PS1 decodificadas. Stock/Hotrod não altera sozinho essa curva; os níveis de salvage fazem a diferença.
+
+Reproduzir: `node tools/report_vehicle_speeds.mjs`.
+
+| Veículo | Padrão (km/h) | Nitro (km/h) | Salvage máximo (km/h) |
+|---|---:|---:|---:|
+| Wonderwagon | 125 | 191 | 150 |
+| Thunderbolt | 141 | 188 | 165 |
+| Dakota Stunt Cycle | 127 | 193 | 152 |
+| Samson Tow Truck | 125 | 187 | 150 |
+| Livingston Truck | 105 | 184 | 131 |
+| Xanadu RV | 111 | 186 | 137 |
+| Palomino XIII | 137 | 187 | 161 |
+| El Guerrero | 131 | 188 | 156 |
+| Blue Burro Bus | 105 | 185 | 132 |
+| Excelsior Stretch | 127 | 187 | 152 |
+| Tsunami | 145 | 193 | 169 |
+| Marathon | 113 | 192 | 139 |
+| Moon Trekker | 112 | 189 | 139 |
+| Grubb Dual Loader | 104 | 185 | 131 |
+| Chrono Stinger | 139 | 190 | 163 |
+| Vertigo | 143 | 189 | 166 |
+| Goliath Halftrack | 118 | 186 | 144 |
+| Wapiti 4WD | 131 | 189 | 156 |
+
+
 > **Meta do projeto:** **Arena Única — Meteor Crater (Route 66, Arizona)** com todas as mecânicas, itens, eventos, modos de jogo, carros, vozes e identidade do PS1 original. Outras arenas não serão implementadas; a paridade integral permanece uma meta a validar.
 > **Fontes originais PS1 comparadas:** `extracted/SLUS_008.68` (USA), `extracted/QUEST.BIN`, `extracted/SHELL/VEHICLES.EXP`, `extracted/SHELL/POSES.TBL`, `extracted/LEVELS/ROUTE66.EXP`, `extracted/LEVELS/ROUTE66.DLL`, `extracted/SHARED/*.DLL`, `SHARED/*.XA`
 > **Validação histórica:** os resultados de build/runtime nas fases abaixo descrevem verificações anteriores. Não constituem prova de paridade integral com o PS1; consulte a revisão atual abaixo.
 
-## Revisão corretiva — 30/11/2026
+## Revisões corretivas — 30/11 e 01/12/2026
+
+### Teste do projeto e correções de estabilidade — 01/12/2026
+
+#### Controles e carregamento
+
+- **Retrovisor C:** o mesmo keydown alternava câmera livre e era usado como tecla mantida para olhar para trás. C fica reservado ao retrovisor; I alterna câmera, também indicado no botão.
+- **Foco nos controles:** digitar/ajustar inputs e selects não dispara atalhos do jogo; Enter/Espaço em botões mantém a ação nativa sem atirar/frear. W/F ainda funcionam após clicar em Entrar na Arena, mesmo com o foco no botão. Ctrl/Alt/Meta, composição e atalhos já consumidos não são tratados como jogo.
+- **Repetição de teclado:** manter uma tecla não alterna HD/PS1 ou Stock/Hotrod repetidamente nem dispara sucessivos carregamentos. As teclas mantidas de dirigir/atirar continuam registradas.
+- **Parâmetro de veículo:** índices fracionários, não finitos e inválidos na URL passam por normalização inteira antes de acessar o manifesto. Valores negativos/maiores que o total continuam dando a volta na lista.
+- **Carregamento de modelo:** identidade, variante, stats e áudio do carro ativo só mudam depois que o modelo chega. Falhas de pedidos antigos são ignoradas quando há seleção mais recente; pedidos atuais mantêm o carro anterior e mostram erro. Chamadas disparadas por botões/atalhos agora tratam rejeições; mensagens também aceitam eventos de erro sem `.message`.
+- **Vídeos:** a rejeição tardia de `play()` de uma cena cancelada não sobrescreve o status da cena recém-escolhida.
+
+#### Recursos e qualidade gráfica
+
+- **Materiais:** instâncias clonadas registram seus nós e liberam os materiais próprios ao trocar veículo/recarregar cenário. Texturas/geometria do cache e materiais de armas anexadas depois permanecem preservados. Testes repetem 30 substituições e verificam descarte único dos materiais sem descartar os recursos compartilhados.
+- **Propulsores:** geometrias e materiais dos efeitos criados em runtime são marcados e descartados antes de remover o carro; inclui pods do Tsunami. A operação é idempotente e não descarta texturas compartilhadas.
+- **Túneis:** reaplicar materiais não cria outro material preto para portais que já possuem o material correto; a substituição inicial libera o anterior.
+- **Inicialização:** a garagem aplica Equilibrado antes de iniciar os carregamentos, configurando DPR, FXAA e orçamento visual desde a abertura. Antes dependia de resize/troca de preset para substituir a configuração inicial DPR 1,25. O FPS inicial mostra um traço até existir medição, em vez de um 60 fixo.
+
+#### Verificações executadas e limites
+
+- **69 testes Node e 16 testes Python aprovados.** Build de produção aprovada; permanece o aviso de tamanho do chunk Three.js (~550 kB sem gzip), sem falha de compilação.
+- **714 arquivos referenciados:** caminhos com capitalização exata para hospedagem Linux e HEAD HTTP com tamanho/tipo corretos, sem referência quebrada detectada. Bases de diretório usadas pelos loaders são excluídas da contagem. Comando reproduzível: `python tools/check_web_assets.py --url http://127.0.0.1:5173/`.
+- **170 GLBs, 2.971 primitives e 3.524 imagens embutidas:** inspeção adicional de nós, comprimentos de atributos, intervalos de accessors, floats finitos e decodificação de texturas, sem erro detectado nesses checks. Isso não equivale a validar compilação dos shaders em uma GPU real.
+- **Teste visual/FPS pendente:** tanto a ferramenta de navegador como o controle Windows falharam ao inicializar com `failed to write kernel assets` (erro 3). Não foram obtidos novos FPS, captura da interface em execução ou confirmação de dirigibilidade/shaders/reprodução no navegador nesta revisão. As correções se apoiam nos testes e revisão de código, e os arquivos foram verificados pelo servidor local.
+- **Pendências funcionais conhecidas:** o porte integral dos outros 17 especiais, valores exatos de dano/tempo, menus e campanha completa continuam em andamento; uma build aprovada não comprova paridade com o PS1.
+
+### Correção dos retratos e primeiro especial com lançamento restaurado — 01/12/2026
+
+- **Correção da auditoria anterior:** `POSES.TBL` não contém apenas silhuetas. Cada registro inclui `u16 largura/altura`, TIM comprimido usado como matte, alinhamento de quatro bytes e um bitstream MDEC v2 com a imagem colorida. A exportação anterior parava no fim do TIM e perdia a camada de cor. Foram recuperadas as 55 imagens completas (três poses por piloto e a imagem indisponível), usando RGB do MDEC e luminância do matte como alfa. O manifesto agora aponta para `portrait_XX.png`, evitando reutilizar em cache as máscaras antigas `pose_XX.png`.
+- **Mais apresentação original:** `OPTTABLE.TBL[0..17]` contém 18 folhas de rosto 32×96, cada uma com três quadros 32×32. A lista usa o quadro colorido e destaca a seleção com o quadro amarelo. `CHARSEL1.TBL[9..11]` fornece os painéis de Vigilantes/Coyotes/Drifters, agora usados atrás do retrato. A lista passa a carregar os pequenos rostos em vez de 18 figuras inteiras.
+- **Biografias e especiais:** os registros 18..35 de `OPTTABLE.TBL` contêm idade, nome oficial do especial e biografia. Os 18 perfis são exibidos na garagem, com texto original em inglês; os nomes oficiais alimentam também o HUD de combate. Exemplos: Wheel O' Fortune, Super Invasion, Mega Collider, Collector, Compactor, Hard Time, Star Power, Hades Gate e Tribal Magic. Os nomes e descrições inventados foram retirados da tabela exibida ao jogador.
+- **Torque / Wheel O' Fortune:** o evento 12 de `TBOLT.DLL` lança um projétil físico, não duas ondas de dano em área. `0x548/0x54C` seleciona a variante rara quando `(rand & 3) == 0`; `0x568..0x588` escolhe o root 3 normalmente ou root 2 na rara. `SLUS 0x80042478..0x80042488` lê o banco do carro atual; por isso foram exportados os modelos de COMMON[1] e HOTRODS[1], em PS1/HD. O runtime agora lança uma única malha nativa com velocidade herdada do carro e só aplica dano ao colidir. A variante rara mantém a proporção de impulso 96/64 observada no código. O som de impacto é amostra 4 do veículo na rara e SHARED[65] na normal (`TBOLT 0xEC..0x180`).
+- **Limite do porte:** dano 66, velocidade 90 e duração de dois segundos são calibração explícita do remaster; não foram declarados constantes PS1. O mecanismo de lançamento, seleção e modelos foi recuperado, mas a reprodução integral da física, giro, dano e relógio nativos ainda está pendente. Os outros 17 efeitos especiais continuam em reconstrução. Direção moderna e atributos relativos não foram substituídos pela física antiga.
+- **Correção complementar:** projéteis sem explosão agora respeitam a marca de finalização pesada, que antes era descartada na aplicação de dano.
+- **Regeneração:** `python tools/extract_presentation.py` recompõe imagens, rostos, painéis, perfis e nomes; `python tools/remaster_combat_assets.py --specials-only` exporta os projéteis nativos sem refazer a arena inteira.
+- **Verificação desta correção:** 61 testes Node, 16 testes Python e build de produção aprovados. Os testes verificam presença da camada MDEC, cores nos 54 retratos de pilotos, igualdade dos PNGs recompostos, quadros dos rostos, painéis, nomes oficiais e lançamento/impacto do projétil. HTTP 200 com os PNGs coloridos, ícones e painéis atualizados. Prévia das imagens inspecionada como arte extraída; sem nova validação visual da interface no navegador nem medição de FPS.
+
+### Vozes, cenas e auditoria de áudio dos especiais — 01/12/2026
+
+- **18 bancos XA, 108 falas:** três variações de vitória e três de derrota por piloto. Demultiplexação pelo file/channel ID dos subheaders XA, incluindo validação das cópias do subheader e rejeição de setores truncados. A rotina `SLUS 0x80013268..0x80013290` calcula `(random*3 >> 15)*2 + resultado`; o resultado fica em `gp+0x33`. Os canais pares são de vitória e os ímpares de derrota. Não são a narração dos briefings de `QUEST.BIN`.
+- **Integração:** o término de Quest toca uma fala do resultado correto. Reinício, troca de veículo e retorno à garagem cancelam falas pendentes; música reduz de volume durante a fala e volta depois. Botões de prévia na garagem permitem ouvir as falas de vitória/derrota. Mute é respeitado durante a reprodução.
+- **26 vídeos STR convertidos:** introdução, dois logos, oito demonstrações e 15 finais de pilotos. Os três pilotos bônus não têm arquivos de final próprios no diretório original. H.264/AAC mantém dimensão e taxa de quadros nativas. Nenhum final é disparado automaticamente por terminar Arizona: a campanha completa ainda não está implementada. As cenas ficam acessíveis em **Garagem → Cenas originais**.
+- **Navegador:** vídeos sem `src` inicial e `preload=none`; apenas o catálogo e a mídia escolhida são solicitados quando necessários. O pacote completo acrescenta aproximadamente 93,1 MiB aos arquivos da build, sem download integral no início. A simulação e a renderização 3D param enquanto o diálogo das cenas está aberto; fechar libera o vídeo e restaura o áudio sem alterar preferências. O servidor de preview respondeu `206 Partial Content` para MP3/MP4, permitindo reprodução por intervalos.
+- **18 overlays de especiais auditados para áudio direto:** `tools/audit_specials.py` identifica o callback de disparo (evento 12), percorre seus caminhos diretos e separa essas chamadas das de outros estados. IDs e wrappers de som conhecidos ficam registrados em `docs/native_specials_audit.json`, com SHA-256 do overlay. Exclui chamadas indiretas não resolvidas e não confunde o helper de atenuação `0x8001E7A8` com reprodução de som.
+- **Correção do áudio dos especiais:** ao apertar o botão, o runtime usa somente as amostras do banco do veículo comprovadas no caminho de disparo. Antes tocava também sons de voo/impacto e os agendava com atrasos artificiais de 140 ms. Por exemplo, o Wonderwagon não toca mais a explosão compartilhada 66 no gatilho; Xanadu usa amostra 4 no disparo, e Grubb não mistura 3/4/6 como se fossem simultâneas. As chamadas de outros estados foram inventariadas, mas ainda precisam acompanhar a portabilidade dos efeitos nativos correspondentes. Essa auditoria não comprova danos, cadências ou o comportamento integral dos 18 especiais.
+- **Correções de combate 3D:** explosões consideram a altura do jogador e das IAs; antes podiam atingir um carro muito acima/abaixo. Acerto explosivo direto no jogador agora usa dano integral como no alvo direto da IA, corrigindo uma assimetria do runtime. O laser também passou a usar inclinação e distância em 3D: antes atingia carros em outra altura e desenhava o feixe horizontal apesar da mira elevada. São correções da reconstrução, sem alegação de fórmula nativa decodificada.
+- **Verificação:** 57 testes Node e 12 Python aprovados; build de produção aprovada, com aviso de tamanho do chunk Three.js. FFprobe validou os 134 arquivos convertidos e comparou dimensão/FPS dos 26 vídeos com os STRs. HTTP de catálogo e leitura parcial MP3/MP4 aprovados. A ferramenta de navegador falhou ao inicializar (`failed to write kernel assets`); não houve nova inspeção visual, reprodução ou medição de FPS no navegador.
+
+### Combate e apresentação — 01/12/2026
+
+- **Diretriz:** modernizar a dirigibilidade (peso, inércia, velocidade e controle), preservando os atributos relativos dos carros; recuperar combate e apresentação a partir dos originais, com melhorias gráficas. Alterações da física não são tratadas como falhas de fidelidade.
+- **Erro comprovado de atributos corrigido:** os quatro ratings são bytes em offsets 44..47 do registro de 48 bytes. A instrução do menu original e seu laço de quatro atributos são conferidos pelos testes. Os dois extratores, manifesto, barras da garagem e normalização da física foram corrigidos. A massa permanece independente da blindagem.
+- **WHAMMY corrigido:** sequências separadas por atacante, pontuação somente ao subir o número de armas distintas e janela medida em tempo da simulação. Antes, golpes da IA podiam completar um combo do jogador e cada bala seguinte repetia a recompensa. Janela de 2,6 s, multiplicador 1,35 e pontos ainda são regras reconstruídas, sem comprovação de equivalência ao PS1.
+- **Apresentação extraída:** 55 silhuetas de `POSES.TBL` (três por piloto e uma indisponível), exportadas com pixels idênticos ao TIM. A primeira pose aparece na lista, cartão do piloto e briefing. Essa exportação estava incompleta: os retratos coloridos MDEC foram recuperados na correção descrita acima. As máscaras continuam disponíveis separadamente.
+- **Trilha:** 15 títulos extraídos da tabela de ponteiros em `SLUS_008.68` RAM `0x800639B0` (arquivo `0x541B0`). A rotina em `0x8001D884` guarda o índice do título e soma 2 ao acessar o TOC do disco do jogo. Faixa 02 = V8 Theme, 03 = Boogie Fever, 04 = Return to Houston, até 16 = Future Two. Faixa 17 não tem título nessa tabela e recebe rótulo neutro. IDs/arquivos legados foram mantidos para não invalidar músicas já exportadas e preferências salvas. O uso da faixa 17 na garagem continua uma escolha do remaster.
+- **Pipeline:** `python tools/extract_presentation.py` regenera silhuetas e metadados dos títulos sem recodificar MP3s. Corrigido também o caminho do CLI `mips_disasm.py`.
+- **Verificação:** 46 testes Node, nove testes Python (incluindo integridade dos 55 PNGs e instruções MIPS de referência) e build de produção. Sem nova medição de FPS ou validação visual no navegador nesta revisão.
+
+#### Pendências reais para fidelidade do combate e apresentação
+
+- Os 18 overlays de especiais estão no disco, mas os nomes, cadências, danos, alcances e efeitos atualmente definidos em `VEHICLE_SPECIALS` não estão todos comprovados por decodificação. Recursos extraídos e receitas sonoras não demonstram equivalência do comportamento. Comparar cada overlay com os estados e projéteis do runtime antes de marcá-lo concluído.
+- Armas comuns, combos, WHAMMY, escudos, WRECKED/TOTALED e consumo de munição ainda precisam de comparação com as rotinas nativas. Existem adaptações explícitas: dano da IA reduzido conforme alvo, power-up 1,5× na IA versus 2× no jogador, durações diferentes, HP normalizado e bônus Hotrod +15. Não são declaradas regras originais verificadas.
+- XA/STR agora estão extraídos e integrados conforme a revisão acima: são falas de resultado e cenas. Sons SPU continuam separados. O encadeamento dos finais pela campanha completa e a apresentação original completa ainda estão pendentes.
+- Menus e telas de resultado completos, configurações de partida, campanha e condições adicionais não decodificadas de Quest permanecem pendentes conforme os blocos abaixo. A interface atual continua sendo a do protótipo remasterizado; as silhuetas restauram parte da identidade original.
+
+### Correções de progressão e Quest — 01/12/2026
+
+- Corrigido o bônus de HP Hotrod perdido na troca de GLB: o cálculo é único e considera variante e blindagem, inclusive no respawn e na troca HD/PS1. Recarregar o modelo de um carro destruído não o ressuscita.
+- Corrigida a blindagem sem limite: coletar Salvage após o nível 5 não acrescenta HP máximo indefinidamente.
+- Corrigida a identificação dos campos da tabela nativa: instruções `0x8003CC70..0x8003CCAC` interpolam `u16[12]`/`u16[13]` usando a progressão de blindagem e chamam o setter `0x8003C404`. Os nomes canônicos são `hp_base`/`hp_armor_max`; os nomes antigos Stock/Hotrod ficam apenas como aliases legados. O runtime usa a proporção nativa mantendo a escala de HP do remaster; o bônus Hotrod +15 é uma regra explícita do remaster.
+- Postos e prédios grandes não se reconstroem durante Quest. A contagem dos postos destruídos fica registrada até reiniciar a missão e não regride caso um nó seja restaurado. O FFA mantém a reconstrução normal.
+- Save por veículo (`v8.vehicleProgress.v1`): Salvage, quatro upgrades, evolução Hotrod conquistada, conclusão e melhor tempo de Quest. A garagem mostra o progresso salvo. Saves inválidos ou armazenamento indisponível não interrompem a partida.
+- `QUEST.BIN`: flags, palavras secundárias e referências adicionais não interpretadas agora são preservadas no manifesto. Seus papéis ainda não foram decodificados; não são implementados como perigos/coletáveis inventados. A regra atual dos Drifters verifica ausência de perseguição ativa, sem alegar comprovação de evasão anterior.
+- Verificação desta revisão: 42 testes Node, seis testes Python e build de produção. A ferramenta de navegação ficou indisponível; não há nova validação visual desta revisão.
 
 - Quest extraída para `arenaQuest.js`: objetivos por facção e IDs de objetos lidos de `QUEST.BIN`; 15 briefings oficiais e três pilotos bônus sem briefing.
 - Vigilantes: duas maletas (IDs 10002/10003), proteção do Observatório e eliminação dos rivais. Coyotes: três bombas (IDs 10004/10005/10006), destruição dos dois postos e eliminação dos rivais. Drifters: dois galões (IDs 10000/10001), eliminação dos rivais e ausência de perseguição policial ativa ao concluir.
@@ -19,7 +206,7 @@
 
 ### Equilíbrio gráfico para navegador — 30/11/2026
 
-- Padrão **Equilibrado**: resolução interna adaptativa entre 82% e 100% do limite do preset, teto de 2,07 milhões de pixels; HUD na resolução da tela. FXAA suaviza serrilhados. Recuperação gradual e margem entre redução/aumento evitam oscilação constante.
+- Ajuste de 01/12/2026 para vídeo integrado: o padrão **Equilibrado** prioriza nitidez com orçamento de aproximadamente 30 FPS, sem supersampling, resolução adaptativa limitada a 90–100% e teto de 2,07 milhões de pixels. A 30 FPS não reduz resolução; só reduz após janelas médias acima de 36 ms. Não é limitador de FPS nem garantia de desempenho. HUD na resolução da tela e FXAA preservado.
 - Sombras próximas mantidas a 20 Hz no Equilibrado/Médio; Bloom preservado, GTAO e segunda cascata reservados ao Ultra. Veículos mantêm materiais físicos; cenário nativo usa PBR Standard.
 - Props opacos repetidos são renderizados com instancing; transparências permanecem individuais. Visibilidade, movimentação, destruição e respawn continuam vinculados aos nós originais.
 - Luzes de explosão têm orçamento por preset e quantidade estável. Faróis mantêm registro estável de dia/noite, evitando novas variantes de shaders a cada transição. Emissões cosméticas distantes são limitadas e densidade depende do preset.
@@ -52,7 +239,7 @@ Os itens históricos de Quest genérica na Fase B foram substituídos pelas regr
 ## ✅ Fase A — Bugs & Divergências Críticas vs PS1 Original (CONCLUÍDA)
 
 ### A1. Atributos dos 18 carros lidos nos offsets reais do `SLUS_008.68` + física diferenciada
-- [x] Corrigida extração dos atributos em `tools/remaster_vehicles.py` (`struct.unpack_from("<24H", ...)` lendo `u[22]` Top Speed, `u[09]` Accel, `u[21]` Armor/Mass, `u[23]` Avoidance + `hp_stock`/`hp_upgraded`) e atualizado `web/public/assets/vehicles/manifest.json`.
+- [x] A extração antiga foi substituída na revisão de 01/12/2026: os quatro atributos são bytes separados em offsets 44..47. A interpretação anterior como campos de 16 bits estava incorreta; massa e durabilidade são campos independentes.
 - [x] Criado helper único `getNormalizedVehicleStats(rawStats)` em `web/src/arenaCombat.js` e aplicado em `web/src/main.js` (velocidade de equilíbrio `~73 MPH` no *Grubb* até `~110 MPH` plano / `121+ MPH` com turbo no *Tsunami*; aceleração de arrancada real do *Livingston* até o *Marathon* EV; agilidade de esterço e aderência lateral por *Avoidance*).
 - [x] Aplicados `Armor` (`78 HP` *Dakota* → `83 HP` *Tsunami* → `160 HP` *Livingston Truck*), `Mass` (`0.55` → `2.00` com transferência real de impulso e dano recíproco em abalroamentos Jogador↔IA e IA↔IA) e `Avoidance` (resistência a lock-on e curva de mísseis teleguiados) para jogador e bots IA em `web/src/arenaCombat.js`.
 
@@ -222,34 +409,39 @@ Recursos autênticos de *Vigilante 8: 2nd Offense* extraídos de `SLUS_008.68`, 
 - [x] **Verificação Bloco 2:** `npm run build` (`✓ built in 14.10s`, `0` erros) e validação ao vivo em `http://127.0.0.1:5173/?veh=0&mode=arena` (`0` erros de console/WebGL/HTTP; HTTP 200 nos 4 novos GLBs; `VIVOS 4/4`, `★ QUEST ON` e `◀ RETROVISOR [C] ▶` verificados).
 
 ### Bloco 3 — Identidade PS1 Original na Garagem (Retratos & Vozes dos 18 Pilotos)
-- [ ] **D9. Extrair Retratos 2D Oficiais dos 18 Pilotos (`extracted/SHELL/POSES.TBL`):**
+- [ ] **D9. Apresentação dos 18 pilotos (parcial):**
+  - [x] Extraídos os 55 retratos completos TIM + MDEC, os 54 quadros de rosto, os três painéis de facção e as 18 biografias/especiais oficiais. Primeira pose na garagem/briefing, rostos na lista e progresso salvo.
+  - [ ] Integrar poses adicionais, seleção de rivais e tela de vitória. A camada MDEC colorida foi encontrada e extraída na revisão mais recente.
   - Decodificar as poses/retratos oficiais de `SHELL/POSES.TBL` (PS1 + upscale limpo) e exibir na Garagem, seleção de rivais, briefing de Quest e tela de vitória, junto com a **Facção** (Vigilantes / Coyotes / Drifters) e progresso de **Salvage salvo**.
-- [ ] **D10. Extrair & Tocar Vozes `.XA` dos 18 Pilotos (`SHARED/*.XA` no Track 01):**
-  - Extrair os 18 arquivos `SHARED/*.XA` (`SHEILA.XA`, `TORQUE.XA`, `CONVOY.XA`, `MOLO.XA`, `OBAKE.XA`, `PADRE.XA`, etc.) e tocá-los ao selecionar o piloto na Garagem, iniciar a partida e vencer!
+- [x] **D10. Falas XA dos 18 pilotos:** 108 falas extraídas e ligadas a vitória/derrota de Quest, com prévias na garagem. A inspeção do executável identificou essas falas como resultados; não são usadas como narração inventada ao iniciar briefing.
+- [x] **D11. Arquivo de cenas originais:** 26 STR convertidos e acessíveis sob demanda na garagem.
+- [ ] **D12. Encadeamento de história:** ligar finais à conclusão da campanha completa quando os oito estágios e a progressão estiverem implementados.
 
 ---
 
-## Referência Técnica — Tabela Real de Atributos no `SLUS_008.68` (`0x80063A80`)
+## Referência técnica — atributos da seleção original
 
-Valores verificados diretamente no binário `extracted/SLUS_008.68` e agora ativos no `manifest.json`, garagem, física e combate:
+`SLUS_008.68`, tabela RAM `0x80063A80`, registros de 48 bytes. `SHELL.DLL` em offset de arquivo `0x6E9C` executa `lbu a0,44(v0)`; o endereço inclui o índice do atributo. O laço `0x7170..0x7184` percorre quatro bytes. As leituras anteriores como `u16[22]`, `u16[9]` e `u16[23]` eram incorretas.
 
-| ID | Veículo | Top Speed (`u16[22]`) | Accel (`u16[09]`) | Armor / Mass (`u16[21]`) | HP Base | Avoidance (`u16[23]`) | Hardpoints (`manifest.json`) |
-|---:|---|---:|---:|---:|---:|---:|:---:|
-| `#00` | Wonderwagon | 22.702 | 28.739 | 6.144 | 98 | 39.723 | OK (8/8) |
-| `#01` | Thunderbolt | 44.232 | 37.945 | 10.649 | 121 | 13.403 | OK (8/8) |
-| `#02` | Dakota Stunt Cycle | 26.280 | 28.736 | 2.048 | 78 | 44.569 | OK (8/8) *(restaurado)* |
-| `#03` | Samson Tow Truck | 26.267 | 11.395 | 12.902 | 132 | 14.208 | OK (8/8) |
-| `#04` | Livingston Truck | 18.969 | 5.267 | 18.432 | 160 | 8.136 | OK (8/8) |
-| `#05` | Xanadu RV | 22.585 | 8.774 | 14.336 | 140 | 18.328 | OK (8/8) |
-| `#06` | Palomino XIII | 40.629 | 14.972 | 12.288 | 129 | 9.332 | OK (8/8) |
-| `#07` | El Guerrero | 33.448 | 25.923 | 11.264 | 124 | 17.511 | OK (8/8) |
-| `#08` | Blue Burro Bus | 11.840 | 8.784 | 16.384 | 150 | 14.512 | OK (8/8) |
-| `#09` | Excelsior Stretch | 33.415 | 18.496 | 13.516 | 135 | 9.612 | OK (8/8) |
-| `#10` | Tsunami | 51.400 | 47.715 | 3.072 | 83 | 29.215 | OK (8/8) *(restaurado)* |
-| `#11` | Marathon | 15.469 | 48.921 | 4.096 | 88 | 51.237 | OK (8/8) |
-| `#12` | Moon Trekker | 8.353 | 14.963 | 9.830 | 117 | 39.491 | OK (8/8) *(restaurado)* |
-| `#13` | Grubb Dual Loader | 6.490 | 12.355 | 17.408 | 155 | 10.172 | OK (8/8) |
-| `#14` | Chrono Stinger | 42.427 | 47.660 | 7.372 | 105 | 28.721 | OK (8/8) |
-| `#15` | Vertigo | 47.810 | 40.499 | 9.216 | 114 | 23.863 | OK (8/8) |
-| `#16` | Goliath Halftrack | 15.521 | 12.675 | 15.360 | 145 | 6.564 | OK (8/8) *(restaurado)* |
-| `#17` | Wapiti 4WD | 29.883 | 16.752 | 10.240 | 119 | 24.399 | OK (8/8) |
+Os quatro ratings são usados para preservar as diferenças relativas entre veículos na física moderna. Eles não são valores de km/h, aceleração em m/s², nem dano/HP absolutos. O campo de massa em offset 42 continua separado na calibração do remaster.
+
+| ID | Veículo | Velocidade (u8+44) | Aceleração (u8+45) | Blindagem (u8+46) | Esquiva (u8+47) | Durabilidade base / máxima |
+|---:|---|---:|---:|---:|---:|---:|
+| 00 | Wonderwagon | 174 | 88 | 43 | 155 | 683 / 983 |
+| 01 | Thunderbolt | 200 | 172 | 91 | 52 | 903 / 1203 |
+| 02 | Dakota Stunt Cycle | 168 | 102 | 25 | 174 | 1200 / 1800 |
+| 03 | Samson Tow Truck | 155 | 102 | 128 | 55 | 1069 / 1369 |
+| 04 | Livingston Truck | 25 | 74 | 200 | 31 | 1400 / 1700 |
+| 05 | Xanadu RV | 57 | 88 | 152 | 71 | 1179 / 1479 |
+| 06 | Palomino XIII | 181 | 158 | 116 | 36 | 1014 / 1314 |
+| 07 | El Guerrero | 168 | 130 | 103 | 68 | 959 / 1259 |
+| 08 | Blue Burro Bus | 64 | 46 | 176 | 56 | 1290 / 1590 |
+| 09 | Excelsior Stretch | 135 | 130 | 140 | 37 | 1124 / 1424 |
+| 10 | Tsunami | 200 | 200 | 31 | 114 | 628 / 928 |
+| 11 | Marathon | 109 | 60 | 37 | 200 | 655 / 955 |
+| 12 | Moon Trekker | 161 | 32 | 67 | 154 | 793 / 1093 |
+| 13 | Grubb Dual Loader | 90 | 25 | 188 | 39 | 1345 / 1645 |
+| 14 | Chrono Stinger | 187 | 165 | 49 | 112 | 710 / 1010 |
+| 15 | Vertigo | 194 | 186 | 55 | 93 | 738 / 1038 |
+| 16 | Goliath Halftrack | 161 | 60 | 164 | 25 | 1234 / 1534 |
+| 17 | Wapiti 4WD | 187 | 116 | 79 | 95 | 848 / 1148 |
