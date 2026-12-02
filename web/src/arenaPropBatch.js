@@ -22,7 +22,7 @@ export class ArenaPropBatch {
       candidates.get(key).push(node);
     });
     for (const nodes of candidates.values()) {
-      if (nodes.length < 3) continue;
+      if (nodes.length < 2) continue;
       const first = nodes[0];
       const mesh = new THREE.InstancedMesh(first.geometry, first.material, nodes.length);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

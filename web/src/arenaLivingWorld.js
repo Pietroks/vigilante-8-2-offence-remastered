@@ -160,7 +160,7 @@ function createScrubLeafTexture() {
     const len = 46 + ((i * 29) % 44);
     const x1 = 64 + Math.cos(a) * len;
     const y1 = 118 + Math.sin(a) * len;
-    ctx.strokeStyle = i % 2 === 0 ? "#5a4630" : "#6c5538";
+    ctx.strokeStyle = i % 2 === 0 ? "#8f7a5b" : "#a48e6c";
     ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.moveTo(64, 120);
@@ -172,7 +172,7 @@ function createScrubLeafTexture() {
       const t = 0.38 + k * 0.16;
       const lx = 64 + (x1 - 64) * t + Math.sin(i * 5 + k * 9) * 8;
       const ly = 118 + (y1 - 118) * t + Math.cos(i * 3 + k * 7) * 6;
-      ctx.fillStyle = (i + k) % 3 === 0 ? "#85814c" : (i + k) % 3 === 1 ? "#6f6e44" : "#9c8856";
+      ctx.fillStyle = (i + k) % 3 === 0 ? "#b8b682" : (i + k) % 3 === 1 ? "#c9c496" : "#d4c28e";
       ctx.beginPath();
       ctx.arc(lx, ly, 6.5 + ((i + k) % 4), 0, Math.PI * 2);
       ctx.fill();
@@ -216,25 +216,196 @@ function createCrossedBushGeometry() {
   return geo;
 }
 
+function createSaguaroBarkTextures() {
+  const sz = 256;
+  const colC = document.createElement("canvas");
+  colC.width = sz;
+  colC.height = sz;
+  const colCtx = colC.getContext("2d");
+
+  const nrmC = document.createElement("canvas");
+  nrmC.width = sz;
+  nrmC.height = sz;
+  const nrmCtx = nrmC.getContext("2d");
+
+  const colImg = colCtx.createImageData(sz, sz);
+  const nrmImg = nrmCtx.createImageData(sz, sz);
+  const cd = colImg.data;
+  const nd = nrmImg.data;
+
+  const ribs = 12;
+  for (let y = 0; y < sz; y++) {
+    const v = y / sz;
+    const woodyBase = Math.max(0, 1.0 - v * 4.5);
+    for (let x = 0; x < sz; x++) {
+      const u = x / sz;
+      const ribPhase = u * Math.PI * 2 * ribs;
+      const rib = Math.cos(ribPhase); // +1 on ridge crest, -1 in valley
+      const dRib = -Math.sin(ribPhase);
+
+      // Deterministic cellular speckles & spine areole dots along ridge crests
+      const h1 = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const grain = (h1 - Math.floor(h1)) - 0.5;
+      const areoleGridY = (y % 18) < 3;
+      const isSpineDot = rib > 0.86 && areoleGridY;
+
+      // Muted desert olive-green Saguaro albedo (multiplied by instance tint!)
+      let r = 136 + rib * 24 + grain * 18;
+      let g = 152 + rib * 26 + grain * 18;
+      let b = 104 + rib * 14 + grain * 12;
+
+      // Woody scarred bark near the root base
+      r = r * (1 - woodyBase * 0.45) + 128 * woodyBase * 0.45;
+      g = g * (1 - woodyBase * 0.45) + 106 * woodyBase * 0.45;
+      b = b * (1 - woodyBase * 0.45) + 78 * woodyBase * 0.45;
+
+      if (isSpineDot) {
+        r = 198;
+        g = 188;
+        b = 156;
+      }
+
+      const idx = (y * sz + x) * 4;
+      cd[idx + 0] = Math.max(0, Math.min(255, r));
+      cd[idx + 1] = Math.max(0, Math.min(255, g));
+      cd[idx + 2] = Math.max(0, Math.min(255, b));
+      cd[idx + 3] = 255;
+
+      // Normal perturbation matching ribs & spine ridges
+      const nx = Math.max(-1, Math.min(1, dRib * 0.62 + grain * 0.16));
+      const ny = Math.max(-1, Math.min(1, (isSpineDot ? 0.35 : 0.0) + grain * 0.14));
+      const nz = Math.sqrt(Math.max(0.05, 1.0 - nx * nx - ny * ny));
+      nd[idx + 0] = Math.round((nx * 0.5 + 0.5) * 255);
+      nd[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      nd[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      nd[idx + 3] = 255;
+    }
+  }
+
+  colCtx.putImageData(colImg, 0, 0);
+  nrmCtx.putImageData(nrmImg, 0, 0);
+
+  const albedo = new THREE.CanvasTexture(colC);
+  albedo.wrapS = THREE.RepeatWrapping;
+  albedo.wrapT = THREE.RepeatWrapping;
+  albedo.colorSpace = THREE.SRGBColorSpace;
+  albedo.anisotropy = 4;
+
+  const normal = new THREE.CanvasTexture(nrmC);
+  normal.wrapS = THREE.RepeatWrapping;
+  normal.wrapT = THREE.RepeatWrapping;
+  normal.anisotropy = 4;
+
+  return { albedo, normal };
+}
+
+function createDryGrassTexture() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, 128, 128);
+  ctx.lineCap = "round";
+
+  const blades = [
+    "#cbb87e", "#dcc88e", "#b4ac76", "#e5d29c", "#a99d68", "#d2be84",
+  ];
+  for (let i = 0; i < 24; i++) {
+    const startX = 28 + ((i * 37) % 72);
+    const lean = ((i * 53) % 64) - 32;
+    const topY = 14 + ((i * 29) % 52);
+    ctx.strokeStyle = blades[i % blades.length];
+    ctx.lineWidth = 2.2 + (i % 2) * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(startX, 126);
+    ctx.quadraticCurveTo(startX + lean * 0.35, 72 + topY * 0.3, startX + lean, topY);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createContactShadowTexture() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+  g.addColorStop(0.0, "rgba(18, 11, 6, 0.85)");
+  g.addColorStop(0.42, "rgba(22, 14, 8, 0.56)");
+  g.addColorStop(0.75, "rgba(26, 17, 10, 0.18)");
+  g.addColorStop(1.0, "rgba(26, 17, 10, 0.0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createRoadsideGrassTuftGeometry() {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  const angles = [0.15, Math.PI / 3 + 0.1, (2 * Math.PI) / 3 + 0.2];
+  const w = 0.64;
+  const h = 0.72;
+
+  for (let i = 0; i < angles.length; i++) {
+    const ca = Math.cos(angles[i]);
+    const sa = Math.sin(angles[i]);
+    const base = i * 4;
+    positions.push(
+      -w * ca, 0, -w * sa,
+       w * ca, 0,  w * sa,
+       w * ca, h,  w * sa,
+      -w * ca, h, -w * sa
+    );
+    for (let k = 0; k < 4; k++) normals.push(0, 1, 0);
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
 function createSculptedBoulderGeometry() {
   const geo = new THREE.IcosahedronGeometry(1.0, 2);
   const pos = geo.attributes.position;
+  const uvs = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    // Stratified Arizona sandstone crags & flat base seating
+    // Stratified Arizona sandstone mesa terraces + flat seating
     const n1 = Math.sin(x * 3.1 + y * 5.2) * Math.cos(z * 2.9 - y * 4.1);
-    const n2 = Math.sin(y * 10.5) * 0.08;
-    const scale = 0.88 + n1 * 0.22 + n2;
-    const ny = y < 0 ? y * 0.62 : y * 0.84;
-    pos.setXYZ(i, x * scale * 1.15, ny * scale, z * scale * 1.05);
+    const strata = Math.sin(y * 9.5) * 0.085 + Math.sin(y * 19.0) * 0.032;
+    const scale = 0.90 + n1 * 0.19 + strata;
+    let ny = y < 0 ? y * 0.56 : y * 0.78;
+    // Mesa flat-top bevel on upper rock crowns
+    if (ny > 0.58) ny = 0.58 + (ny - 0.58) * 0.25;
+    const fx = x * scale * 1.18;
+    const fy = ny * scale;
+    const fz = z * scale * 1.06;
+    pos.setXYZ(i, fx, fy, fz);
+
+    // Continuous tri-projected rock strata UV mapping
+    const az = Math.atan2(fz, fx) / (Math.PI * 2) + 0.5;
+    uvs[i * 2 + 0] = az * 1.5;
+    uvs[i * 2 + 1] = fy * 0.75 + 0.5;
   }
+  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
   geo.computeVertexNormals();
   return geo;
 }
 
-function createMergedGeometry(geos) {
+function createMergedGeometry(geos, includeColor = false) {
   let totalVerts = 0;
   let totalIdx = 0;
   for (const g of geos) {
@@ -243,19 +414,34 @@ function createMergedGeometry(geos) {
   }
   const pos = new Float32Array(totalVerts * 3);
   const norm = new Float32Array(totalVerts * 3);
+  const uv = new Float32Array(totalVerts * 2);
+  const col = includeColor ? new Float32Array(totalVerts * 3) : null;
   const idx = new Uint32Array(totalIdx);
   let vOff = 0;
   let iOff = 0;
   for (const g of geos) {
     const p = g.attributes.position;
     const n = g.attributes.normal;
+    const u = g.attributes.uv;
+    const c = includeColor ? g.attributes.color : null;
     for (let i = 0; i < p.count; i++) {
       pos[(vOff + i) * 3 + 0] = p.getX(i);
       pos[(vOff + i) * 3 + 1] = p.getY(i);
       pos[(vOff + i) * 3 + 2] = p.getZ(i);
-      norm[(vOff + i) * 3 + 0] = n.getX(i);
-      norm[(vOff + i) * 3 + 1] = n.getY(i);
-      norm[(vOff + i) * 3 + 2] = n.getZ(i);
+      if (n) {
+        norm[(vOff + i) * 3 + 0] = n.getX(i);
+        norm[(vOff + i) * 3 + 1] = n.getY(i);
+        norm[(vOff + i) * 3 + 2] = n.getZ(i);
+      }
+      if (u) {
+        uv[(vOff + i) * 2 + 0] = u.getX(i);
+        uv[(vOff + i) * 2 + 1] = u.getY(i);
+      }
+      if (col) {
+        col[(vOff + i) * 3 + 0] = c ? c.getX(i) : 1.0;
+        col[(vOff + i) * 3 + 1] = c ? c.getY(i) : 1.0;
+        col[(vOff + i) * 3 + 2] = c ? c.getZ(i) : 1.0;
+      }
     }
     if (g.index) {
       for (let i = 0; i < g.index.count; i++) idx[iOff + i] = g.index.getX(i) + vOff;
@@ -270,6 +456,8 @@ function createMergedGeometry(geos) {
   const out = new THREE.BufferGeometry();
   out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   out.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
+  out.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  if (col) out.setAttribute("color", new THREE.BufferAttribute(col, 3));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }
@@ -277,15 +465,20 @@ function createMergedGeometry(geos) {
 function createHighPolySaguaroGeometry() {
   const parts = [];
   const addRibbedCyl = (rBot, rTop, h, segs, x, y, z, rotZ = 0) => {
-    const g = new THREE.CylinderGeometry(rTop, rBot, h, segs, 4);
+    const g = new THREE.CylinderGeometry(rTop, rBot, h, segs, 5);
     const p = g.attributes.position;
+    const u = g.attributes.uv;
     for (let i = 0; i < p.count; i++) {
       const px = p.getX(i);
+      const py = p.getY(i);
       const pz = p.getZ(i);
       const ang = Math.atan2(pz, px);
-      const rib = 1.0 + Math.cos(ang * 8.0) * 0.085;
+      const rib = 1.0 + Math.cos(ang * 12.0) * 0.115;
       p.setX(i, px * rib);
       p.setZ(i, pz * rib);
+      if (u) {
+        u.setXY(i, ang / (Math.PI * 2) + 0.5, (py / h + 0.5));
+      }
     }
     g.computeVertexNormals();
     if (rotZ) g.rotateZ(rotZ);
@@ -293,26 +486,60 @@ function createHighPolySaguaroGeometry() {
     parts.push(g);
   };
   const addCap = (r, x, y, z) => {
-    const g = new THREE.SphereGeometry(r, 12, 8);
+    const g = new THREE.SphereGeometry(r, 14, 8);
     g.translate(x, y, z);
     parts.push(g);
   };
 
-  // Main ribbed Saguaro trunk
-  addRibbedCyl(0.38, 0.34, 4.4, 16, 0, 2.2, 0);
+  // Main deeply-ribbed 12-flute Saguaro trunk
+  addRibbedCyl(0.39, 0.34, 4.4, 24, 0, 2.2, 0);
   addCap(0.34, 0, 4.4, 0);
   // Left curved arm
-  addRibbedCyl(0.24, 0.23, 0.88, 12, 0.56, 2.15, 0, Math.PI * 0.42);
+  addRibbedCyl(0.24, 0.23, 0.88, 16, 0.56, 2.15, 0, Math.PI * 0.42);
   addCap(0.24, 0.94, 2.28, 0);
-  addRibbedCyl(0.24, 0.21, 1.45, 12, 0.96, 3.0, 0);
+  addRibbedCyl(0.24, 0.21, 1.45, 16, 0.96, 3.0, 0);
   addCap(0.21, 0.96, 3.72, 0);
   // Right curved arm (slightly higher)
-  addRibbedCyl(0.23, 0.22, 0.78, 12, -0.52, 2.7, 0, -Math.PI * 0.42);
+  addRibbedCyl(0.23, 0.22, 0.78, 16, -0.52, 2.7, 0, -Math.PI * 0.42);
   addCap(0.23, -0.86, 2.82, 0);
-  addRibbedCyl(0.23, 0.20, 1.18, 12, -0.88, 3.42, 0);
+  addRibbedCyl(0.23, 0.20, 1.18, 16, -0.88, 3.42, 0);
   addCap(0.20, -0.88, 4.02, 0);
 
   return createMergedGeometry(parts);
+}
+
+function createGuardRailGeometry() {
+  const parts = [];
+  // Corrugated W-beam rail (5.2m long, 0.34m tall, 0.14m deep)
+  const rail = new THREE.BoxGeometry(0.14, 0.34, 5.2);
+  rail.translate(0, 0.68, 0);
+  parts.push(rail);
+  // Two galvanized H-posts anchored cleanly into the road shoulder
+  for (const pz of [-1.75, 1.75]) {
+    const post = new THREE.BoxGeometry(0.16, 0.95, 0.16);
+    post.translate(0.08, 0.40, pz);
+    parts.push(post);
+  }
+  return createMergedGeometry(parts);
+}
+
+function createReflectorMilepostGeometry() {
+  const colorBox = (geo, r, g, b) => {
+    const cnt = geo.attributes.position.count;
+    const cols = new Float32Array(cnt * 3);
+    for (let i = 0; i < cnt; i++) {
+      cols[i * 3 + 0] = r;
+      cols[i * 3 + 1] = g;
+      cols[i * 3 + 2] = b;
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    return geo;
+  };
+  const post = colorBox(new THREE.BoxGeometry(0.16, 1.05, 0.12), 0.84, 0.80, 0.72);
+  post.translate(0, 0.48, 0);
+  const reflector = colorBox(new THREE.BoxGeometry(0.18, 0.18, 0.14), 1.0, 0.56, 0.10);
+  reflector.translate(0, 0.86, 0);
+  return createMergedGeometry([post, reflector], true);
 }
 
 function createTumbleweedMesh(mat) {
@@ -328,6 +555,102 @@ function createTumbleweedMesh(mat) {
   mesh.castShadow = true;
   mesh.receiveShadow = false;
   return mesh;
+}
+
+function mergeStaticTrimGroup(rootGroup, skipNodes = null, trackFn = null) {
+  rootGroup.updateMatrixWorld(true);
+  const invRoot = rootGroup.matrixWorld.clone().invert();
+  const relMat = new THREE.Matrix4();
+  const skip = skipNodes instanceof Set ? skipNodes : new Set(skipNodes || []);
+
+  const isSkipped = (obj) => {
+    for (let cur = obj; cur && cur !== rootGroup; cur = cur.parent) {
+      if (skip.has(cur)) return true;
+    }
+    return false;
+  };
+
+  const buckets = new Map();
+  const toVisit = [];
+  rootGroup.traverse((obj) => {
+    if (obj === rootGroup || !obj.isMesh || obj.isInstancedMesh) return;
+    if (isSkipped(obj)) return;
+    const m = obj.material;
+    if (!m || Array.isArray(m) || m.transparent || m.blending !== THREE.NormalBlending) return;
+    toVisit.push(obj);
+  });
+
+  for (const mesh of toVisit) {
+    const m = mesh.material;
+    const key = `${m.uuid}:${mesh.castShadow ? 1 : 0}:${mesh.receiveShadow ? 1 : 0}:${mesh.userData?.noGTAO ? 1 : 0}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(mesh);
+  }
+
+  for (const meshes of buckets.values()) {
+    if (meshes.length < 2) continue;
+    const first = meshes[0];
+    const geos = [];
+    for (const mesh of meshes) {
+      const g = mesh.geometry.clone();
+      relMat.multiplyMatrices(invRoot, mesh.matrixWorld);
+      g.applyMatrix4(relMat);
+      geos.push(g);
+      mesh.removeFromParent();
+    }
+    const mergedGeo = createMergedGeometry(geos);
+    if (trackFn) trackFn(mergedGeo);
+    const mergedMesh = new THREE.Mesh(mergedGeo, first.material);
+    mergedMesh.castShadow = first.castShadow;
+    mergedMesh.receiveShadow = first.receiveShadow;
+    if (first.userData?.noGTAO) mergedMesh.userData.noGTAO = true;
+    rootGroup.add(mergedMesh);
+  }
+}
+
+function applyFoliageWrapLighting(mat, windTimeUniform, maxHeight, gustSpeed, gustAmp, zFactor, wrapTint, cacheKey) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWindTime = windTimeUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uWindTime;\nvarying float vFoliageHeight;")
+      .replace(
+        "#include <begin_vertex>",
+        /* glsl */ `
+        #include <begin_vertex>
+        {
+          float swayMask = clamp(position.y / ${maxHeight.toFixed(2)}, 0.0, 1.0);
+          vFoliageHeight = swayMask;
+          float phase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
+          float gust = sin(uWindTime * ${gustSpeed.toFixed(2)} + phase) * ${gustAmp.toFixed(3)} + sin(uWindTime * ${(gustSpeed * 2.05).toFixed(2)} + phase * 1.7) * ${(gustAmp * 0.32).toFixed(3)};
+          transformed.x += gust * swayMask * swayMask;
+          transformed.z += gust * ${zFactor.toFixed(2)} * swayMask * swayMask;
+        }
+        `
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vFoliageHeight;")
+      .replace(
+        "#include <normal_fragment_begin>",
+        /* glsl */ `
+        #include <normal_fragment_begin>
+        {
+          vec3 upView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          normal = normalize(mix(normal, upView, 0.85));
+        }
+        `
+      )
+      .replace(
+        "#include <lights_fragment_end>",
+        /* glsl */ `
+        #include <lights_fragment_end>
+        {
+          float tip = 0.45 + 0.55 * vFoliageHeight;
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(${wrapTint[0]}, ${wrapTint[1]}, ${wrapTint[2]}) * tip;
+        }
+        `
+      );
+  };
+  mat.customProgramCacheKey = () => cacheKey;
 }
 
 const _tmpV = new THREE.Vector3();
@@ -360,6 +683,14 @@ export class ArenaLivingWorldSystem {
     this.driveIn = null;
     this.marquees = [];
     this.stationLights = [];
+    this._ownedDisposables = [];
+    this._floraShadowEntries = [];
+    this._bushWindUniform = null;
+  }
+
+  _track(res) {
+    if (res && typeof res.dispose === "function") this._ownedDisposables.push(res);
+    return res;
   }
 
   clear() {
@@ -374,6 +705,14 @@ export class ArenaLivingWorldSystem {
     while (this.group.children.length) {
       this.group.remove(this.group.children[0]);
     }
+    for (const d of this._ownedDisposables) {
+      try {
+        d.dispose();
+      } catch {}
+    }
+    this._ownedDisposables = [];
+    this._floraShadowEntries = [];
+    this._bushWindUniform = null;
     this.neonMaterials = [];
     this.interiorMaterials = [];
     this.windUniforms = [];
@@ -448,7 +787,7 @@ export class ArenaLivingWorldSystem {
   // -------------------------------------------------------------------------
   // Master Bind (Called right after propsScene loads in Remaster HD!)
   // -------------------------------------------------------------------------
-  buildForArena(meta, propsScene, isPS1) {
+  buildForArena(meta, propsScene, isPS1, detailTextures = null) {
     this.clear();
     if (!meta || !propsScene) return;
     propsScene.updateMatrixWorld(true);
@@ -458,7 +797,11 @@ export class ArenaLivingWorldSystem {
     this._buildDonutShopsHighPoly(propsScene);
     this._buildDriveInHighPoly(propsScene);
     this._buildBurgerHighPoly(propsScene);
-    this._buildDesertFloraAndRocks(meta);
+    this._enhanceMajorLandmarks(propsScene, detailTextures);
+    this._buildDesertFloraAndRocks(meta, detailTextures);
+    this._buildRoadsideGroundClutter(meta);
+    this._buildHighwayShoulderDetails(meta);
+    this._buildGroundContactShadows(meta, propsScene);
     this._bindWindSwaySigns(propsScene);
 
     this.setVisible(!isPS1);
@@ -653,6 +996,7 @@ export class ArenaLivingWorldSystem {
     obsSign.position.set(20.6, 15.6, 8.32);
     wrap.add(obsSign);
 
+    mergeStaticTrimGroup(wrap, [domeGroup, radarPivot], (g) => this._track(g));
     this._attachTo(obsNode, wrap);
     this.observatory = {
       obsNode,
@@ -878,6 +1222,10 @@ export class ArenaLivingWorldSystem {
         this.gasPumps.push(pumpObj);
       }
 
+      const skipDynamic = new Set();
+      for (const pen of this.pennants) skipDynamic.add(pen.mesh);
+      for (const p of islandPumps) skipDynamic.add(p.group);
+      mergeStaticTrimGroup(wrap, skipDynamic, (g) => this._track(g));
       this._attachTo(stNode, wrap);
     }
   }
@@ -1033,6 +1381,7 @@ export class ArenaLivingWorldSystem {
           wrap.add(sb);
         }
 
+        mergeStaticTrimGroup(wrap, null, (g) => this._track(g));
         this._attachTo(shopNode, wrap);
       }
 
@@ -1151,6 +1500,7 @@ export class ArenaLivingWorldSystem {
     tWrap.add(bulbMesh);
     this.marquees.push({ mesh: bulbMesh, count: bulbPositions.length, parentNode: theatreNode });
 
+    mergeStaticTrimGroup(tWrap, [bulbMesh], (g) => this._track(g));
     this._attachTo(theatreNode, tWrap);
 
     // REAL Volumetric Projector Shaft from Projection Booth Lens -> Giant Movie Screen!
@@ -1258,10 +1608,98 @@ export class ArenaLivingWorldSystem {
   }
 
   // -------------------------------------------------------------------------
+  // 5b. Crisp Structural Trim for Major Landmarks (Rocket Gantry + Billboard Frames)
+  // -------------------------------------------------------------------------
+  _enhanceMajorLandmarks(propsScene, detailTextures = null) {
+    const rustedMetalMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: 0x6b4736,
+        map: detailTextures?.cliffAlbedo || null,
+        normalMap: detailTextures?.asphaltNormal || detailTextures?.cliffNormal || null,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughness: 0.68,
+        metalness: 0.52,
+      })
+    );
+    const frameSteelMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: 0x3a414c,
+        roughness: 0.56,
+        metalness: 0.62,
+      })
+    );
+    const hoodGlowMat = this._makeNeonMat(0xffdfa6, 0.35, 1.5);
+
+    const ringGeo = this._track(new THREE.TorusGeometry(3.45, 0.22, 8, 28));
+    ringGeo.rotateX(Math.PI * 0.5);
+    const bandGeo = this._track(new THREE.TorusGeometry(1.50, 0.08, 8, 24));
+    bandGeo.rotateX(Math.PI * 0.5);
+    const strutGeo = this._track(new THREE.BoxGeometry(0.24, 3.3, 0.24));
+
+    const postGeo = this._track(new THREE.BoxGeometry(0.26, 8.4, 0.62));
+    const barGeo = this._track(new THREE.BoxGeometry(16.4, 0.28, 0.66));
+    const lampArmGeo = this._track(new THREE.CylinderGeometry(0.08, 0.08, 1.15, 6));
+    lampArmGeo.rotateX(Math.PI * 0.5);
+    const lampHoodGeo = this._track(new THREE.ConeGeometry(0.32, 0.36, 8));
+
+    propsScene.traverse((obj) => {
+      if (!obj.name) return;
+      if (obj.name.startsWith("obj_Rocket_")) {
+        const wrap = new THREE.Group();
+        wrap.name = `hp_rocket_trim_${obj.name}`;
+        const padRing = new THREE.Mesh(ringGeo, rustedMetalMat);
+        padRing.position.set(0, -7.58, 0);
+        padRing.castShadow = true;
+        padRing.receiveShadow = true;
+        wrap.add(padRing);
+
+        for (const by of [-1.2, 2.55]) {
+          const band = new THREE.Mesh(bandGeo, rustedMetalMat);
+          band.position.set(0, by, 0);
+          wrap.add(band);
+        }
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) * 0.5 + Math.PI * 0.25;
+          const strut = new THREE.Mesh(strutGeo, rustedMetalMat);
+          strut.position.set(Math.cos(ang) * 2.45, -6.15, Math.sin(ang) * 2.45);
+          strut.rotation.y = -ang;
+          strut.rotation.z = 0.48;
+          wrap.add(strut);
+        }
+        mergeStaticTrimGroup(wrap, null, (g) => this._track(g));
+        this._attachTo(obj, wrap);
+      } else if (obj.name.startsWith("obj_Billboard_")) {
+        const wrap = new THREE.Group();
+        wrap.name = `hp_billboard_trim_${obj.name}`;
+        for (const sx of [-8.12, 8.04]) {
+          const post = new THREE.Mesh(postGeo, frameSteelMat);
+          post.position.set(sx, 2.66, 0.72);
+          wrap.add(post);
+        }
+        for (const sy of [-1.48, 6.84]) {
+          const bar = new THREE.Mesh(barGeo, frameSteelMat);
+          bar.position.set(-0.04, sy, 0.72);
+          wrap.add(bar);
+        }
+        for (const lx of [-4.2, 4.2]) {
+          const arm = new THREE.Mesh(lampArmGeo, frameSteelMat);
+          arm.position.set(lx, 7.05, 0.12);
+          const hood = new THREE.Mesh(lampHoodGeo, hoodGlowMat);
+          hood.position.set(lx, 6.88, -0.35);
+          hood.rotation.x = 0.35;
+          wrap.add(arm, hood);
+        }
+        mergeStaticTrimGroup(wrap, null, (g) => this._track(g));
+        this._attachTo(obj, wrap);
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
   // 6. GPU-Instanced Living Desert Flora, Stratified Boulders, Saguaro Cacti &
   //    Rolling Desert Tumbleweeds (Strict Road/Building/Portal Clearance!)
   // -------------------------------------------------------------------------
-  _buildDesertFloraAndRocks(meta) {
+  _buildDesertFloraAndRocks(meta, detailTextures = null) {
     const w = meta.world;
     if (!w) return;
 
@@ -1322,41 +1760,35 @@ export class ArenaLivingWorldSystem {
 
     // A) 340 GPU-Instanced Wind-Swaying Arizona Sagebrush & Dry Desert Scrub!
     const bushCount = 340;
-    const bushGeo = createCrossedBushGeometry();
-    const bushTex = createScrubLeafTexture();
-    const bushMat = new THREE.MeshStandardMaterial({
-      map: bushTex,
-      alphaTest: 0.42,
-      roughness: 0.88,
-      metalness: 0.02,
-      side: THREE.DoubleSide,
-    });
+    const bushGeo = this._track(createCrossedBushGeometry());
+    const bushTex = this._track(createScrubLeafTexture());
+    const bushMat = this._track(
+      new THREE.MeshStandardMaterial({
+        map: bushTex,
+        alphaTest: 0.42,
+        roughness: 0.88,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      })
+    );
     const windTimeUniform = { value: 0.0 };
     this.windUniforms.push(windTimeUniform);
-    bushMat.onBeforeCompile = (shader) => {
-      shader.uniforms.uWindTime = windTimeUniform;
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform float uWindTime;")
-        .replace(
-          "#include <begin_vertex>",
-          /* glsl */ `
-          #include <begin_vertex>
-          {
-            float swayMask = clamp(position.y / 1.2, 0.0, 1.0);
-            float phase = instanceMatrix[3][0] * 0.13 + instanceMatrix[3][2] * 0.11;
-            float gust = sin(uWindTime * 2.1 + phase) * 0.14 + sin(uWindTime * 4.3 + phase * 1.7) * 0.045;
-            transformed.x += gust * swayMask * swayMask;
-            transformed.z += gust * 0.45 * swayMask * swayMask;
-          }
-          `
-        );
-    };
-    bushMat.customProgramCacheKey = () => "v8_desert_bush_wind_v1";
+    this._bushWindUniform = windTimeUniform;
+    applyFoliageWrapLighting(
+      bushMat,
+      windTimeUniform,
+      1.2,
+      2.1,
+      0.14,
+      0.45,
+      [0.48, 0.43, 0.30],
+      "v8_desert_bush_wind_v2"
+    );
 
     const bushMesh = new THREE.InstancedMesh(bushGeo, bushMat, bushCount);
     bushMesh.castShadow = false;
     bushMesh.receiveShadow = true;
-    const bushPalette = [0xa8a06a, 0x8f8c58, 0xb89b66, 0x7c804d, 0xa28858];
+    const bushPalette = [0xf0ead4, 0xe4dec4, 0xf2e3c2, 0xd8d8b6, 0xead8b8];
     let placed = 0;
     for (let tries = 0; tries < 4200 && placed < bushCount; tries++) {
       const x = w.min_x + 24 + rand() * (w.max_x - w.min_x - 48);
@@ -1377,31 +1809,43 @@ export class ArenaLivingWorldSystem {
     if (bushMesh.instanceColor) bushMesh.instanceColor.needsUpdate = true;
     this.group.add(bushMesh);
 
-    // B) 220 GPU-Instanced Sculpted Arizona Stratified Desert Boulders & Pebbles!
+    // B) 220 GPU-Instanced Sculpted Arizona Stratified Sandstone Boulders & Pebbles!
     const rockCount = 220;
-    const rockGeo = createSculptedBoulderGeometry();
-    const rockMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.90,
-      metalness: 0.04,
-    });
+    const rockGeo = this._track(createSculptedBoulderGeometry());
+    const rockMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: detailTextures?.cliffAlbedo || null,
+        normalMap: detailTextures?.cliffNormal || null,
+        normalScale: new THREE.Vector2(1.35, 1.35),
+        roughness: 0.94,
+        metalness: 0.03,
+      })
+    );
     const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
     rockMesh.castShadow = false;
     rockMesh.receiveShadow = true;
-    const rockPalette = [0x9e6c4a, 0x8c563a, 0xb0825b, 0x7a4e36, 0xa87452];
+    const rockPalette = [0xeee4d6, 0xe4d6c4, 0xf2eadc, 0xd8c8b4, 0xe8dac8];
     let rPlaced = 0;
     for (let tries = 0; tries < 3600 && rPlaced < rockCount; tries++) {
       const x = w.min_x + 24 + rand() * (w.max_x - w.min_x - 48);
       const z = w.min_z + 24 + rand() * (w.max_z - w.min_z - 48);
       if (!isClear(x, z, 1.2) || sampleSlope(x, z) > 0.72) continue;
       const sc = 0.42 + Math.pow(rand(), 1.8) * 1.65;
-      const y = this.sampleHeight(x, z) + sc * 0.25;
+      const sx = sc * (0.85 + rand() * 0.45);
+      const sy = sc * (0.55 + rand() * 0.45);
+      const sz = sc * (0.85 + rand() * 0.45);
+      const yaw = rand() * Math.PI * 2;
+      const y = this.sampleHeight(x, z) + sc * 0.22;
       _tmpV.set(x, y, z);
-      _tmpQ.setFromEuler(new THREE.Euler((rand() - 0.5) * 0.35, rand() * Math.PI * 2, (rand() - 0.5) * 0.35));
-      _tmpS.set(sc * (0.85 + rand() * 0.45), sc * (0.55 + rand() * 0.45), sc * (0.85 + rand() * 0.45));
+      _tmpQ.setFromEuler(new THREE.Euler((rand() - 0.5) * 0.30, yaw, (rand() - 0.5) * 0.30));
+      _tmpS.set(sx, sy, sz);
       _tmpM.compose(_tmpV, _tmpQ, _tmpS);
       rockMesh.setMatrixAt(rPlaced, _tmpM);
       rockMesh.setColorAt(rPlaced, _tmpC.setHex(rockPalette[rPlaced % rockPalette.length]));
+      if (sc > 0.65) {
+        this._floraShadowEntries.push({ x, z, sx: sx * 2.45, sz: sz * 2.45, yaw });
+      }
       rPlaced++;
     }
     rockMesh.count = rPlaced;
@@ -1409,18 +1853,26 @@ export class ArenaLivingWorldSystem {
     if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
     this.group.add(rockMesh);
 
-    // C) 64 High-Poly Ribbed Saguaro Cacti lining Arizona canyon fringes!
+    // C) 64 High-Poly 12-Ribbed Desert-Olive Saguaro Cacti with Bark + Normal Relief!
     const cacCount = 64;
-    const cacGeo = createHighPolySaguaroGeometry();
-    const cacMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.78,
-      metalness: 0.04,
-    });
+    const cacGeo = this._track(createHighPolySaguaroGeometry());
+    const cacBark = createSaguaroBarkTextures();
+    this._track(cacBark.albedo);
+    this._track(cacBark.normal);
+    const cacMat = this._track(
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: cacBark.albedo,
+        normalMap: cacBark.normal,
+        normalScale: new THREE.Vector2(1.25, 1.25),
+        roughness: 0.90,
+        metalness: 0.02,
+      })
+    );
     const cacMesh = new THREE.InstancedMesh(cacGeo, cacMat, cacCount);
     cacMesh.castShadow = false;
     cacMesh.receiveShadow = true;
-    const cacPalette = [0x4c6e3b, 0x567a40, 0x446334, 0x5d7d44];
+    const cacPalette = [0xd8dfc8, 0xcfd7be, 0xe2e6d0, 0xc5ceb5];
     let cPlaced = 0;
     for (let tries = 0; tries < 2400 && cPlaced < cacCount; tries++) {
       const x = w.min_x + 28 + rand() * (w.max_x - w.min_x - 56);
@@ -1428,12 +1880,14 @@ export class ArenaLivingWorldSystem {
       if (!isClear(x, z, 3.0) || sampleSlope(x, z) > 0.36) continue;
       const y = this.sampleHeight(x, z) - 0.1;
       const sc = 0.82 + rand() * 0.65;
+      const yaw = rand() * Math.PI * 2;
       _tmpV.set(x, y, z);
-      _tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2);
+      _tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
       _tmpS.set(sc, sc * (0.9 + rand() * 0.25), sc);
       _tmpM.compose(_tmpV, _tmpQ, _tmpS);
       cacMesh.setMatrixAt(cPlaced, _tmpM);
       cacMesh.setColorAt(cPlaced, _tmpC.setHex(cacPalette[cPlaced % cacPalette.length]));
+      this._floraShadowEntries.push({ x, z, sx: 2.3 * sc, sz: 2.3 * sc, yaw });
       cPlaced++;
     }
     cacMesh.count = cPlaced;
@@ -1442,9 +1896,10 @@ export class ArenaLivingWorldSystem {
     this.group.add(cacMesh);
 
     // D) 14 Live Rolling Desert Tumbleweeds blown gently across Route 40!
-    const twMat = new THREE.MeshStandardMaterial({ color: 0x8f744c, roughness: 0.92, metalness: 0.02 });
+    const twMat = this._track(new THREE.MeshStandardMaterial({ color: 0x8f744c, roughness: 0.92, metalness: 0.02 }));
     for (let i = 0; i < 14; i++) {
       const mesh = createTumbleweedMesh(twMat);
+      this._track(mesh.geometry);
       const sc = 0.72 + rand() * 0.55;
       mesh.scale.setScalar(sc);
       const x = w.min_x + 40 + rand() * (w.max_x - w.min_x - 80);
@@ -1462,6 +1917,343 @@ export class ArenaLivingWorldSystem {
         bouncePhase: rand() * Math.PI * 2,
       });
     }
+  }
+
+  _minDistToRoad(roads, x, z, filterType = null) {
+    let minD2 = Infinity;
+    for (let ri = 0; ri < roads.length; ri++) {
+      if (filterType !== null && roads[ri].type !== filterType) continue;
+      const pts = roads[ri].pts;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const ax = pts[i][0], az = pts[i][1];
+        const bx = pts[i + 1][0], bz = pts[i + 1][1];
+        const vx = bx - ax, vz = bz - az;
+        const l2 = vx * vx + vz * vz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2));
+        const dx = x - (ax + vx * t);
+        const dz = z - (az + vz * t);
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD2) minD2 = d2;
+      }
+    }
+    return Math.sqrt(minD2);
+  }
+
+  _isShoulderSpotSafe(meta, x, z, roadDistMin = 10.6) {
+    const w = meta.world;
+    if (!w) return false;
+    if (x < w.min_x + 20 || x > w.max_x - 20 || z < w.min_z + 20 || z > w.max_z - 20) return false;
+    if (Math.hypot(x - 128, z - -48) < 34) return false;
+
+    const roads = meta.minimap_roads || [];
+    for (let ri = 0; ri < roads.length; ri++) {
+      const pad = roads[ri].type === 0 ? roadDistMin : 8.5;
+      const pts = roads[ri].pts;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const ax = pts[i][0], az = pts[i][1];
+        const bx = pts[i + 1][0], bz = pts[i + 1][1];
+        const vx = bx - ax, vz = bz - az;
+        const l2 = vx * vx + vz * vz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2));
+        const dx = x - (ax + vx * t);
+        const dz = z - (az + vz * t);
+        if (dx * dx + dz * dz < pad * pad) return false;
+      }
+    }
+
+    for (const b of meta.minimap_buildings || []) {
+      const r = Math.hypot(b.hx, b.hz) + 6.5;
+      if (Math.hypot(x - b.cx, z - b.cz) < r) return false;
+    }
+    for (const p of meta.portals || []) {
+      if (Math.hypot(x - p.x, z - p.z) < 15) return false;
+    }
+    for (const s of meta.spawns || []) {
+      if (Math.hypot(x - s.x, z - s.z) < 12) return false;
+    }
+    for (const pk of meta.pickup_spawns || []) {
+      if (Math.hypot(x - pk.x, z - pk.z) < 5.5) return false;
+    }
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // 6b. Roadside Desert Dry Grass & Sagebrush Clutter (10.8m–15.5m Shoulder Strip)
+  // -------------------------------------------------------------------------
+  _buildRoadsideGroundClutter(meta) {
+    const roads = meta.minimap_roads || [];
+    if (!roads.length) return;
+
+    const maxCount = 320;
+    const grassGeo = this._track(createRoadsideGrassTuftGeometry());
+    const grassTex = this._track(createDryGrassTexture());
+    const grassMat = this._track(
+      new THREE.MeshStandardMaterial({
+        map: grassTex,
+        alphaTest: 0.36,
+        roughness: 0.90,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+      })
+    );
+    const windU = this._bushWindUniform || { value: 0.0 };
+    if (!this._bushWindUniform) this.windUniforms.push(windU);
+    applyFoliageWrapLighting(
+      grassMat,
+      windU,
+      0.72,
+      2.5,
+      0.10,
+      0.50,
+      [0.44, 0.40, 0.28],
+      "v8_roadside_grass_wind_v2"
+    );
+
+    const mesh = new THREE.InstancedMesh(grassGeo, grassMat, maxCount);
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+
+    const palette = [0xf2e6c4, 0xe6d8b4, 0xdad5b2, 0xeee0bc, 0xe0d2aa];
+    const rand = mulberry32(400660);
+    const paved = roads.filter((r) => r.type === 0);
+    let placed = 0;
+
+    for (let tries = 0; tries < 2400 && placed < maxCount && paved.length > 0; tries++) {
+      const road = paved[tries % paved.length];
+      const pts = road.pts;
+      if (pts.length < 2) continue;
+      const si = Math.floor(rand() * (pts.length - 1));
+      const t = rand();
+      const ax = pts[si][0], az = pts[si][1];
+      const bx = pts[si + 1][0], bz = pts[si + 1][1];
+      const tx = bx - ax, tz = bz - az;
+      const len = Math.hypot(tx, tz) || 1;
+      const rx = -tz / len, rz = tx / len;
+      const side = rand() < 0.5 ? -1 : 1;
+      const off = 10.9 + rand() * 4.6;
+      const x = ax + tx * t + rx * side * off + (rand() - 0.5) * 1.4;
+      const z = az + tz * t + rz * side * off + (rand() - 0.5) * 1.4;
+
+      if (!this._isShoulderSpotSafe(meta, x, z, 10.6)) continue;
+      const hx = this.sampleHeight(x + 1.5, z) - this.sampleHeight(x - 1.5, z);
+      const hz = this.sampleHeight(x, z + 1.5) - this.sampleHeight(x, z - 1.5);
+      if (Math.hypot(hx, hz) / 3.0 > 0.56) continue;
+
+      const y = this.sampleHeight(x, z) - 0.04;
+      const sc = 0.70 + rand() * 0.78;
+      _tmpV.set(x, y, z);
+      _tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2);
+      _tmpS.set(sc * (0.9 + rand() * 0.3), sc, sc * (0.9 + rand() * 0.3));
+      _tmpM.compose(_tmpV, _tmpQ, _tmpS);
+      mesh.setMatrixAt(placed, _tmpM);
+      mesh.setColorAt(placed, _tmpC.setHex(palette[placed % palette.length]));
+      placed++;
+    }
+    mesh.count = placed;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    this.group.add(mesh);
+  }
+
+  // -------------------------------------------------------------------------
+  // 6c. Route 40 Highway Shoulder Details: Curved Guard-Rails & Milepost Bollards
+  // -------------------------------------------------------------------------
+  _buildHighwayShoulderDetails(meta) {
+    const paved = (meta.minimap_roads || []).filter((r) => r.type === 0);
+    if (!paved.length) return;
+
+    const guardTransforms = [];
+    const postTransforms = [];
+
+    for (const road of paved) {
+      const pts = road.pts;
+      if (pts.length < 4) continue;
+
+      for (let i = 2; i < pts.length - 2; i++) {
+        const pPrev = pts[i - 1];
+        const pCurr = pts[i];
+        const pNext = pts[i + 1];
+
+        const d1x = pCurr[0] - pPrev[0], d1z = pCurr[1] - pPrev[1];
+        const d2x = pNext[0] - pCurr[0], d2z = pNext[1] - pCurr[1];
+        const l1 = Math.hypot(d1x, d1z) || 1;
+        const l2 = Math.hypot(d2x, d2z) || 1;
+        const n1x = d1x / l1, n1z = d1z / l1;
+        const n2x = d2x / l2, n2z = d2z / l2;
+
+        // Signed curvature turn between consecutive polyline chords
+        const cross = n1x * n2z - n1z * n2x;
+        const absTurn = Math.abs(cross);
+        const tanX = (n1x + n2x) * 0.5;
+        const tanZ = (n1z + n2z) * 0.5;
+        const tanLen = Math.hypot(tanX, tanZ) || 1;
+        const ux = tanX / tanLen, uz = tanZ / tanLen;
+        const rightX = -uz, rightZ = ux;
+
+        // Keep far from endpoint junctions & overlapping cross-roads
+        const distStart = Math.hypot(pCurr[0] - pts[0][0], pCurr[1] - pts[0][1]);
+        const distEnd = Math.hypot(pCurr[0] - pts[pts.length - 1][0], pCurr[1] - pts[pts.length - 1][1]);
+        if (distStart < 18 || distEnd < 18) continue;
+
+        const yaw = Math.atan2(ux, uz);
+        if (absTurn > 0.085 && i % 2 === 0 && guardTransforms.length < 80) {
+          // Place guard-rail along outside edge of curved Route 40 turn
+          const outSign = cross > 0 ? -1 : 1;
+          const x = pCurr[0] + rightX * outSign * 11.2;
+          const z = pCurr[1] + rightZ * outSign * 11.2;
+          if (!this._isShoulderSpotSafe(meta, x, z, 10.7)) continue;
+          const hx = this.sampleHeight(x + 1.5, z) - this.sampleHeight(x - 1.5, z);
+          const hz = this.sampleHeight(x, z + 1.5) - this.sampleHeight(x, z - 1.5);
+          if (Math.hypot(hx, hz) / 3.0 > 0.45) continue;
+          const y = this.sampleHeight(x, z) - 0.04;
+          guardTransforms.push({ x, y, z, yaw: yaw + (outSign > 0 ? 0 : Math.PI) });
+        } else if (i % 3 === 1 && postTransforms.length < 70) {
+          // Alternate reflector mileposts neatly along Route 40 straightaways
+          const side = i % 2 === 0 ? 1 : -1;
+          const x = pCurr[0] + rightX * side * 11.0;
+          const z = pCurr[1] + rightZ * side * 11.0;
+          if (!this._isShoulderSpotSafe(meta, x, z, 10.7)) continue;
+          const hx = this.sampleHeight(x + 1.5, z) - this.sampleHeight(x - 1.5, z);
+          const hz = this.sampleHeight(x, z + 1.5) - this.sampleHeight(x, z - 1.5);
+          if (Math.hypot(hx, hz) / 3.0 > 0.48) continue;
+          const y = this.sampleHeight(x, z) - 0.05;
+          postTransforms.push({ x, y, z, yaw });
+        }
+      }
+    }
+
+    if (guardTransforms.length > 0) {
+      const railGeo = this._track(createGuardRailGeometry());
+      const railMat = this._track(
+        new THREE.MeshStandardMaterial({
+          color: 0xbcb4a6,
+          roughness: 0.74,
+          metalness: 0.30,
+        })
+      );
+      const railMesh = new THREE.InstancedMesh(railGeo, railMat, guardTransforms.length);
+      railMesh.castShadow = false;
+      railMesh.receiveShadow = true;
+      for (let i = 0; i < guardTransforms.length; i++) {
+        const g = guardTransforms[i];
+        _tmpV.set(g.x, g.y, g.z);
+        _tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), g.yaw);
+        _tmpS.set(1, 1, 1);
+        _tmpM.compose(_tmpV, _tmpQ, _tmpS);
+        railMesh.setMatrixAt(i, _tmpM);
+      }
+      railMesh.instanceMatrix.needsUpdate = true;
+      this.group.add(railMesh);
+    }
+
+    if (postTransforms.length > 0) {
+      const postGeo = this._track(createReflectorMilepostGeometry());
+      const postMat = this._track(
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.72,
+          metalness: 0.14,
+        })
+      );
+      const postMesh = new THREE.InstancedMesh(postGeo, postMat, postTransforms.length);
+      postMesh.castShadow = false;
+      postMesh.receiveShadow = true;
+      for (let i = 0; i < postTransforms.length; i++) {
+        const p = postTransforms[i];
+        _tmpV.set(p.x, p.y, p.z);
+        _tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw);
+        _tmpS.set(1, 1, 1);
+        _tmpM.compose(_tmpV, _tmpQ, _tmpS);
+        postMesh.setMatrixAt(i, _tmpM);
+      }
+      postMesh.instanceMatrix.needsUpdate = true;
+      this.group.add(postMesh);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 6d. GPU-Instanced Static Ground Contact Shadows / AO Decals (Zero GTAO Cost!)
+  // -------------------------------------------------------------------------
+  _buildGroundContactShadows(meta, propsScene) {
+    const entries = [];
+    for (const b of meta.minimap_buildings || []) {
+      const yaw = Math.atan2(b.m20 || 0, b.m00 || 1);
+      entries.push({
+        x: b.cx,
+        z: b.cz,
+        sx: Math.max(4.0, b.hx * 2.52),
+        sz: Math.max(4.0, b.hz * 2.52),
+        yaw,
+      });
+    }
+
+    const propBox = new THREE.Box3();
+    const propCenter = new THREE.Vector3();
+    const propSize = new THREE.Vector3();
+    const targetPrefixes = ["obj_Pole_", "obj_Billboard_", "obj_Rocket_", "obj_MineEntry_", "obj_Cactus"];
+    propsScene.traverse((obj) => {
+      if (!obj.name || !targetPrefixes.some((p) => obj.name.startsWith(p))) return;
+      propBox.setFromObject(obj);
+      if (propBox.isEmpty()) return;
+      propBox.getCenter(propCenter);
+      propBox.getSize(propSize);
+      const pad = obj.name.startsWith("obj_Pole_") || obj.name.startsWith("obj_Cactus") ? 2.4 : 1.45;
+      entries.push({
+        x: propCenter.x,
+        z: propCenter.z,
+        sx: Math.max(2.2, Math.min(28, propSize.x * pad)),
+        sz: Math.max(2.2, Math.min(28, propSize.z * pad)),
+        yaw: obj.rotation.y || 0,
+      });
+    });
+
+    for (const fe of this._floraShadowEntries) {
+      entries.push(fe);
+    }
+    if (!entries.length) return;
+
+    const shadowGeo = this._track(new THREE.PlaneGeometry(1, 1));
+    shadowGeo.rotateX(-Math.PI * 0.5);
+    const shadowTex = this._track(createContactShadowTexture());
+    const shadowMat = this._track(
+      new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+
+    const mesh = new THREE.InstancedMesh(shadowGeo, shadowMat, entries.length);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.renderOrder = 1;
+    mesh.userData.noGTAO = true;
+
+    const up = new THREE.Vector3(0, 1, 0);
+    const surfNrm = new THREE.Vector3();
+    const qTilt = new THREE.Quaternion();
+    const qYaw = new THREE.Quaternion();
+
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      const y = this.sampleHeight(e.x, e.z) + 0.08;
+      const hx = this.sampleHeight(e.x + 1.5, e.z) - this.sampleHeight(e.x - 1.5, e.z);
+      const hz = this.sampleHeight(e.x, e.z + 1.5) - this.sampleHeight(e.x, e.z - 1.5);
+      surfNrm.set(-hx, 3.0, -hz).normalize();
+      qTilt.setFromUnitVectors(up, surfNrm);
+      qYaw.setFromAxisAngle(up, e.yaw || 0);
+      _tmpQ.multiplyQuaternions(qTilt, qYaw);
+      _tmpV.set(e.x, y, e.z);
+      _tmpS.set(e.sx, 1, e.sz);
+      _tmpM.compose(_tmpV, _tmpQ, _tmpS);
+      mesh.setMatrixAt(i, _tmpM);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    this.group.add(mesh);
   }
 
   _bindWindSwaySigns(propsScene) {

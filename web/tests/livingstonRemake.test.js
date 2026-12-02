@@ -17,20 +17,18 @@ function accessorBytes(asset, index) {
   return asset.binary.subarray(offset, offset + a.count * width * size);
 }
 
-test('both restored Livingston variants preserve every native node, triangle, UV and normal', () => {
+test('both HD Livingston variants apply Wonderwagon-grade subdivision, 3-axle undercarriage and rounded 6-wheel geometry', () => {
   for (const variant of ['stock', 'upgraded']) {
     const entry = vehicle.variants[variant], native = glb(entry.ps1.file), hd = glb(entry.hd.file);
-    assert.equal(entry.hd.geometry_source, 'native_preserved');
-    assert.equal(entry.hd.total_tris, entry.ps1.total_tris);
-    assert.deepEqual(entry.hd.dimensions, entry.ps1.dimensions);
-    assert.deepEqual(hd.doc.nodes, native.doc.nodes);
-    assert.equal(hd.doc.meshes.length, native.doc.meshes.length);
-    for (let i = 0; i < native.doc.meshes.length; i++) {
-      const a = native.doc.meshes[i].primitives, b = hd.doc.meshes[i].primitives;
-      assert.equal(a.length, b.length);
-      for (let j = 0; j < a.length; j++) for (const key of Object.keys(a[j].attributes)) {
-        assert.deepEqual(accessorBytes(native, a[j].attributes[key]), accessorBytes(hd, b[j].attributes[key]), `${variant} mesh ${i} ${key}`);
-      }
+    assert.equal(entry.hd.geometry_source, 'hd_remaster_subdivided');
+    assert.ok(entry.hd.total_tris > entry.ps1.total_tris * 4, `${variant} HD should subdivide body, undercarriage and 6 wheels`);
+    assert.ok(entry.hd.wheel_tris > entry.ps1.wheel_tris * 4, `${variant} HD wheels should be smoothly subdivided`);
+    assert.ok(Math.abs(entry.hd.dimensions.width - entry.ps1.dimensions.width) < 0.25);
+    assert.ok(Math.abs(entry.hd.dimensions.height - entry.ps1.dimensions.height) < 0.25);
+    assert.ok(Math.abs(entry.hd.dimensions.length - entry.ps1.dimensions.length) < 0.25);
+    assert.equal(hd.doc.nodes.length, native.doc.nodes.length);
+    for (let i = 0; i < native.doc.nodes.length; i++) {
+      assert.equal(hd.doc.nodes[i].name, native.doc.nodes[i].name);
     }
   }
 });

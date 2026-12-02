@@ -1081,25 +1081,26 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/livingston_truck_upgraded.glb",
-            "body_tris": 327,
-            "wheel_tris": 136,
-            "total_tris": 463,
+            "body_tris": 1684,
+            "wheel_tris": 2176,
+            "total_tris": 3860,
             "shared_wheels": 6,
             "thrusters": 0,
             "dimensions": {
               "width": 4.868,
               "height": 4.612,
-              "length": 7.961
+              "length": 8.1
             },
-            "file_size": 1942824,
-            "geometry_source": "native_preserved",
+            "file_size": 3276708,
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 35,
             "wheel_anchors": [
               {
                 "name": "wheel_fl_2",
                 "position": [
                   1.58197021484375,
                   0.65234375,
-                  3.0828857421875
+                  3.11052643186897
                 ]
               },
               {
@@ -1107,7 +1108,7 @@
                 "position": [
                   -1.58612060546875,
                   0.6524658203125,
-                  3.0828857421875
+                  3.11052643186897
                 ]
               },
               {
@@ -1115,7 +1116,7 @@
                 "position": [
                   1.58624267578125,
                   0.65252685546875,
-                  -3.19317626953125
+                  -3.16553557984978
                 ]
               },
               {
@@ -1123,7 +1124,7 @@
                 "position": [
                   -1.58624267578125,
                   0.65252685546875,
-                  -3.19317626953125
+                  -3.16553557984978
                 ]
               },
               {
@@ -1131,7 +1132,7 @@
                 "position": [
                   1.58624267578125,
                   0.65252685546875,
-                  -1.7900390625
+                  -1.76239837281853
                 ]
               },
               {
@@ -1139,12 +1140,11 @@
                 "position": [
                   -1.58624267578125,
                   0.65252685546875,
-                  -1.7900390625
+                  -1.76239837281853
                 ]
               }
             ],
-            "collision_center_z": 0,
-            "source_textures_processed": 35
+            "collision_center_z": 0
           }
         },
         "stock": {
@@ -1164,25 +1164,26 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/livingston_truck_stock.glb",
-            "body_tris": 296,
-            "wheel_tris": 136,
-            "total_tris": 432,
+            "body_tris": 1560,
+            "wheel_tris": 2176,
+            "total_tris": 3736,
             "shared_wheels": 6,
             "thrusters": 0,
             "dimensions": {
               "width": 4.86,
               "height": 4.446,
-              "length": 8.172
+              "length": 8.231
             },
-            "file_size": 3088296,
-            "geometry_source": "native_preserved",
+            "file_size": 4413732,
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 35,
             "wheel_anchors": [
               {
                 "name": "wheel_fl_13",
                 "position": [
                   1.58599853515625,
                   0.65264892578125,
-                  2.97686767578125
+                  2.9471927894773797
                 ]
               },
               {
@@ -1190,7 +1191,7 @@
                 "position": [
                   -1.585693359375,
                   0.65277099609375,
-                  2.9771728515625
+                  2.9474979652586297
                 ]
               },
               {
@@ -1198,7 +1199,7 @@
                 "position": [
                   1.5860595703125,
                   0.65234375,
-                  -3.29864501953125
+                  -3.3283199058351203
                 ]
               },
               {
@@ -1206,7 +1207,7 @@
                 "position": [
                   -1.5860595703125,
                   0.65234375,
-                  -3.29864501953125
+                  -3.3283199058351203
                 ]
               },
               {
@@ -1214,7 +1215,7 @@
                 "position": [
                   1.5860595703125,
                   0.652587890625,
-                  -1.89605712890625
+                  -1.9257320152101203
                 ]
               },
               {
@@ -1222,12 +1223,11 @@
                 "position": [
                   -1.5860595703125,
                   0.652587890625,
-                  -1.89605712890625
+                  -1.9257320152101203
                 ]
               }
             ],
-            "collision_center_z": 0,
-            "source_textures_processed": 35
+            "collision_center_z": 0
           }
         }
       },
@@ -1427,7 +1427,7 @@
       },
       "textures_count": 37,
       "native_hd_matched": 27,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 8,
       "meshes_count": 7,
       "variants": {
         "upgraded": {
@@ -1447,17 +1447,54 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/xanadu_rv_upgraded.glb",
-            "body_tris": 1620,
-            "wheel_tris": 1280,
-            "total_tris": 2900,
+            "body_tris": 339,
+            "wheel_tris": 80,
+            "total_tris": 419,
             "shared_wheels": 4,
             "thrusters": 0,
             "dimensions": {
               "width": 4.609,
               "height": 4.544,
-              "length": 8.622
+              "length": 8.611
             },
-            "file_size": 1118724
+            "file_size": 1853544,
+            "geometry_source": "native_preserved",
+            "source_textures_processed": 37,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_2",
+                "position": [
+                  1.26556396484375,
+                  0.48828125,
+                  2.6416015625
+                ]
+              },
+              {
+                "name": "wheel_fr_3",
+                "position": [
+                  -1.259765625,
+                  0.48828125,
+                  2.6416015625
+                ]
+              },
+              {
+                "name": "wheel_rl_4",
+                "position": [
+                  1.26556396484375,
+                  0.48828125,
+                  -1.6390380859375
+                ]
+              },
+              {
+                "name": "wheel_rr_5",
+                "position": [
+                  -1.259765625,
+                  0.48828125,
+                  -1.6390380859375
+                ]
+              }
+            ],
+            "collision_center_z": 0
           }
         },
         "stock": {
@@ -1477,17 +1514,54 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/xanadu_rv_stock.glb",
-            "body_tris": 1052,
-            "wheel_tris": 1280,
-            "total_tris": 2332,
+            "body_tris": 197,
+            "wheel_tris": 80,
+            "total_tris": 277,
             "shared_wheels": 4,
             "thrusters": 0,
             "dimensions": {
-              "width": 3.383,
+              "width": 2.964,
               "height": 4.169,
-              "length": 8.319
+              "length": 8.234
             },
-            "file_size": 1129588
+            "file_size": 1845760,
+            "geometry_source": "native_preserved",
+            "source_textures_processed": 37,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_11",
+                "position": [
+                  1.2540283203125,
+                  0.48828125,
+                  2.79864501953125
+                ]
+              },
+              {
+                "name": "wheel_fr_12",
+                "position": [
+                  -1.27130126953125,
+                  0.48828125,
+                  2.79864501953125
+                ]
+              },
+              {
+                "name": "wheel_rl_13",
+                "position": [
+                  1.2540283203125,
+                  0.48828125,
+                  -1.48199462890625
+                ]
+              },
+              {
+                "name": "wheel_rr_14",
+                "position": [
+                  -1.27130126953125,
+                  0.48828125,
+                  -1.48199462890625
+                ]
+              }
+            ],
+            "collision_center_z": 0
           }
         }
       },
@@ -1687,7 +1761,7 @@
       },
       "textures_count": 31,
       "native_hd_matched": 31,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 12,
       "meshes_count": 23,
       "variants": {
         "upgraded": {
@@ -1707,9 +1781,9 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/palomino_xiii_upgraded.glb",
-            "body_tris": 1304,
+            "body_tris": 1344,
             "wheel_tris": 0,
-            "total_tris": 1304,
+            "total_tris": 1344,
             "shared_wheels": 0,
             "thrusters": 4,
             "dimensions": {
@@ -1717,7 +1791,51 @@
               "height": 2.511,
               "length": 6.214
             },
-            "file_size": 405528
+            "file_size": 2073572,
+            "thruster_mounts": [
+              {
+                "name": "thruster_cyan_0",
+                "lower": [
+                  1.2664794921875,
+                  0.7733866108231504,
+                  1.964324951171875
+                ],
+                "upper": [
+                  1.2444868653711223,
+                  0.8188872768462676,
+                  1.9944588292220649
+                ],
+                "contact": [
+                  1.2538312621395045,
+                  0.7995546032145289,
+                  1.9816553148887373
+                ],
+                "radius": 0.075
+              },
+              {
+                "name": "thruster_cyan_1",
+                "lower": [
+                  -1.26202392578125,
+                  0.7733866108231504,
+                  1.964324951171875
+                ],
+                "upper": [
+                  -1.3058966778036945,
+                  0.8264560082260964,
+                  1.9709183407494026
+                ],
+                "contact": [
+                  -1.2900400912050074,
+                  0.8072755498124218,
+                  1.9685353433764212
+                ],
+                "radius": 0.075
+              }
+            ],
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 31,
+            "wheel_anchors": [],
+            "collision_center_z": 0
           }
         },
         "stock": {
@@ -1737,9 +1855,9 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/palomino_xiii_stock.glb",
-            "body_tris": 1200,
+            "body_tris": 1240,
             "wheel_tris": 0,
-            "total_tris": 1200,
+            "total_tris": 1240,
             "shared_wheels": 0,
             "thrusters": 4,
             "dimensions": {
@@ -1747,7 +1865,51 @@
               "height": 2.221,
               "length": 6.155
             },
-            "file_size": 387400
+            "file_size": 2645448,
+            "thruster_mounts": [
+              {
+                "name": "thruster_cyan_0",
+                "lower": [
+                  1.2664794921875,
+                  0.8124973028835489,
+                  1.9191403152258766
+                ],
+                "upper": [
+                  1.2439593033218668,
+                  0.8573177508625074,
+                  1.9512532482073717
+                ],
+                "contact": [
+                  1.2534121974977306,
+                  0.8385042784627948,
+                  1.937773780563389
+                ],
+                "radius": 0.075
+              },
+              {
+                "name": "thruster_cyan_1",
+                "lower": [
+                  -1.26202392578125,
+                  0.8124973028835489,
+                  1.9191403152258766
+                ],
+                "upper": [
+                  -1.320993603390662,
+                  0.8652398655789489,
+                  1.9256316472930906
+                ],
+                "contact": [
+                  -1.3024218731044832,
+                  0.8486292838581408,
+                  1.9235872869839021
+                ],
+                "radius": 0.075
+              }
+            ],
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 31,
+            "wheel_anchors": [],
+            "collision_center_z": 0
           }
         }
       },
@@ -1947,7 +2109,7 @@
       },
       "textures_count": 30,
       "native_hd_matched": 30,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 10,
       "meshes_count": 7,
       "variants": {
         "upgraded": {
@@ -1967,17 +2129,86 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/el_guerrero_upgraded.glb",
-            "body_tris": 1220,
-            "wheel_tris": 1280,
-            "total_tris": 2500,
+            "body_tris": 10820,
+            "wheel_tris": 6144,
+            "total_tris": 16964,
             "shared_wheels": 4,
             "thrusters": 0,
             "dimensions": {
-              "width": 2.417,
-              "height": 2.828,
-              "length": 6.208
+              "width": 2.487,
+              "height": 2.752,
+              "length": 6.294
             },
-            "file_size": 984148
+            "file_size": 5467904,
+            "geometry_features": {
+              "windows": [
+                {
+                  "name": "left",
+                  "perimeter_vertices": 4
+                },
+                {
+                  "name": "right",
+                  "perimeter_vertices": 4
+                },
+                {
+                  "name": "front",
+                  "perimeter_vertices": 5
+                },
+                {
+                  "name": "rear",
+                  "perimeter_vertices": 4
+                }
+              ],
+              "grille_bars": 14,
+              "lamp_panels": 2,
+              "bed_ribs": 9
+            },
+            "lod_far_body_tris": 2476,
+            "neutral_pose": {
+              "pitch_radians": 0.032132732861380776,
+              "chassis_translation": [
+                0.009702254243849961,
+                0.6308085504584016,
+                0.3582409607128745
+              ]
+            },
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 30,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_2",
+                "position": [
+                  1.0067115315875999,
+                  0.4061030373836594,
+                  2.0788387048189163
+                ]
+              },
+              {
+                "name": "wheel_fr_3",
+                "position": [
+                  -0.9953636637249,
+                  0.4061030373836594,
+                  2.0788387048189163
+                ]
+              },
+              {
+                "name": "wheel_rl_4",
+                "position": [
+                  1.0065284261188499,
+                  0.4373369057635968,
+                  -1.4024847238693112
+                ]
+              },
+              {
+                "name": "wheel_rr_5",
+                "position": [
+                  -0.99554676919365,
+                  0.4373369057635968,
+                  -1.4024847238693112
+                ]
+              }
+            ],
+            "collision_center_z": 0
           }
         },
         "stock": {
@@ -1997,17 +2228,86 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/el_guerrero_stock.glb",
-            "body_tris": 1104,
-            "wheel_tris": 1280,
-            "total_tris": 2384,
+            "body_tris": 10524,
+            "wheel_tris": 6144,
+            "total_tris": 16668,
             "shared_wheels": 4,
             "thrusters": 0,
             "dimensions": {
-              "width": 2.592,
-              "height": 2.202,
-              "length": 6.393
+              "width": 2.71,
+              "height": 2.18,
+              "length": 6.539
             },
-            "file_size": 815312
+            "file_size": 5199668,
+            "geometry_features": {
+              "windows": [
+                {
+                  "name": "left",
+                  "perimeter_vertices": 4
+                },
+                {
+                  "name": "right",
+                  "perimeter_vertices": 4
+                },
+                {
+                  "name": "front",
+                  "perimeter_vertices": 6
+                },
+                {
+                  "name": "rear",
+                  "perimeter_vertices": 4
+                }
+              ],
+              "grille_bars": 4,
+              "lamp_panels": 2,
+              "bed_ribs": 9
+            },
+            "lod_far_body_tris": 2432,
+            "neutral_pose": {
+              "pitch_radians": 0.03215025091977907,
+              "chassis_translation": [
+                -0.022096014268746522,
+                0.6309605046802735,
+                0.41533258918894367
+              ]
+            },
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 30,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_11",
+                "position": [
+                  0.9749132630750035,
+                  0.4061028428786123,
+                  2.135922472711564
+                ]
+              },
+              {
+                "name": "wheel_fr_12",
+                "position": [
+                  -1.0271619322374965,
+                  0.4061028428786123,
+                  2.135922472711564
+                ]
+              },
+              {
+                "name": "wheel_rl_13",
+                "position": [
+                  0.9747301576062535,
+                  0.43733669366606187,
+                  -1.3454023702433093
+                ]
+              },
+              {
+                "name": "wheel_rr_14",
+                "position": [
+                  -1.0273450377062465,
+                  0.43733669366606187,
+                  -1.3454023702433093
+                ]
+              }
+            ],
+            "collision_center_z": 0
           }
         }
       },
@@ -2015,44 +2315,44 @@
         "upgraded": {
           "hd": {
             "bumper": [
-              0.006,
-              1.035,
-              3.049
+              0.011491,
+              0.891404,
+              3.069356
             ],
             "rockets": [
-              0.569,
-              1.885,
-              0.088
+              0.574491,
+              1.836093,
+              0.137193
             ],
             "homing": [
-              -0.846,
-              1.342,
-              1.946
+              -0.840509,
+              1.233681,
+              1.976789
             ],
             "cannon": [
-              0.004,
-              1.89,
-              0.091
+              0.009491,
+              1.840994,
+              0.140352
             ],
             "mortar": [
-              0.922,
-              1.464,
-              -2.328
+              0.927491,
+              1.49293,
+              -2.291085
             ],
             "mines": [
-              0.006,
-              0.881,
-              -3.082
+              0.011491,
+              0.934455,
+              -3.063426
             ],
             "mg": [
-              0.659,
-              1.354,
-              1.944
+              0.664491,
+              1.245739,
+              1.975175
             ],
             "special": [
-              0.005,
-              1.195,
-              -1.768
+              0.010491,
+              1.206078,
+              -1.740017
             ]
           },
           "ps1": {
@@ -2101,44 +2401,44 @@
         "stock": {
           "hd": {
             "bumper": [
-              -0.006,
-              0.984,
-              2.864
+              -0.020284,
+              0.843285,
+              3.033604
             ],
             "rockets": [
-              0.553,
-              1.89,
-              -0.003
+              0.538716,
+              1.840975,
+              0.197209
             ],
             "homing": [
-              -0.784,
-              1.4,
-              1.978
+              -0.798284,
+              1.28755,
+              2.161435
             ],
             "cannon": [
-              -0.008,
-              1.89,
-              -0.003
+              -0.022284,
+              1.840975,
+              0.197209
             ],
             "mortar": [
-              -0.913,
-              1.464,
-              -2.422
+              -0.927284,
+              1.492953,
+              -2.234234
             ],
             "mines": [
-              -0.031,
-              0.881,
-              -3.2
+              -0.045284,
+              0.935263,
+              -3.030573
             ],
             "mg": [
-              0.786,
-              1.384,
-              2.021
+              0.771716,
+              1.270176,
+              2.203898
             ],
             "special": [
-              -0.007,
-              1.196,
-              -2.186
+              -0.021284,
+              1.217506,
+              -2.006971
             ]
           },
           "ps1": {

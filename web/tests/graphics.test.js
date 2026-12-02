@@ -5,6 +5,12 @@ import { ArenaPropBatch } from '../src/arenaPropBatch.js';
 import { AdaptiveResolution, getRenderPixelRatio, getQualitySettings } from '../src/graphicsQuality.js';
 import { PerformanceMonitor } from '../src/performanceMonitor.js';
 import { NextGenVfxSystem } from '../src/arenaVfxNextGen.js';
+import {
+  classifyPropSurfaceProfile,
+  createArenaAtmosphereUniforms,
+  patchPropMaterialPS3,
+} from '../src/arenaGraphics.js';
+import { ArenaCombatSystem } from '../src/arenaCombat.js';
 
 test('balanced resolution respects the pixel budget on high-DPI 4K screens', () => {
   const ratio = getRenderPixelRatio('balanced', 3840, 2160, 2);
@@ -78,4 +84,78 @@ test('budgeted VFX lights stay registered at zero intensity between explosions',
   assert.equal(vfx.lightBudget, 1);
   vfx.setQuality(getQualitySettings('low'));
   vfx.flashLight(0, 1, 0); assert.ok(vfx.lightPool.every((s) => !s.light.visible));
+});
+
+test('prop surface profile classification covers major Meteor Crater landmarks', () => {
+  assert.equal(classifyPropSurfaceProfile('obj_Rocket_43'), 'metal_rust');
+  assert.equal(classifyPropSurfaceProfile('obj_Pole_66'), 'metal_rust');
+  assert.equal(classifyPropSurfaceProfile('obj_Billboard_48'), 'wood_sign');
+  assert.equal(classifyPropSurfaceProfile('obj_MineEntry_4'), 'wood_sign');
+  assert.equal(classifyPropSurfaceProfile('obj_Cactus1_153'), 'cactus_bark');
+  assert.equal(classifyPropSurfaceProfile('obj_DonutShop_12'), 'concrete_stucco');
+  assert.equal(classifyPropSurfaceProfile('obj_Burger_94'), 'concrete_stucco');
+  assert.equal(classifyPropSurfaceProfile('obj_Observatory_3'), 'concrete_stucco');
+  assert.equal(classifyPropSurfaceProfile('obj_Theatre_7'), 'concrete_stucco');
+  assert.equal(classifyPropSurfaceProfile('obj_ServiceStation_42'), 'concrete_stucco');
+});
+
+test('atmosphere height fog uniforms and prop PS3 shader patching preserve special materials', () => {
+  const hf = createArenaAtmosphereUniforms();
+  assert.ok(hf.uHeightFogColor.value.isColor);
+  assert.ok(Number.isFinite(hf.uHeightFogBaseY.value));
+  assert.ok(Number.isFinite(hf.uHeightFogTopY.value));
+  assert.ok(hf.uHeightFogDensity.value > 0);
+
+  const dummyTex = new THREE.Texture();
+  const details = { cliffAlbedo: dummyTex, cliffNormal: dummyTex, groundAlbedo: dummyTex, asphaltNormal: dummyTex };
+
+  const rocketMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.0 });
+  patchPropMaterialPS3(rocketMat, details, 'metal_rust', hf);
+  assert.equal(rocketMat.userData.__ps3PropPatched, true);
+  assert.equal(rocketMat.userData.__ps3Profile, 'metal_rust');
+  assert.equal(rocketMat.customProgramCacheKey(), 'v8_ps3_prop_v1_metal_rust');
+  assert.ok(rocketMat.metalness >= 0.24);
+
+  const portalMat = new THREE.MeshStandardMaterial({ name: 'pitch_black_portal' });
+  patchPropMaterialPS3(portalMat, details, 'concrete_stucco', hf);
+  assert.equal(portalMat.userData.__ps3PropPatched, undefined);
+
+  const glassMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5 });
+  patchPropMaterialPS3(glassMat, details, 'concrete_stucco', hf);
+  assert.equal(glassMat.userData.__ps3PropPatched, undefined);
+});
+
+test('mounted weapon PBR steel profile and barrel thermal glow cool cleanly and respect PS1 mode', () => {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.0 });
+  const animTarget = new THREE.Group();
+  const mount = {
+    id: 'cannon',
+    animTarget,
+    basePos: new THREE.Vector3(0, 0, 0),
+    recoil: 0,
+    heat: 0,
+    heatMats: [mat],
+  };
+
+  const fakeCombat = Object.create(ArenaCombatSystem.prototype);
+  fakeCombat._renderMode = 'remaster';
+  fakeCombat._applyWeaponMetallicProfile(mount, false);
+  assert.equal(mat.metalness, 0.74);
+  assert.equal(mat.roughness, 0.34);
+  assert.equal(mat.emissiveIntensity, 0);
+
+  fakeCombat._triggerMountFire(mount, 'cannon');
+  assert.equal(mount.recoil, 1.0);
+  assert.ok(mount.heat >= 0.9);
+
+  fakeCombat._updateMountRecoil(mount, 0.1);
+  assert.ok(mount.recoil < 1.0 && mount.heat < 0.95);
+  assert.ok(mat.emissiveIntensity > 0);
+  assert.ok(animTarget.position.z < 0);
+
+  fakeCombat._renderMode = 'ps1';
+  fakeCombat._applyWeaponMetallicProfile(mount, true);
+  fakeCombat._updateMountRecoil(mount, 0.1);
+  assert.equal(mat.metalness, 0.0);
+  assert.equal(mat.emissiveIntensity, 0);
 });

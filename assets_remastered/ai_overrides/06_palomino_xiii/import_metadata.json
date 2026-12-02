@@ -1,0 +1,235 @@
+{
+  "tool": "built-in image_gen",
+  "vehicle_index": 6,
+  "source_texture_count": 31,
+  "refined_maps": [
+    {
+      "id": "11",
+      "generated_file": "exec-517d3a8b-2889-469d-9845-767ec2d8b9f2.png",
+      "crop": [
+        0,
+        0,
+        1649,
+        954
+      ],
+      "reference_size": [
+        128,
+        74
+      ],
+      "imported_size": [
+        673,
+        389
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "12",
+      "generated_file": "exec-e5813f75-7b47-4468-8990-67c64eebd315.png",
+      "crop": [
+        0,
+        0,
+        1897,
+        829
+      ],
+      "reference_size": [
+        128,
+        56
+      ],
+      "imported_size": [
+        768,
+        336
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "19",
+      "generated_file": "exec-1b633142-4a9b-4a93-b500-2f6b23272344.png",
+      "crop": [
+        0,
+        0,
+        2167,
+        726
+      ],
+      "reference_size": [
+        112,
+        34
+      ],
+      "imported_size": [
+        768,
+        233
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "20",
+      "generated_file": "exec-0c2bddf9-d5c1-46ec-825e-4a470c1736bd.png",
+      "crop": [
+        0,
+        172,
+        2170,
+        554
+      ],
+      "reference_size": [
+        352,
+        62
+      ],
+      "imported_size": [
+        768,
+        135
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "24",
+      "generated_file": "exec-f832d091-9e33-4f86-a9ef-cd5391f67166.png",
+      "crop": [
+        0,
+        0,
+        1870,
+        841
+      ],
+      "reference_size": [
+        80,
+        36
+      ],
+      "imported_size": [
+        763,
+        343
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "25",
+      "generated_file": "exec-baf18e3f-83de-4e7d-b548-2b91e3f122de.png",
+      "crop": [
+        0,
+        0,
+        1193,
+        1318
+      ],
+      "reference_size": [
+        96,
+        106
+      ],
+      "imported_size": [
+        487,
+        538
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "26",
+      "generated_file": "exec-d00c8c77-4e68-46e2-b746-82c9b7212f83.png",
+      "crop": [
+        0,
+        0,
+        2167,
+        726
+      ],
+      "reference_size": [
+        88,
+        28
+      ],
+      "imported_size": [
+        768,
+        244
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "28",
+      "generated_file": "exec-b59b6ce1-930e-4273-ab96-fc945774593e.png",
+      "crop": [
+        0,
+        0,
+        2172,
+        724
+      ],
+      "reference_size": [
+        144,
+        46
+      ],
+      "imported_size": [
+        768,
+        245
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "29",
+      "generated_file": "exec-e1f82751-910b-4ac3-a2f6-e79eb3042f08.png",
+      "crop": [
+        0,
+        0,
+        1431,
+        1099
+      ],
+      "reference_size": [
+        112,
+        86
+      ],
+      "imported_size": [
+        584,
+        449
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "05",
+      "generated_file": "exec-f06551e7-dc07-4763-b789-5b50e8a48700.png",
+      "crop": [
+        0,
+        0,
+        2048,
+        768
+      ],
+      "reference_size": [
+        80,
+        30
+      ],
+      "imported_size": [
+        768,
+        288
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "07",
+      "generated_file": "exec-2e542d6f-b486-4128-a1df-041bf9e0cb7a.png",
+      "crop": [
+        0,
+        179,
+        2170,
+        544
+      ],
+      "reference_size": [
+        416,
+        70
+      ],
+      "imported_size": [
+        768,
+        129
+      ],
+      "native_alpha_restored": true
+    },
+    {
+      "id": "08",
+      "generated_file": "exec-0a2684c0-4ec3-481d-8911-a4a1f5382fa0.png",
+      "crop": [
+        0,
+        0,
+        1289,
+        1220
+      ],
+      "reference_size": [
+        112,
+        106
+      ],
+      "imported_size": [
+        526,
+        498
+      ],
+      "native_alpha_restored": true
+    }
+  ]
+}

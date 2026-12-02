@@ -1,0 +1,221 @@
+{
+  "tool": "built-in image_gen",
+  "textures": [
+    {
+      "id": "15",
+      "generated_file": "exec-77065e0d-0284-4bad-99b9-45e4427efa0c.png",
+      "crop": [
+        0,
+        162,
+        2170,
+        557
+      ],
+      "reference_size": [
+        352,
+        64
+      ],
+      "import_size": [
+        768,
+        140
+      ]
+    },
+    {
+      "id": "18",
+      "generated_file": "exec-efa244bf-02f2-4fbe-92e9-6f74403320e7.png",
+      "crop": [
+        0,
+        0,
+        2138,
+        735
+      ],
+      "reference_size": [
+        128,
+        44
+      ],
+      "import_size": [
+        768,
+        264
+      ]
+    },
+    {
+      "id": "19",
+      "generated_file": "exec-582517d5-efa1-4949-b8d1-13720dfec874.png",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "reference_size": [
+        96,
+        96
+      ],
+      "import_size": [
+        512,
+        512
+      ]
+    },
+    {
+      "id": "25",
+      "generated_file": "exec-c6fc2e99-9c6d-445c-b543-5862532b8d94.png",
+      "crop": [
+        0,
+        0,
+        1774,
+        887
+      ],
+      "reference_size": [
+        128,
+        64
+      ],
+      "import_size": [
+        724,
+        362
+      ]
+    },
+    {
+      "id": "26",
+      "generated_file": "exec-ad5b0bf5-4303-426f-8755-5cd413e6972b.png",
+      "crop": [
+        0,
+        206,
+        2169,
+        540
+      ],
+      "reference_size": [
+        208,
+        32
+      ],
+      "import_size": [
+        768,
+        118
+      ]
+    },
+    {
+      "id": "00",
+      "generated_file": "exec-f6534dc9-056c-4c92-8408-61afa6073a86.png",
+      "crop": [
+        0,
+        166,
+        2170,
+        554
+      ],
+      "reference_size": [
+        448,
+        80
+      ],
+      "import_size": [
+        768,
+        137
+      ]
+    },
+    {
+      "id": "04",
+      "generated_file": "exec-4fcbdb36-2fd1-4716-a0b9-e351197bd4ce.png",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "reference_size": [
+        96,
+        96
+      ],
+      "import_size": [
+        512,
+        512
+      ]
+    },
+    {
+      "id": "06",
+      "generated_file": "exec-4f4cd5b7-0937-4eb6-8bcb-d059a1b878c1.png",
+      "crop": [
+        0,
+        0,
+        1840,
+        854
+      ],
+      "reference_size": [
+        112,
+        52
+      ],
+      "import_size": [
+        751,
+        349
+      ]
+    },
+    {
+      "id": "09",
+      "generated_file": "exec-b52014dc-505e-45cd-a8e2-5b1acb007171.png",
+      "crop": [
+        0,
+        195,
+        2170,
+        529
+      ],
+      "reference_size": [
+        208,
+        32
+      ],
+      "import_size": [
+        768,
+        118
+      ]
+    },
+    {
+      "id": "03",
+      "generated_file": "exec-5029769c-629f-43ea-bf6c-d2b914e583b0.png",
+      "crop": [
+        0,
+        0,
+        1942,
+        809
+      ],
+      "reference_size": [
+        192,
+        80
+      ],
+      "import_size": [
+        768,
+        320
+      ]
+    },
+    {
+      "id": "wheel_01",
+      "generated_file": "exec-3465280e-1a96-4d98-99d1-f918d49e98cb.png",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "reference_size": [
+        192,
+        192
+      ],
+      "import_size": [
+        384,
+        384
+      ]
+    },
+    {
+      "id": "wheel_06",
+      "generated_file": "exec-29e7e2a5-2650-429b-a4ac-9e1389f385bf.png",
+      "crop": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "reference_size": [
+        192,
+        192
+      ],
+      "import_size": [
+        384,
+        384
+      ]
+    }
+  ]
+}

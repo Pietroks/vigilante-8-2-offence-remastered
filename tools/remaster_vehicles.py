@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import copy
 import io
 import json
 import math
@@ -293,7 +294,18 @@ def load_ai_override_texture(
             if not 0 <= u0 < u1 <= 1 or not 0 <= v0 < v1 <= 1:
                 raise ValueError('Native identity region must be a normalized UV rectangle')
             x0, x1, y0, y1 = round(u0 * tw), round(u1 * tw), round(v0 * th), round(v1 * th)
-            rgb_arr[y0:y1, x0:x1] = source_rgb[y0:y1, x0:x1]
+            feather = float(region.get('feather_fraction', 0))
+            if not 0 <= feather < .5:
+                raise ValueError('Native identity feather must be between zero and 0.5')
+            if feather > 0:
+                height, width = y1 - y0, x1 - x0
+                yy, xx = np.mgrid[:height, :width]
+                edge = np.minimum(np.minimum(xx, width - 1 - xx), np.minimum(yy, height - 1 - yy))
+                weight = np.clip(edge / max(1, min(width, height) * feather), 0, 1)[..., None]
+                area = rgb_arr[y0:y1, x0:x1]
+                rgb_arr[y0:y1, x0:x1] = np.round(source_rgb[y0:y1, x0:x1] * weight + area * (1 - weight)).astype(np.uint8)
+            else:
+                rgb_arr[y0:y1, x0:x1] = source_rgb[y0:y1, x0:x1]
 
     if has_alpha:
         a_img = Image.fromarray(ref_arr[:, :, 3])
@@ -496,6 +508,7 @@ def generate_pbr_maps(
         # enamel is a dielectric; its printed decals must not become embossing.
         roles = {
             'paint': (0.0, 0.34, 0.12, 0.002, 0.004),
+            'weathered_paint': (0.0, 0.65, 0.24, 0.004, 0.008),
             'steel': (0.88, 0.46, 1.1, 0.008, 0.008),
             'chrome': (0.94, 0.22, 0.28, 0.003, 0.004),
             'rubber': (0.0, 0.88, 0.35, 0.012, 0.008),
@@ -883,6 +896,7 @@ def subdivide_buckets_pn(
     levels: int = 1,
     crease_deg: float = 52.0,
     curvature_weight: float = 0.14,
+    flat_materials: set[int] | None = None,
 ) -> dict[int, dict]:
     """
     Crack-free, crease-preserving curved PN-Triangle / Hermite edge subdivision across all
@@ -908,7 +922,8 @@ def subdivide_buckets_pn(
             collections.defaultdict(list)
         )
 
-        for bkt in cur_buckets.values():
+        flat_edges = set()
+        for material_index, bkt in cur_buckets.items():
             pos = bkt["pos"]
             nrm = bkt["nrm"]
             ntris = len(pos) // 3
@@ -927,13 +942,15 @@ def subdivide_buckets_pn(
                 for ka, kb in ((k0, k1), (k1, k2), (k2, k0)):
                     ek = (ka, kb) if ka <= kb else (kb, ka)
                     edge_fnorms[ek].append(fn)
+                    if material_index in (flat_materials or ()):
+                        flat_edges.add(ek)
 
         smooth_vnorm = {k: v_norm((v[0], v[1], v[2])) for k, v in v_norm_acc.items()}
 
         # Determine which edges are smooth (curved) vs sharp (linear)
         smooth_edges: set[tuple[tuple[int, int, int], tuple[int, int, int]]] = set()
         for ek, fns in edge_fnorms.items():
-            if len(fns) >= 2:
+            if len(fns) >= 2 and ek not in flat_edges:
                 # Check minimum dot product among incident face normals
                 n_ref = fns[0]
                 is_smooth = all(
@@ -1156,6 +1173,8 @@ class GlbBuilder:
             appearance = (tex_bundle or {}).get('surface_profile', {}).get('appearance')
             if is_glass:
                 appearance = self.surface_profiles.get('glass', appearance)
+            elif is_wheel and self.surface_profiles.get('wheel'):
+                appearance = self.surface_profiles['wheel']
             elif tex_bundle is None:
                 kind = 'wheel_untextured' if is_wheel else 'chrome_untextured' if chrome else 'untextured'
                 appearance = self.surface_profiles.get(kind, appearance)
@@ -1595,9 +1614,17 @@ def add_hd_undercarriage_and_axles(
     strut_col = (0.34, 0.36, 0.40)
 
     # Compute safe underbody anchor height (embedded slightly inside the lower chassis)
-    body_floor_y = by0 + min(0.22, (by1 - by0) * 0.16)
-    rail_y_top = body_floor_y + 0.08
-    rail_y_bot = body_floor_y - 0.06
+    is_heavy_6w = len(pairs) >= 3
+    body_floor_y = by0 + min(0.24 if is_heavy_6w else 0.22, (by1 - by0) * 0.16)
+    rail_y_top = body_floor_y + (0.11 if is_heavy_6w else 0.08)
+    rail_y_bot = body_floor_y - (0.09 if is_heavy_6w else 0.06)
+
+    axle_r = 0.082 if is_heavy_6w else 0.062
+    diff_half = 0.18 if is_heavy_6w else 0.14
+    strut_r = 0.058 if is_heavy_6w else 0.048
+    arm_r = 0.046 if is_heavy_6w else 0.036
+    rail_half_t = 0.095 if is_heavy_6w else 0.07
+    shaft_r = 0.058 if is_heavy_6w else 0.045
 
     z_axles = []
     half_tracks = []
@@ -1609,18 +1636,18 @@ def add_hd_undercarriage_and_axles(
         half_tracks.append(0.5 * abs(p_l[0] - p_r[0]))
 
         # 1) Solid axle shaft connecting left & right wheel hubs
-        _emit_cylinder_tube(bkt, p_l, p_r, radius=0.062, color=steel_dark, segs=10)
+        _emit_cylinder_tube(bkt, p_l, p_r, radius=axle_r, color=steel_dark, segs=10)
 
         # 2) Rear/mid differential pumpkin housing
         if l_id in (0x8002, 0x8004):
             _emit_box(
                 bkt,
-                mid_x - 0.14,
-                mid_x + 0.14,
-                mid_y - 0.13,
-                mid_y + 0.13,
-                mid_z - 0.14,
-                mid_z + 0.14,
+                mid_x - diff_half,
+                mid_x + diff_half,
+                mid_y - diff_half * 0.92,
+                mid_y + diff_half * 0.92,
+                mid_z - diff_half,
+                mid_z + diff_half,
                 steel_mid,
             )
 
@@ -1629,14 +1656,14 @@ def add_hd_undercarriage_and_axles(
             sign = 1.0 if px >= mid_x else -1.0
             inboard_x = mid_x + sign * max(abs(px - mid_x) * 0.52, 0.28)
             hub_inner = (px - sign * 0.14, py, pz)
-            # Upper shock tower inside wheel arch
-            tower_top = (inboard_x, max(rail_y_top, py + 0.24), pz)
-            _emit_cylinder_tube(bkt, hub_inner, tower_top, radius=0.048, color=strut_col, segs=8)
+            # Upper shock tower inside wheel arch (reaches solidly into the frame rail!)
+            tower_top = (inboard_x, max(rail_y_top, py + 0.28), pz)
+            _emit_cylinder_tube(bkt, hub_inner, tower_top, radius=strut_r, color=strut_col, segs=8)
             # Lower A-arm connecting hub horizontally to chassis rail
-            arm_anchor_f = (inboard_x, max(rail_y_bot, py + 0.05), pz + 0.18)
-            arm_anchor_r = (inboard_x, max(rail_y_bot, py + 0.05), pz - 0.18)
-            _emit_cylinder_tube(bkt, hub_inner, arm_anchor_f, radius=0.036, color=steel_dark, segs=6)
-            _emit_cylinder_tube(bkt, hub_inner, arm_anchor_r, radius=0.036, color=steel_dark, segs=6)
+            arm_anchor_f = (inboard_x, max(rail_y_bot, py + 0.06), pz + 0.22)
+            arm_anchor_r = (inboard_x, max(rail_y_bot, py + 0.06), pz - 0.22)
+            _emit_cylinder_tube(bkt, hub_inner, arm_anchor_f, radius=arm_r, color=steel_dark, segs=6)
+            _emit_cylinder_tube(bkt, hub_inner, arm_anchor_r, radius=arm_r, color=steel_dark, segs=6)
 
     # 4) Twin longitudinal chassis ladder frame rails & central driveshaft between front and rear axles
     if len(z_axles) >= 2:
@@ -1645,7 +1672,7 @@ def add_hd_undercarriage_and_axles(
         cx = 0.5 * (bx0 + bx1)
         for sign in (-1.0, 1.0):
             rx = cx + sign * rail_half_w
-            _emit_box(bkt, rx - 0.07, rx + 0.07, rail_y_bot, rail_y_top, z_min - 0.25, z_max + 0.25, steel_dark)
+            _emit_box(bkt, rx - rail_half_t, rx + rail_half_t, rail_y_bot, rail_y_top, z_min - 0.32, z_max + 0.32, steel_dark)
         # Central floor skid pan (thin dark belly plate so light doesn't leak awkwardly through hollow underside)
         _emit_box(
             bkt,
@@ -1653,14 +1680,14 @@ def add_hd_undercarriage_and_axles(
             cx + rail_half_w,
             rail_y_bot + 0.02,
             rail_y_top,
-            z_min - 0.15,
-            z_max + 0.15,
+            z_min - 0.18,
+            z_max + 0.18,
             (0.09, 0.10, 0.12),
         )
         # Driveshaft running between axles
         avg_axle_y = sum(0.5 * (p_l[1] + p_r[1]) for _, p_l, p_r in pairs) / len(pairs)
         _emit_cylinder_tube(
-            bkt, (cx, avg_axle_y + 0.02, z_min), (cx, avg_axle_y + 0.02, z_max), radius=0.045, color=steel_mid, segs=8
+            bkt, (cx, avg_axle_y + 0.02, z_min), (cx, avg_axle_y + 0.02, z_max), radius=shaft_r, color=steel_mid, segs=8
         )
 
 
@@ -1703,6 +1730,114 @@ def _emit_thruster_nozzle_collar(
         bkt["pos"].extend((t0, b0, b1, t0, b1, t1))
         bkt["nrm"].extend((n0, n0, n1, n0, n1, n1))
         bkt["col"].extend((c_outer, c_inner, c_inner, c_outer, c_inner, c_outer))
+
+
+def _connect_hover_nozzle_mounts(builder, body_buckets, markers):
+    """Join front collars to the nearest gold pod surface, never a tall roof post."""
+    triangles = []
+    for bucket in body_buckets.values():
+        for i in range(0, len(bucket['pos']), 3):
+            colors = np.asarray(bucket['col'][i:i + 3])
+            # Do not mistake an existing dark titanium collar for its gold pod.
+            if np.max(colors[:, 0]) < .30 and np.max(colors[:, 1]) < .30 and np.max(colors[:, 2]) < .35:
+                continue
+            triangles.append(np.asarray(bucket['pos'][i:i + 3], dtype=float))
+
+    def closest(point, a, b, c):
+        ab, ac = b - a, c - a
+        normal = np.cross(ab, ac)
+        norm2 = float(np.dot(normal, normal))
+        candidates = []
+        if norm2 > 1e-12:
+            projected = point - normal * np.dot(point - a, normal) / norm2
+            d00, d01, d11 = np.dot(ab, ab), np.dot(ab, ac), np.dot(ac, ac)
+            d20, d21 = np.dot(projected - a, ab), np.dot(projected - a, ac)
+            denom = d00 * d11 - d01 * d01
+            if abs(denom) > 1e-12:
+                u, v = (d11 * d20 - d01 * d21) / denom, (d00 * d21 - d01 * d20) / denom
+                if u >= -1e-7 and v >= -1e-7 and u + v <= 1 + 1e-7:
+                    candidates.append(projected)
+        for x, y in [(a, b), (b, c), (c, a)]:
+            edge = y - x
+            t = np.clip(np.dot(point - x, edge) / max(1e-12, np.dot(edge, edge)), 0, 1)
+            candidates.append(x + edge * t)
+        return min(candidates, key=lambda q: float(np.dot(q - point, q - point)))
+
+    mounts = []
+    for name, (px, py, pz), _radius in markers:
+        if pz <= 0:
+            continue  # Original rear collars already meet their pods.
+        lower = np.array([px, py + .12, pz])
+        candidates = []
+        for triangle in triangles:
+            contact = closest(lower, *triangle)
+            distance = float(np.linalg.norm(contact - lower))
+            if lower[1] - .01 <= contact[1] <= lower[1] + .45 and .03 < distance <= .45:
+                candidates.append((distance, contact))
+        if not candidates:
+            raise ValueError(f'No nearby pod surface for {name}')
+        distance, contact = min(candidates, key=lambda item: item[0])
+        upper = contact + (contact - lower) / distance * .025
+        material = builder.get_material(tex_key=None, tex_bundle=None, chrome=False,
+            clearcoat=False, semi=False, abr=0, is_wheel=False)
+        _emit_cylinder_tube(body_buckets[material], tuple(lower), tuple(upper), radius=.075,
+                            color=(.20, .22, .26), segs=10)
+        mounts.append(dict(name=name, lower=lower.tolist(), upper=upper.tolist(),
+                           contact=contact.tolist(), radius=.075))
+    return mounts
+
+
+def _rotate_rest_point(point, pitch):
+    x, y, z = point
+    c, s = math.cos(pitch), math.sin(pitch)
+    return (x, y * c - z * s, y * s + z * c)
+
+
+def _align_four_wheel_rest_pose(body_buckets, anim_nodes, wheel_nodes):
+    """Level the tire contact patches by rigidly pitching the entire assembly.
+
+    Front/rear tires have different radii and source hub heights. Moving only
+    hubs or scaling tires would detach axles or alter the original wheel shape.
+    """
+    clouds = []
+    for name, buckets, origin, _shared in wheel_nodes:
+        points = np.array([p for b in buckets.values() for p in b['pos']], dtype=float) + origin
+        clouds.append((name, points))
+    front = np.concatenate([p for name, p in clouds if name.startswith('wheel_f')])
+    rear = np.concatenate([p for name, p in clouds if name.startswith('wheel_r')])
+
+    def gap(pitch):
+        c, s = math.cos(pitch), math.sin(pitch)
+        return float(np.min(front[:, 1] * c - front[:, 2] * s) - np.min(rear[:, 1] * c - rear[:, 2] * s))
+
+    low, high = -.15, .15
+    if not gap(low) >= 0 >= gap(high):
+        raise ValueError('Cannot align original tire contacts within a safe neutral pitch')
+    for _ in range(50):
+        middle = (low + high) / 2
+        if gap(middle) > 0:
+            low = middle
+        else:
+            high = middle
+    pitch = (low + high) / 2
+    seen = set()
+
+    def rotate_buckets(buckets):
+        if id(buckets) in seen:
+            return
+        seen.add(id(buckets))
+        for bucket in buckets.values():
+            for key in ['pos', 'nrm']:
+                bucket[key] = [_rotate_rest_point(v, pitch) for v in bucket[key]]
+
+    rotate_buckets(body_buckets)
+    for _name, buckets in anim_nodes:
+        rotate_buckets(buckets)
+    result = []
+    for name, buckets, origin, shared in wheel_nodes:
+        rotate_buckets(buckets)
+        result.append((name, buckets, _rotate_rest_point(origin, pitch), shared))
+    return pitch, result
 
 
 def build_vehicle_variant_glb(
@@ -1949,9 +2084,25 @@ def build_vehicle_variant_glb(
         if w_bkt:
             wheel_nodes_data.append((f"{w_label}_{scur}", w_bkt, w_origin, False))
 
+    geometry_features = None
+    far_body = None
+    detail_source = None
+    if hd_mode and veh_index == 7:
+        from guerrero_geometry import rebuild_windows
+        geometry_features = {'windows': rebuild_windows(builder, body_buckets)}
+        detail_source = copy.deepcopy(body_buckets)
+        far_body = subdivide_buckets_pn(copy.deepcopy(body_buckets), levels=1, crease_deg=52., curvature_weight=.14)
+
     # Apply Crease-Preserving PN-Triangle Curved Subdivision in HD Remaster mode!
     if hd_mode and not preserve_native_geometry:
-        body_buckets = subdivide_buckets_pn(body_buckets, levels=1, crease_deg=52.0, curvature_weight=0.14)
+        body_buckets = subdivide_buckets_pn(body_buckets, levels=2 if veh_index == 7 else 1,
+            crease_deg=70.0 if veh_index == 7 else 52.0, curvature_weight=0.20 if veh_index == 7 else 0.14,
+            flat_materials={mi for key,mi in builder._mat_cache.items() if key[0] in [('veh',8),('veh',24)]}
+                if veh_index == 7 else None)
+        if veh_index == 7:
+            from guerrero_geometry import crown_roof, add_native_details
+            crown_roof(builder, body_buckets)
+            geometry_features.update(add_native_details(builder, body_buckets, _emit_cylinder_tube, detail_source))
 
         b_xs, b_ys, b_zs = [], [], []
         for bkt in body_buckets.values():
@@ -1964,6 +2115,9 @@ def build_vehicle_variant_glb(
                 axle_sockets,
                 (min(b_xs), max(b_xs), min(b_ys), max(b_ys), min(b_zs), max(b_zs)),
             )
+            if far_body is not None:
+                add_hd_undercarriage_and_axles(builder, far_body, axle_sockets,
+                    (min(b_xs), max(b_xs), min(b_ys), max(b_ys), min(b_zs), max(b_zs)))
 
         # Subdivide animated nodes (e.g. Goliath tank treads & Palomino energy dome) cleanly too!
         anim_nodes_data = [
@@ -1973,9 +2127,23 @@ def build_vehicle_variant_glb(
 
         new_wheel_nodes = []
         for wname, wbkt, wpos, is_shared in wheel_nodes_data:
-            wbkt_hd = subdivide_buckets_pn(wbkt, levels=2, crease_deg=56.0, curvature_weight=0.145)
+            if veh_index == 7:
+                from guerrero_geometry import rounded_wheel
+                wbkt_hd = rounded_wheel(builder, wbkt)
+            else:
+                wbkt_hd = subdivide_buckets_pn(wbkt, levels=2, crease_deg=56.0, curvature_weight=0.145)
             new_wheel_nodes.append((wname, wbkt_hd, wpos, is_shared))
         wheel_nodes_data = new_wheel_nodes
+
+    # Fit necks against the FINAL curved pod surfaces, not the coarse triangles:
+    # PN curvature can otherwise leave the front collars detached after export.
+    nozzle_mounts = _connect_hover_nozzle_mounts(builder, body_buckets, thruster_markers) if hd_mode and veh_index == 6 else []
+
+    if far_body is not None:
+        anim_nodes_data.append(('lod_far_chassis', far_body))
+    neutral_pitch = None
+    if hd_mode and veh_index == 7:
+        neutral_pitch, wheel_nodes_data = _align_four_wheel_rest_pose(body_buckets, anim_nodes_data, wheel_nodes_data)
 
     # Ground vehicle at Y = 0 (or hover +0.52m if volumetric thrusters are active in HD!) and center X / Z
     min_x = min_y = min_z = 1e9
@@ -2017,6 +2185,11 @@ def build_vehicle_variant_glb(
     builder.add_mesh_node("chassis", body_buckets, translation=(-cx, ground_y, -cz))
     for aname, abkt in anim_nodes_data:
         builder.add_mesh_node(aname, abkt, translation=(-cx, ground_y, -cz))
+    if far_body is not None:
+        for node in builder.nodes:
+            if node['name'] in ['chassis', 'lod_far_chassis']:
+                node['extras'] = {'vehicleLod': {'group': 'body',
+                    'distance': 24 if node['name'] == 'lod_far_chassis' else 0}}
     for wname, wbkt, (wx, wy, wz), _ in wheel_nodes_data:
         builder.add_mesh_node(wname, wbkt, translation=(wx - cx, wy + ground_y, wz - cz))
     for tname, (tx, ty, tz), _rad in thruster_markers:
@@ -2035,6 +2208,15 @@ def build_vehicle_variant_glb(
             "length": round(max_z - min_z, 3) if min_z < 1e8 else 0.0,
         },
         "file_size": out_glb.stat().st_size,
+        **({'geometry_features': geometry_features,
+            'lod_far_body_tris': sum(len(b['pos']) // 3 for b in far_body.values())}
+           if geometry_features else {}),
+        **({'neutral_pose': {'pitch_radians': neutral_pitch, 'chassis_translation': [-cx, ground_y, -cz]}}
+           if neutral_pitch is not None else {}),
+        **({'thruster_mounts': [dict(m, lower=[m['lower'][0] - cx, m['lower'][1] + ground_y, m['lower'][2] - cz],
+                                    upper=[m['upper'][0] - cx, m['upper'][1] + ground_y, m['upper'][2] - cz],
+                                    contact=[m['contact'][0] - cx, m['contact'][1] + ground_y, m['contact'][2] - cz])
+                               for m in nozzle_mounts]} if nozzle_mounts else {}),
     }
 
 
@@ -2133,7 +2315,7 @@ def main() -> None:
         texture_limits = json.loads(limits_path.read_text(encoding="utf-8")) if limits_path.is_file() else {}
         profiles_path = AI_OVERRIDE_DIR / f"{vi:02d}_{slug}" / 'surface_profiles.json'
         surface_profiles = json.loads(profiles_path.read_text(encoding='utf-8')) if profiles_path.is_file() else {}
-        preserve_native_geometry = vi == 4
+        preserve_native_geometry = vi == 5
         tex_hd, ai_cnt = prepare_texture_bundles(
             veh_xobf["textures"],
             hd_mode=True,
@@ -2143,7 +2325,7 @@ def main() -> None:
             ai_prefix="tex",
             ai_texture_limits=texture_limits,
             surface_profiles=surface_profiles,
-            native_texture_scale=8 if preserve_native_geometry else 4,
+            native_texture_scale=8 if (preserve_native_geometry or vi in (4, 6, 7)) else 4,
         )
 
         # Wheel UVs differ between cars. Local overrides refine this vehicle's
@@ -2156,6 +2338,8 @@ def main() -> None:
                 ai_override_dir=vehicle_wheel_dir, ai_prefix="wheel",
                 fallback_ai_override_dir=AI_OVERRIDE_DIR / "_wheels",
                 ai_max_dim=384,
+                ai_texture_limits=json.loads((vehicle_wheel_dir / 'texture_limits.json').read_text())
+                    if (vehicle_wheel_dir / 'texture_limits.json').is_file() else None,
             )
 
         # Save HD albedo + normal + metalrough maps for inspection / editing
@@ -2215,6 +2399,14 @@ def main() -> None:
                                            for n in read_glb(glb_hd.read_bytes())[0]['nodes']
                                            if n['name'].startswith('wheel_')],
                             collision_center_z=0)
+            elif vi in (4, 6, 7):
+                # Record subdivided HD geometry while retaining imported control
+                # pivots. Palomino has jet emitters instead of wheel nodes.
+                m_hd.update(geometry_source='hd_remaster_subdivided', source_textures_processed=len(tex_hd),
+                            wheel_anchors=[{'name': n['name'], 'position': n['translation']}
+                                           for n in read_glb(glb_hd.read_bytes())[0]['nodes']
+                                           if n['name'].startswith('wheel_')],
+                            collision_center_z=0)
             variants_ps1[var_name] = {"file": f"assets/vehicles/ps1/{glb_ps1.name}", **m_ps1}
             variants_hd[var_name] = {"file": f"assets/vehicles/hd/{glb_hd.name}", **m_hd}
 
@@ -2237,6 +2429,14 @@ def main() -> None:
             if preserve_native_geometry:
                 for points in entry['hardpoints'].values():
                     points['hd'] = dict(points['ps1'])
+            elif vi == 7:
+                for variant, points in entry['hardpoints'].items():
+                    source_doc = read_glb((OUT_WEB_BASE.parents[1] / variants_ps1[variant]['file']).read_bytes())[0]
+                    source_origin = next(n['translation'] for n in source_doc['nodes'] if n['name'] == 'chassis')
+                    pose = variants_hd[variant]['neutral_pose']
+                    points['hd'] = {name: [round(float(value), 6) for value in
+                        np.array(_rotate_rest_point(np.array(position) - source_origin, pose['pitch_radians']))
+                        + pose['chassis_translation']] for name, position in points['ps1'].items()}
         manifest_vehicles.append(entry)
 
         u_ps1 = variants_ps1.get("upgraded", variants_ps1["stock"])

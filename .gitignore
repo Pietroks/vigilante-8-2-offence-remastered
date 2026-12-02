@@ -19,3 +19,6 @@ __pycache__/
 .venv/
 .DS_Store
 Thumbs.db
+
+# Isolated local browser profiles used to inspect El Guerrero
+/tmp/guerrero-*/

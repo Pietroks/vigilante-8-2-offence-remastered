@@ -5,7 +5,7 @@ import { updateTireLoads, solveTireForces } from './tireLoads.js';
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 export function getHandlingDimensions(vehicle, variant = 'stock', renderMode = 'remaster') {
   const bundle = vehicle.variants[variant];
-  return renderMode !== 'ps1' && ['authored', 'native_preserved'].includes(bundle.hd.geometry_source)
+  return renderMode !== 'ps1' && ['authored', 'native_preserved', 'hd_remaster_subdivided'].includes(bundle.hd.geometry_source)
     ? { ...bundle.hd.dimensions, center_z: bundle.hd.collision_center_z || 0, fullHull: true }
     : bundle.ps1.dimensions;
 }

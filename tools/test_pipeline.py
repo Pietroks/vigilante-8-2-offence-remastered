@@ -12,6 +12,90 @@ from optimize_glb import compress_png, optimize_glb_bytes, read_glb
 
 
 class PipelineTests(unittest.TestCase):
+    def test_flat_bed_material_protects_shared_edges_from_curved_subdivision(self):
+        import numpy as np
+        from remaster_vehicles import subdivide_buckets_pn
+        a=(0,0,0);b=(1,0,0);c=(0,0,1);d=(1,0,1)
+        data={0:dict(pos=[a,b,c,c,b,d],nrm=[(0,1,0),(.4,.9,0),(0,.9,.4),(0,.9,.4),(.4,.9,0),(.3,.9,.3)],
+                     col=[(1,1,1)]*6,uv=[],has_uv=False)}
+        protected=subdivide_buckets_pn(data,levels=2,crease_deg=80,curvature_weight=.2,flat_materials={0})
+        linear=subdivide_buckets_pn(data,levels=2,curvature_weight=0)
+        np.testing.assert_array_equal(protected[0]['pos'],linear[0]['pos'])
+        curved=subdivide_buckets_pn(data,levels=2,crease_deg=80,curvature_weight=.2)
+        self.assertGreater(float(np.abs(np.array(curved[0]['pos'])-protected[0]['pos']).max()),1e-4)
+
+    def test_guerrero_rounded_tires_keep_native_bounds_uvs_and_nonmetallic_rubber(self):
+        import numpy as np
+        from guerrero_geometry import rounded_wheel
+        from remaster_vehicles import GlbBuilder
+        source = PROJECT_ROOT / 'web/public/assets/vehicles/ps1/el_guerrero_stock.glb'
+        doc, binary = read_glb(source.read_bytes())
+        wheel = next(n for n in doc['nodes'] if n['name'].startswith('wheel_fl'))
+        buckets = {}
+        for primitive in doc['meshes'][wheel['mesh']]['primitives']:
+            data = {}
+            for name, attr in [('pos','POSITION'),('nrm','NORMAL'),('col','COLOR_0'),('uv','TEXCOORD_0')]:
+                if attr not in primitive['attributes']:data[name]=[];continue
+                a=doc['accessors'][primitive['attributes'][attr]];v=doc['bufferViews'][a['bufferView']]
+                width=2 if name=='uv' else 3
+                data[name]=np.frombuffer(binary,'<f4',a['count']*width,a.get('byteOffset',0)+v.get('byteOffset',0)).reshape(-1,width).tolist()
+            data['has_uv']=bool(data['uv']);buckets[primitive['material']]=data
+        builder=GlbBuilder(hd_mode=True);builder.materials=doc['materials']
+        result=rounded_wheel(builder,buckets)
+        old=np.array([p for b in buckets.values() for p in b['pos']])
+        new=np.array([p for b in result.values() for p in b['pos']])
+        np.testing.assert_allclose(new.min(0),old.min(0),atol=1e-6)
+        np.testing.assert_allclose(new.max(0),old.max(0),atol=1e-6)
+        for b in result.values():
+            self.assertEqual(len(b['pos']),len(b['nrm']))
+            self.assertTrue(np.isfinite(b['pos']).all())
+            np.testing.assert_allclose(np.linalg.norm(b['nrm'],axis=1),1,atol=1e-5)
+            if b['has_uv']:self.assertEqual(len(b['pos']),len(b['uv']))
+        rubber=next(m for m in builder.materials if m.get('name')=='guerrero_tire_rubber')
+        self.assertEqual(rubber['pbrMetallicRoughness']['metallicFactor'],0)
+        self.assertGreater(rubber['pbrMetallicRoughness']['roughnessFactor'],.7)
+
+    def test_four_wheel_rest_pose_is_rigid_and_levels_both_axles(self):
+        import numpy as np
+        from remaster_vehicles import _align_four_wheel_rest_pose, _rotate_rest_point
+        body = {0: {'pos': [(0, 1, 0), (1, 2, 3)], 'nrm': [(0, 1, 0)]}}
+        wheels = []
+        for name, x, y, z in [('wheel_fl', 1, .7, 2), ('wheel_fr', -1, .7, 2),
+                               ('wheel_rl', 1, .5, -2), ('wheel_rr', -1, .5, -2)]:
+            wheels.append((name, {0: {'pos': [(0, -.5, 0), (0, .5, 0)], 'nrm': [(0, 1, 0)]}}, (x,y,z), 0))
+        pitch, result = _align_four_wheel_rest_pose(body, [], wheels)
+        self.assertTrue(0 < pitch < .1)
+        lows = [min(p[1] + origin[1] for p in buckets[0]['pos']) for _,buckets,origin,_ in result]
+        self.assertLess(max(lows)-min(lows), 1e-10)
+        self.assertAlmostEqual(float(np.linalg.norm(np.array(body[0]['pos'][1])-body[0]['pos'][0])), 11**.5)
+        for original, current in zip(wheels, result):
+            np.testing.assert_allclose(current[2], _rotate_rest_point(original[2], pitch))
+            self.assertAlmostEqual(float(np.linalg.norm(current[1][0]['nrm'][0])), 1)
+
+    def test_weathered_paint_is_rough_and_nonmetallic_without_exaggerated_relief(self):
+        import numpy as np
+        from remaster_vehicles import generate_pbr_maps
+        image = Image.new('RGB', (64, 32), '#716759')
+        normal, mr = generate_pbr_maps(image, surface_profile={'role': 'weathered_paint'})
+        data = np.array(mr)
+        self.assertEqual(int(data[:, :, 2].max()), 0)
+        self.assertTrue(155 < int(data[:, :, 1].mean()) < 180)
+        self.assertLess(int(np.abs(np.array(normal)[:, :, :2].astype(int) - 127).max()), 20)
+
+    def test_protected_label_can_blend_its_background_without_changing_the_native_center(self):
+        from tempfile import TemporaryDirectory
+        from remaster_vehicles import load_ai_override_texture
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'restored.png'
+            Image.new('RGB', (64, 64), 'red').save(source)
+            native = Image.new('RGB', (64, 64), 'blue')
+            restored = load_ai_override_texture(source, native, max_dim=64,
+                native_regions=[{'rect': [.125, .125, .875, .875], 'feather_fraction': .2}])
+            self.assertEqual(restored.getpixel((32, 32))[:3], (0, 0, 255))
+            self.assertEqual(restored.getpixel((8, 8))[:3], (255, 0, 0))
+            transition = restored.getpixel((11, 32))
+            self.assertTrue(0 < transition[0] < 255 and 0 < transition[2] < 255)
+
     def test_native_structure_lock_rejects_generated_large_shapes_and_palette_changes(self):
         import numpy as np
         from tempfile import TemporaryDirectory

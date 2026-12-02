@@ -1,0 +1,48 @@
+{
+  "2": {
+    "max_dim": 768,
+    "max_pixels": 262144,
+    "lock_native_structure": true,
+    "native_regions": [
+      {
+        "rect": [
+          0.86,
+          0,
+          1,
+          0.2
+        ]
+      }
+    ]
+  },
+  "7": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "11": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "20": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "25": {
+    "max_dim": 768,
+    "max_pixels": 262144,
+    "lock_native_structure": true
+  },
+  "28": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "32": {
+    "max_dim": 768,
+    "max_pixels": 262144,
+    "lock_native_structure": true
+  },
+  "33": {
+    "max_dim": 768,
+    "max_pixels": 262144,
+    "lock_native_structure": true
+  }
+}

@@ -1,0 +1,320 @@
+{
+  "textures": {
+    "0": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "1": {
+      "role": "glass",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08
+      }
+    },
+    "2": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "3": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "4": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "5": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "6": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "7": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "8": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "9": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "10": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "11": {
+      "role": "glass",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08
+      }
+    },
+    "12": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "13": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "14": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "15": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "16": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "17": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "18": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "19": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "20": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "21": {
+      "role": "glass",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08
+      }
+    },
+    "22": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "23": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "24": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "25": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "26": {
+      "role": "weathered_paint",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.18
+      }
+    },
+    "27": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    },
+    "28": {
+      "role": "glass",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08
+      }
+    },
+    "29": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.3,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.08,
+        "metalness": 0.4,
+        "roughness": 1
+      }
+    }
+  },
+  "glass": {
+    "color": "#28343d",
+    "metalness": 0,
+    "roughness": 0.35,
+    "clearcoat": 0.15,
+    "clearcoatRoughness": 0.2,
+    "envMapIntensity": 0.35,
+    "normalScale": 0.03
+  },
+  "wheel": {
+    "normalScale": 0.22,
+    "clearcoat": 0,
+    "roughness": 1,
+    "metalness": 1,
+    "envMapIntensity": 0.45
+  },
+  "untextured": {
+    "color": "#b1ab98",
+    "metalness": 0.08,
+    "roughness": 0.46,
+    "clearcoat": 0.18,
+    "clearcoatRoughness": 0.28,
+    "envMapIntensity": 0.5
+  }
+}

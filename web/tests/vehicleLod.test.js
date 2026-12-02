@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Group, Mesh, BoxGeometry, MeshBasicMaterial, PerspectiveCamera, Vector3 } from 'three';
+import { setupVehicleLods } from '../src/vehicleLod.js';
+test('vehicle LOD selects one body, retains its transform, and leaves steering and weapon mounts outside the switch', () => {
+  const root=new Group(), camera=new PerspectiveCamera();
+  const near=new Mesh(new BoxGeometry(),new MeshBasicMaterial()), far=near.clone();
+  near.name='chassis';far.name='lod_far_chassis';
+  near.position.set(.1,.6,.3);far.position.copy(near.position);
+  near.userData.vehicleLod={group:'body',distance:0};far.userData={vehicleLod:{group:'body',distance:24}};
+  const wheel=new Group(), weapon=new Group();root.add(near,far,wheel,weapon);
+  root.updateMatrixWorld(true);const before=near.getWorldPosition(new Vector3());
+  const [lod]=setupVehicleLods(root);root.updateMatrixWorld(true);
+  assert.deepEqual(near.getWorldPosition(new Vector3()),before);
+  camera.position.set(0,0,8);camera.updateMatrixWorld();lod.update(camera);
+  assert.equal(near.visible,true);assert.equal(far.visible,false);
+  camera.position.z=60;camera.updateMatrixWorld();lod.update(camera);
+  assert.equal(near.visible,false);assert.equal(far.visible,true);
+  assert.equal(wheel.parent,root);assert.equal(weapon.parent,root);
+  assert.deepEqual(setupVehicleLods(root),[]);
+});

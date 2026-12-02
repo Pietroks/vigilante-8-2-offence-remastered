@@ -1,0 +1,44 @@
+{
+  "0": {
+    "max_dim": 768,
+    "max_pixels": 262144,
+    "lock_native_structure": true
+  },
+  "4": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "6": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "9": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "15": {
+    "max_dim": 768,
+    "max_pixels": 262144,
+    "lock_native_structure": true
+  },
+  "18": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "19": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "26": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "3": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  },
+  "25": {
+    "max_dim": 768,
+    "max_pixels": 262144
+  }
+}

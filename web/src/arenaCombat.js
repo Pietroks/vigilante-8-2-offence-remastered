@@ -321,6 +321,7 @@ export class ArenaCombatSystem {
     nextGenVfx,
     livingWorld,
     onExplosionShock,
+    onCameraKick,
   }) {
     this.arenaGroup = arenaGroup;
     this.sampleHeight = sampleHeight;
@@ -345,6 +346,8 @@ export class ArenaCombatSystem {
     this.nextGenVfx = nextGenVfx || null;
     this.livingWorld = livingWorld || null;
     this.onExplosionShock = onExplosionShock || null;
+    this.onCameraKick = onCameraKick || null;
+    this._renderMode = this.getRenderMode ? this.getRenderMode() : "remaster";
 
     this.combatGroup = new THREE.Group();
     this.combatGroup.name = "arena_combat_group";
@@ -573,11 +576,68 @@ export class ArenaCombatSystem {
   // -------------------------------------------------------------------------
   // 2. Physical 3D Weapon Hardpoint Mounting & Recoil Rig
   // -------------------------------------------------------------------------
+  _applyWeaponMetallicProfile(mount, isPS1 = false) {
+    if (!mount?.heatMats?.length) return;
+    const isHeavySteel = ["cannon", "mg", "mortar", "bruiser", "flamer"].includes(mount.id);
+    for (const m of mount.heatMats) {
+      if (isPS1) {
+        m.metalness = 0.0;
+        m.roughness = 0.90;
+        m.envMapIntensity = 1.0;
+        m.emissiveIntensity = 0;
+      } else {
+        m.metalness = isHeavySteel ? 0.74 : 0.58;
+        m.roughness = 0.34;
+        m.envMapIntensity = 1.35;
+        if (m.emissive) m.emissive.setHex(0xff5a18);
+        const h = mount.heat || 0;
+        m.emissiveIntensity = h * h * 1.55;
+      }
+    }
+  }
+
+  _disposeMountResources(mount) {
+    if (!mount?.heatMats?.length) return;
+    for (const m of mount.heatMats) {
+      try {
+        m.dispose();
+      } catch {}
+    }
+    mount.heatMats = [];
+  }
+
+  _triggerMountFire(mount, wepId) {
+    if (!mount) return;
+    mount.recoil = 1.0;
+    const step =
+      wepId === "mg" ? 0.22 :
+      wepId === "flamer" ? 0.35 :
+      wepId === "rockets" || wepId === "homing" ? 0.68 :
+      0.95;
+    mount.heat = Math.min(1.0, (mount.heat || 0) + step);
+  }
+
   _buildMountedWeaponNode(wepId, hardpoints) {
     const tmpl = this.weaponTemplates[wepId];
     if (!tmpl) return null;
     const clone = tmpl.clone(true);
     this.applyMaterials(clone, false);
+
+    // Clone materials per weapon mount so brushed metal PBR & thermal barrel glow are independent
+    const clonedMap = new Map();
+    const heatMats = [];
+    clone.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      const cloneMat = (m) => {
+        if (!m) return m;
+        if (clonedMap.has(m)) return clonedMap.get(m);
+        const cm = m.clone();
+        clonedMap.set(m, cm);
+        heatMats.push(cm);
+        return cm;
+      };
+      obj.material = Array.isArray(obj.material) ? obj.material.map(cloneMat) : cloneMat(obj.material);
+    });
 
     const mountRoot = new THREE.Group();
     mountRoot.name = `mounted_wep_${wepId}`;
@@ -610,7 +670,7 @@ export class ArenaCombatSystem {
     const animTarget = barrelNode || recoilPivot;
     const basePos = animTarget.position.clone();
 
-    return {
+    const mount = {
       id: wepId,
       node: mountRoot,
       recoilPivot,
@@ -618,7 +678,11 @@ export class ArenaCombatSystem {
       basePos,
       muzzleLocal,
       recoil: 0,
+      heat: 0,
+      heatMats,
     };
+    this._applyWeaponMetallicProfile(mount, this._renderMode === "ps1");
+    return mount;
   }
 
   _buildShieldDomeNode() {
@@ -655,12 +719,19 @@ export class ArenaCombatSystem {
   }
 
   attachPlayerVehicle(vehicleRoot, vehIdx, variant, renderMode) {
+    this._renderMode = renderMode || (this.getRenderMode ? this.getRenderMode() : "remaster");
     this.nativeControllers?.clear();
     if (this.player.vehicleRoot) {
-      if (this.player.mgMount?.node) this.player.vehicleRoot.remove(this.player.mgMount.node);
+      if (this.player.mgMount?.node) {
+        this.player.vehicleRoot.remove(this.player.mgMount.node);
+        this._disposeMountResources(this.player.mgMount);
+      }
       if (this.player.shieldNode) this.player.vehicleRoot.remove(this.player.shieldNode);
       for (const s of this.player.slots) {
-        if (s?.mount?.node) this.player.vehicleRoot.remove(s.mount.node);
+        if (s?.mount?.node) {
+          this.player.vehicleRoot.remove(s.mount.node);
+          this._disposeMountResources(s.mount);
+        }
       }
     }
 
@@ -714,6 +785,7 @@ export class ArenaCombatSystem {
     if (this.player.vehicleRoot) {
       for (const s of this.player.slots) {
         if (s?.mount?.node) this.player.vehicleRoot.remove(s.mount.node);
+        if (s?.mount) this._disposeMountResources(s.mount);
       }
     }
     this.player.maxHp = getVehicleMaxHp(this.player.rawStats, this.player.variant, this.player.salvageBonuses.armor);
@@ -864,6 +936,7 @@ export class ArenaCombatSystem {
       if (old) {
         replacedName = WEAPONS_DB[old.id].short;
         if (old.mount?.node && this.player.vehicleRoot) this.player.vehicleRoot.remove(old.mount.node);
+        if (old.mount) this._disposeMountResources(old.mount);
       }
     }
 
@@ -902,6 +975,7 @@ export class ArenaCombatSystem {
     const old = this.player.slots[idx];
     const def = WEAPONS_DB[old.id];
     if (old.mount?.node && this.player.vehicleRoot) this.player.vehicleRoot.remove(old.mount.node);
+    if (old.mount) this._disposeMountResources(old.mount);
     this.player.slots[idx] = null;
     this.player.activeSlot = -1;
     this.player.hudDirty = true;
@@ -918,6 +992,7 @@ export class ArenaCombatSystem {
     if (slot.ammo <= 0) {
       const def = WEAPONS_DB[slot.id];
       if (slot.mount?.node && this.player.vehicleRoot) this.player.vehicleRoot.remove(slot.mount.node);
+      if (slot.mount) this._disposeMountResources(slot.mount);
       this.player.slots[slotIdx] = null;
       const nextOcc = this.player.slots.findIndex((s) => s !== null);
       this.player.activeSlot = nextOcc >= 0 ? nextOcc : -1;
@@ -1388,7 +1463,13 @@ export class ArenaCombatSystem {
   }
 
   clearEnemies() {
-    for (const e of this.enemies) this.combatGroup.remove(e.root);
+    for (const e of this.enemies) {
+      if (e.mgMount) this._disposeMountResources(e.mgMount);
+      for (const s of e.slots || []) {
+        if (s?.mount) this._disposeMountResources(s.mount);
+      }
+      this.combatGroup.remove(e.root);
+    }
     this.enemies = [];
     this.lockedEnemy = null;
     this.manualTarget = null;
@@ -1406,12 +1487,14 @@ export class ArenaCombatSystem {
     const idx = e.slots.findIndex((s) => s === null);
     const slotIdx = idx >= 0 ? idx : 0;
     if (e.slots[slotIdx]?.mount?.node) e.pivot.remove(e.slots[slotIdx].mount.node);
+    if (e.slots[slotIdx]?.mount) this._disposeMountResources(e.slots[slotIdx].mount);
     const mount = this._buildMountedWeaponNode(wepId, e.hardpoints);
     if (mount) e.pivot.add(mount.node);
     e.slots[slotIdx] = { id: wepId, ammo: def.pickupAmmo, mount };
   }
 
   async ensureEnemiesSpawned(renderMode, propsScene = null) {
+    this._renderMode = renderMode || (this.getRenderMode ? this.getRenderMode() : "remaster");
     const mySeq = ++this.spawnSeq;
     const meta = this.getArenaMeta();
     const manifest = this.getManifest();
@@ -1769,24 +1852,62 @@ export class ArenaCombatSystem {
     }
   }
 
+  _ensureCarPartAssets() {
+    if (this._carPartGeos) return;
+    this._carPartGeos = [
+      new THREE.BoxGeometry(1.15, 0.08, 0.92),        // Hood / roof panel
+      new THREE.BoxGeometry(1.55, 0.16, 0.24),        // Chrome bumper bar
+      new THREE.BoxGeometry(0.10, 0.65, 1.05),        // Bent door panel
+      new THREE.CylinderGeometry(0.32, 0.32, 0.09, 10), // Hubcap / wheel disc
+    ];
+    this._carPartMats = [
+      new THREE.MeshStandardMaterial({ color: 0x3b2c25, roughness: 0.58, metalness: 0.68 }), // Scorched body panel
+      new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.22, metalness: 0.92 }), // Bent chrome bumper
+      new THREE.MeshStandardMaterial({ color: 0x6b3a24, roughness: 0.68, metalness: 0.52 }), // Rusted twisted fender
+      new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.45, metalness: 0.78 }), // Dark chassis metal
+    ];
+  }
+
+  prewarmVfxMaterials(renderer, scene, camera) {
+    if (!renderer || !scene || !camera) return;
+    this._ensureCarPartAssets();
+    const warmupGroup = new THREE.Group();
+    warmupGroup.position.set(0, -9000, 0);
+    const mats = [
+      this.matPlank,
+      this.matGreenPlank,
+      this.matMetalDebris,
+      this.matTracer,
+      ...this._carPartMats,
+    ];
+    for (let i = 0; i < mats.length; i++) {
+      if (!mats[i]) continue;
+      const m = new THREE.Mesh(this._carPartGeos[i % this._carPartGeos.length], mats[i]);
+      m.frustumCulled = false;
+      warmupGroup.add(m);
+    }
+    const sprMat = new THREE.SpriteMaterial({
+      map: this.particleTex,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const spr = new THREE.Sprite(sprMat);
+    spr.frustumCulled = false;
+    warmupGroup.add(spr);
+    scene.add(warmupGroup);
+    try {
+      renderer.compile(scene, camera);
+    } catch {}
+    scene.remove(warmupGroup);
+    sprMat.dispose();
+  }
+
   // Pilar 2: Real-Time Detachable Car Body Parts (hoods, chrome bumpers, doors, hubcaps flying off with sparks!)
   spawnCarPartBurst(x, y, z, count = 3, flaming = false) {
-    if (!this._carPartGeos) {
-      this._carPartGeos = [
-        new THREE.BoxGeometry(1.15, 0.08, 0.92),        // Hood / roof panel
-        new THREE.BoxGeometry(1.55, 0.16, 0.24),        // Chrome bumper bar
-        new THREE.BoxGeometry(0.10, 0.65, 1.05),        // Bent door panel
-        new THREE.CylinderGeometry(0.32, 0.32, 0.09, 10), // Hubcap / wheel disc
-      ];
-      this._carPartMats = [
-        new THREE.MeshStandardMaterial({ color: 0x3b2c25, roughness: 0.58, metalness: 0.68 }), // Scorched body panel
-        new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.22, metalness: 0.92 }), // Bent chrome bumper
-        new THREE.MeshStandardMaterial({ color: 0x6b3a24, roughness: 0.68, metalness: 0.52 }), // Rusted twisted fender
-        new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.45, metalness: 0.78 }), // Dark chassis metal
-      ];
-    }
+    this._ensureCarPartAssets();
     for (let i = 0; i < count; i++) {
-      if (this.debris.length > 76) {
+      if (this.debris.length > 36) {
         const old = this.debris.shift();
         this.combatGroup.remove(old.mesh);
       }
@@ -1862,16 +1983,16 @@ export class ArenaCombatSystem {
       const pz = z - fz * 1.45 + rz * side * 1.15 + (Math.random() - 0.5) * 0.35;
       this.spawnParticle({
         x: px,
-        y: y + 0.35,
+        y: y + 0.25,
         z: pz,
-        vx: -fx * speed * 0.12 + (Math.random() - 0.5) * 1.5,
-        vy: 1.3 + Math.random() * 1.5,
-        vz: -fz * speed * 0.12 + (Math.random() - 0.5) * 1.5,
-        size: 1.1 + intensity * 0.65,
-        grow: 3.1,
-        life: 0.42 + Math.random() * 0.25,
+        vx: -fx * speed * 0.08 + (Math.random() - 0.5) * 1.0,
+        vy: 0.8 + Math.random() * 0.9,
+        vz: -fz * speed * 0.08 + (Math.random() - 0.5) * 1.0,
+        size: 0.48 + intensity * 0.32,
+        grow: 1.35,
+        life: 0.24 + Math.random() * 0.12,
         color: 0xc9a374,
-        opacity: Math.min(0.42, 0.20 * intensity),
+        opacity: Math.min(0.18, 0.14 * intensity),
       });
     }
   }
@@ -2098,7 +2219,8 @@ export class ArenaCombatSystem {
         return;
       }
       this.player.fireCd = wep.cooldown * 1.25;
-      if (mount) mount.recoil = 1.0;
+      this._triggerMountFire(mount, wep.id);
+      this.onCameraKick?.(0.85, 0.18, (Math.random() - 0.5) * 0.25, 2.2);
       const muzzle = this._getMountMuzzleWorld(mount, pc);
       this._executeWeaponCombo("player", pc, wep, muzzle, this.lockedEnemy, dmgMult, comboIdx);
       this._consumePlayerSlotAmmo(slotIdx, comboSpec.cost);
@@ -2106,7 +2228,7 @@ export class ArenaCombatSystem {
     }
 
     this.player.fireCd = wep.cooldown;
-    if (mount) mount.recoil = 1.0;
+    this._triggerMountFire(mount, wep.id);
     const muzzle = this._getMountMuzzleWorld(mount, pc);
 
     if (wep.id === "mines") {
@@ -2163,6 +2285,11 @@ export class ArenaCombatSystem {
     }
     this.audio?.playWeaponFire(wep.id, muzzle.x, muzzle.y, muzzle.z, true, false);
     this.player.shake = Math.min(1.0, this.player.shake + (wep.id === "cannon" ? 0.24 : 0.15));
+    if (wep.id === "cannon") {
+      this.onCameraKick?.(0.72, 0.14, (Math.random() - 0.5) * 0.16, 1.8);
+    } else if (wep.id === "mortar" || wep.id === "rockets" || wep.id === "homing") {
+      this.onCameraKick?.(0.45, 0.10, (Math.random() - 0.5) * 0.10, 1.1);
+    }
     this._consumePlayerSlotAmmo(slotIdx, 1);
   }
 
@@ -2332,6 +2459,7 @@ export class ArenaCombatSystem {
     if (owner === "player") {
       this.onPopup(`★ ${spInfo.name}! ★`, spInfo.color);
       this.player.shake = Math.min(1.3, this.player.shake + 0.38);
+      this.onCameraKick?.(0.85, 0.18, 0, 2.2);
     }
 
     const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
@@ -2871,6 +2999,9 @@ export class ArenaCombatSystem {
     }
     this.player.hp = Math.max(0, this.player.hp - dmg);
     this.player.shake = Math.min(1.3, this.player.shake + 0.35);
+    if (dmg >= 10) {
+      this.onCameraKick?.(0.45, 0.08, (Math.random() - 0.5) * 0.45, -1.5);
+    }
     if (opts.ignite) this.player.burnTimer = Math.max(this.player.burnTimer, 3.5);
     this._updateChassisDamageVisual(this.player.vehicleRoot, this.player.hp / Math.max(this.player.maxHp, 1), false);
 
@@ -2948,14 +3079,26 @@ export class ArenaCombatSystem {
   // 7. Per-Frame Update Loop (Lock-On, Portals, Repair Bays, FFA AI, VFX)
   // -------------------------------------------------------------------------
   _updateMountRecoil(mount, dt) {
-    if (!mount || mount.recoil <= 0) return;
-    mount.recoil = Math.max(0, mount.recoil - dt * 6.5);
-    const k = mount.recoil;
-    if (mount.id === "mortar") {
-      mount.animTarget.position.set(mount.basePos.x, mount.basePos.y - k * 0.24, mount.basePos.z);
-    } else {
-      const kickZ = mount.id === "cannon" ? 0.38 : mount.id === "mg" ? 0.14 : 0.24;
-      mount.animTarget.position.set(mount.basePos.x, mount.basePos.y, mount.basePos.z - k * kickZ);
+    if (!mount) return;
+    if (mount.recoil <= 0 && (mount.heat || 0) <= 0) return;
+
+    if (mount.recoil > 0) {
+      mount.recoil = Math.max(0, mount.recoil - dt * 6.5);
+      const k = mount.recoil;
+      if (mount.id === "mortar") {
+        mount.animTarget.position.set(mount.basePos.x, mount.basePos.y - k * 0.24, mount.basePos.z);
+      } else {
+        const kickZ = mount.id === "cannon" ? 0.38 : mount.id === "mg" ? 0.14 : 0.24;
+        mount.animTarget.position.set(mount.basePos.x, mount.basePos.y, mount.basePos.z - k * kickZ);
+      }
+    }
+
+    if ((mount.heat || 0) > 0) {
+      mount.heat = Math.max(0, mount.heat - dt * 1.15);
+      const glow = this._renderMode === "ps1" ? 0 : mount.heat * mount.heat * 1.55;
+      if (mount.heatMats) {
+        for (const m of mount.heatMats) m.emissiveIntensity = glow;
+      }
     }
   }
 
@@ -3040,6 +3183,20 @@ export class ArenaCombatSystem {
   }
 
   update(dt, elapsed, isFiring, renderMode, nightFactor = 0) {
+    if (renderMode && renderMode !== this._renderMode) {
+      this._renderMode = renderMode;
+      const isPS1 = renderMode === "ps1";
+      this._applyWeaponMetallicProfile(this.player?.mgMount, isPS1);
+      for (const s of this.player?.slots || []) {
+        if (s?.mount) this._applyWeaponMetallicProfile(s.mount, isPS1);
+      }
+      for (const e of this.enemies || []) {
+        this._applyWeaponMetallicProfile(e?.mgMount, isPS1);
+        for (const s of e?.slots || []) {
+          if (s?.mount) this._applyWeaponMetallicProfile(s.mount, isPS1);
+        }
+      }
+    }
     if (this.quest.active && (this.quest.completed || this.quest.failed)) return;
     const meta = this.getArenaMeta();
     if (!meta) return;
@@ -4015,9 +4172,9 @@ export class ArenaCombatSystem {
       for (const fw of e.frontWheelNodes) fw.rotation.y = isAIHover ? 0 : handling.steeringAngle;
 
       e.dustCd -= dt;
-      if (e.grounded && Math.abs(e.speed) > 12 && e.dustCd <= 0) {
-        e.dustCd = 0.14;
-        this.spawnTireDust(e.x, e.y, e.z, e.yaw, e.speed, 0.7);
+      if (e.grounded && Math.abs(e.steer || 0) > 0.72 && Math.abs(e.speed) > 16 && e.dustCd <= 0) {
+        e.dustCd = 0.22;
+        this.spawnTireDust(e.x, e.y, e.z, e.yaw, e.speed, 0.45);
       }
       this.decals?.updateCarSkids(
         `ai_${e.slot}`,
@@ -4104,7 +4261,7 @@ export class ArenaCombatSystem {
 
               const wep = pickSlot ? WEAPONS_DB[pickSlot.id] : WEAPONS_DB.mg;
               const mount = pickSlot ? pickSlot.mount : e.mgMount;
-              if (mount) mount.recoil = 1.0;
+              this._triggerMountFire(mount, wep.id);
               const muzzle = this._getMountMuzzleWorld(mount, e);
 
               const baseSpread = jammed ? 0.44 : tgtSpd < 3.5 ? 0.04 : 0.085;
@@ -4125,6 +4282,7 @@ export class ArenaCombatSystem {
                 pickSlot.ammo--;
                 if (pickSlot.ammo <= 0) {
                   if (pickSlot.mount?.node) e.pivot.remove(pickSlot.mount.node);
+                  if (pickSlot.mount) this._disposeMountResources(pickSlot.mount);
                   const si = e.slots.indexOf(pickSlot);
                   if (si >= 0) e.slots[si] = null;
                 }
@@ -4170,6 +4328,7 @@ export class ArenaCombatSystem {
             const playerRamTaken = Math.round(impact * (enemyWasAggressor ? 0.52 : 0.34) * (eMass / pMass));
             if (ramDmg >= 6 || playerRamTaken >= 6) {
               this.player.shake = Math.min(1.1, this.player.shake + 0.25 + pShare * 0.28);
+              this.onCameraKick?.(0.60, 0.14, (Math.random() - 0.5) * 0.5, -1.8);
               this.spawnFlipbook("sparks", 0.5 * (pc.x + e.x), pc.y + 1.2, 0.5 * (pc.z + e.z), 0.72);
               this.nextGenVfx?.spawnSparkBurst(0.5 * (pc.x + e.x), pc.y + 1.1, 0.5 * (pc.z + e.z), Math.min(26, Math.round(impact * 1.4)), 14);
               if (!enemyWasAggressor && ramDmg >= 14 && e.hp > ramDmg) this.onPopup("RAM WHAMMY!", "#ff8c2b");

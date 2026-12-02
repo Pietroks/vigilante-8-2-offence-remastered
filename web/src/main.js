@@ -13,6 +13,7 @@ import { ArenaPropBatch } from "./arenaPropBatch.js";
 import { cloneAssetInstance, disposeAssetInstance, disposeTransientVehicleEffects } from "./assetInstances.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { setupVehicleLods } from "./vehicleLod.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
@@ -33,8 +34,11 @@ import {
   PS3ColorGradeShader,
   evaluateTimeOfDay,
   loadArenaDetailTextures,
+  createArenaAtmosphereUniforms,
+  classifyPropSurfaceProfile,
   patchTerrainMaterialPS3,
   patchRoadMaterialPS3,
+  patchPropMaterialPS3,
   buildPS3ArizonaSkyDome,
   createDesertDustVolume,
   createSunLensFlareSprite,
@@ -570,12 +574,15 @@ const arenaState = {
   skyMesh: null,
   skyTexCache: {},
   detailTextures: null,
+  atmosFogUniforms: createArenaAtmosphereUniforms(),
   desertDust: null,
   sunFlare: null,
   atmosRig: null,
   activeTod: null,
   shockwave: { active: false, x: 0, y: 0, z: 0, age: 0, duration: 0.65, strength: 0 },
   boostChroma: 0,
+  boostVisual: 0,
+  camKick: { back: 0, up: 0, side: 0, fov: 0 },
   pickups: [],
   cameraMode: "chase", // "chase" | "free"
   keys: Object.create(null),
@@ -1153,6 +1160,16 @@ const _camFwdVec = new THREE.Vector3();
 const _shockProjVec = new THREE.Vector3();
 const _chaseTargetPos = new THREE.Vector3();
 const _chaseTargetLook = new THREE.Vector3();
+const _heightFogTargetCol = new THREE.Color();
+
+function triggerCameraKick(back = 0, up = 0, side = 0, fov = 0) {
+  if (state.sceneMode !== "arena") return;
+  const ck = arenaState.camKick;
+  ck.back = Math.max(-1.2, Math.min(1.4, ck.back + back));
+  ck.up = Math.max(-0.4, Math.min(0.5, ck.up + up));
+  ck.side = Math.max(-0.8, Math.min(0.8, ck.side + side));
+  ck.fov = Math.max(-3.5, Math.min(4.5, ck.fov + fov));
+}
 
 function triggerScreenShockwave(wx, wy, wz, scale = 1.0, isBig = false) {
   if (state.renderMode === "ps1" || state.sceneMode !== "arena") return;
@@ -1236,6 +1253,12 @@ function applyTimeOfDay(dt = 0, elapsed = 0) {
     scene.fog = new THREE.FogExp2(tod.fogColor, tod.fogDensity);
   }
   renderer.toneMappingExposure = tod.exposure;
+
+  if (arenaState.atmosFogUniforms) {
+    _heightFogTargetCol.setHex(tod.nightFactor > 0.5 ? 0x16223a : 0xe0b57c);
+    arenaState.atmosFogUniforms.uHeightFogColor.value.setHex(tod.fogColor).lerp(_heightFogTargetCol, 0.35);
+    arenaState.atmosFogUniforms.uHeightFogDensity.value = 0.0044 + tod.nightFactor * 0.0008;
+  }
 
   // Sync Sky Dome, Sun/Moon Corona Flare, Desert Dust & Volumetric Smoke Lighting
   if (arenaState.skyMesh?.material?.uniforms) {
@@ -1453,17 +1476,47 @@ async function loadArenaAssetsInternal(mySeq) {
   applyMaterialSettings(roadsScn, true);
   applyMaterialSettings(propsScn, true);
 
-  // Inject PS3-Era World-Space Micro-Detail + Tri-Planar Stratified Canyon Cliffs + Cracked Asphalt Shaders (HD only!)
+  // Inject PS3-Era World-Space Micro-Detail + Stratified Canyon Cliffs + Cracked Asphalt + Landmark PBR Shaders (HD only!)
   if (q === "hd" && arenaState.detailTextures) {
+    const hf = arenaState.atmosFogUniforms;
     terrainScn.traverse((obj) => {
       if (!obj.isMesh) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) patchTerrainMaterialPS3(m, arenaState.detailTextures);
+      for (const m of mats) patchTerrainMaterialPS3(m, arenaState.detailTextures, hf);
     });
     roadsScn.traverse((obj) => {
       if (!obj.isMesh) return;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) patchRoadMaterialPS3(m, arenaState.detailTextures);
+      for (const m of mats) patchRoadMaterialPS3(m, arenaState.detailTextures, hf);
+    });
+    const patchedByKey = new Map();
+    propsScn.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      let cur = obj;
+      let propName = obj.name || "";
+      while (cur && !cur.name?.startsWith("obj_") && !cur.name?.startsWith("rubble_")) {
+        cur = cur.parent;
+      }
+      if (cur?.name) propName = cur.name;
+      const profile = classifyPropSurfaceProfile(propName);
+
+      const applyPropPatch = (mat) => {
+        if (!mat) return mat;
+        const key = `${mat.uuid}:${profile}`;
+        if (patchedByKey.has(key)) return patchedByKey.get(key);
+        if (mat.userData?.__ps3PropPatched && mat.userData.__ps3Profile !== profile) {
+          const cloned = mat.clone();
+          cloned.userData = { ...cloned.userData, __ps3PropPatched: false };
+          patchPropMaterialPS3(cloned, arenaState.detailTextures, profile, hf);
+          patchedByKey.set(key, cloned);
+          return cloned;
+        }
+        patchPropMaterialPS3(mat, arenaState.detailTextures, profile, hf);
+        patchedByKey.set(key, mat);
+        return mat;
+      };
+
+      obj.material = Array.isArray(obj.material) ? obj.material.map(applyPropPatch) : applyPropPatch(obj.material);
     });
   }
 
@@ -1507,13 +1560,21 @@ async function loadArenaAssetsInternal(mySeq) {
   if (mySeq !== arenaLoadSeq) return;
   // Build Pillar 4 High-Poly Living Landmarks (Opening Observatory Dome, Chain-Exploding Gas Pumps,
   // Reflective Diner/Station Interiors, 66 Drive-In Projector Beam & GPU-Instanced Desert Flora/Rocks)!
-  livingWorld.buildForArena(arenaState.meta, propsScn, state.renderMode === "ps1");
+  livingWorld.buildForArena(
+    arenaState.meta,
+    propsScn,
+    state.renderMode === "ps1",
+    q === "hd" ? arenaState.detailTextures : null
+  );
   arenaPropBatch = new ArenaPropBatch(propsScn, arenaWorldGroup);
   if (state.currentRoot) {
     combatSystem.attachPlayerVehicle(state.currentRoot, state.vehicleIdx, state.variant, state.renderMode);
   }
   if (combatSystem.gameMode === "quest") combatSystem.setGameMode("quest");
   renderWeaponStripUI();
+
+  // Pre-compile scene & combat VFX shaders while loading overlay is visible to prevent mid-combat hitches
+  combatSystem.prewarmVfxMaterials(renderer, scene, camera);
 
   loadingEl.classList.remove("visible");
   loadingEl.textContent = "Carregando modelo...";
@@ -1778,6 +1839,7 @@ function setupVehicleRig(gltfScene) {
   }
 
   applyMaterialSettings(gltfScene);
+  setupVehicleLods(gltfScene);
   return {
     wheelNodes,
     frontWheelNodes,
@@ -1936,6 +1998,7 @@ const combatSystem = new ArenaCombatSystem({
   decals: arenaDecals,
   nextGenVfx,
   onExplosionShock: triggerScreenShockwave,
+  onCameraKick: triggerCameraKick,
 });
 const livingWorld = new ArenaLivingWorldSystem(arenaGroup, sampleArenaHeight, combatSystem);
 combatSystem.livingWorld = livingWorld;
@@ -2293,6 +2356,7 @@ function updateArenaDriving(dt, elapsed) {
     if (wallImpact > 6.5) {
       audioEngine.playCarImpact(c.x, c.y + 1.0, c.z, wallImpact);
       nextGenVfx.spawnSparkBurst(c.x, c.y + 0.95, c.z, Math.min(24, Math.round(wallImpact * 1.5)), 13);
+      triggerCameraKick(0.55, 0.12, (Math.random() - 0.5) * 0.45, -1.6);
     } else if (wallImpact > 1.8 && preColSpd > 6.0) {
       audioEngine.playCarScrape(c.x, c.y + 0.85, c.z, Math.min(0.68, wallImpact / 7.5));
       nextGenVfx.spawnSparkBurst(c.x, c.y + 0.85, c.z, 5, 9);
@@ -2370,13 +2434,15 @@ function updateArenaDriving(dt, elapsed) {
     for (const cone of hoverPodUniforms) cone.scale.set(1, pulse, 1);
   }
 
-  // Desert tire dust & drift smoke trails + Persistent Tire Skidmark Decals!
+  // Subtle drift-only tire dust on hard slides + Persistent Tire Skidmark Decals!
   c.dustCd -= dt;
   const absSpd = Math.hypot(c.vx, c.vz);
-  const driftFactor = Math.abs(latSpeed) > 4.5 ? 1.8 : 1.0;
-  if (c.grounded && absSpd > 9 && c.dustCd <= 0) {
-    c.dustCd = Math.max(0.035, 0.12 - absSpd * 0.0014);
-    combatSystem.spawnTireDust(c.x, c.y, c.z, c.yaw, absSpd, Math.min(2.0, (absSpd / 28) * driftFactor));
+  const hardSlide =
+    c.grounded &&
+    ((Math.abs(latSpeed) > 7.5 && absSpd > 14) || (handbrake && absSpd > 12));
+  if (hardSlide && c.dustCd <= 0) {
+    c.dustCd = 0.18;
+    combatSystem.spawnTireDust(c.x, c.y, c.z, c.yaw, absSpd, Math.min(0.65, Math.abs(latSpeed) / 14));
   }
   const isSkidding =
     alive &&
@@ -2474,12 +2540,21 @@ function updateArenaCamera(dt, elapsed, c) {
   if (rvBadge) rvBadge.classList.toggle("hidden", !lookBack || arenaState.cameraMode !== "chase");
 
   if (arenaState.cameraMode === "chase") {
-    const desiredFov = 44 + Math.min(18, absSpd * 0.28) + (boost && absSpd > 8 ? 5 : 0);
+    const boostTarget = boost && absSpd > 8 ? 1.0 : 0.0;
+    arenaState.boostVisual += (boostTarget - arenaState.boostVisual) * Math.min(1, dt * 6.5);
+    const ck = arenaState.camKick;
+    const kDecay = Math.exp(-10.5 * dt);
+    ck.back *= kDecay;
+    ck.up *= kDecay;
+    ck.side *= kDecay;
+    ck.fov *= kDecay;
+
+    const desiredFov = 44 + Math.min(16, absSpd * 0.26) + arenaState.boostVisual * 6.5 + ck.fov;
     if (Math.abs(camera.fov - desiredFov) > 0.05) {
-      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 6.5);
+      camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 8.0);
       camera.updateProjectionMatrix();
     }
-    const camDist = 11.2 + Math.min(4.2, absSpd * 0.075);
+    const camDist = 11.2 + Math.min(4.2, absSpd * 0.075) + arenaState.boostVisual * 0.65;
     const camHeight = 4.45;
     const filteredHeight = chaseHeightFilter.update(c.y, dt, { grounded: arenaState.car.grounded, reset: !arenaState.chaseInit });
     const dirSign = lookBack ? -1 : 1;
@@ -2510,8 +2585,11 @@ function updateArenaCamera(dt, elapsed, c) {
     const shakeMag = combatSystem.player.shake * 0.55;
     const shX = shakeMag ? (Math.sin(elapsed * 53) * shakeMag) : 0;
     const shY = shakeMag ? (Math.cos(elapsed * 67) * shakeMag * 0.8) : 0;
+    const nrx = Math.cos(c.yaw), nrz = -Math.sin(c.yaw);
+    const kickX = -nfx * ck.back * dirSign + nrx * ck.side;
+    const kickZ = -nfz * ck.back * dirSign + nrz * ck.side;
 
-    camera.position.set(arenaState.chasePos.x + shX, arenaState.chasePos.y + shY, arenaState.chasePos.z);
+    camera.position.set(arenaState.chasePos.x + shX + kickX, arenaState.chasePos.y + shY + ck.up, arenaState.chasePos.z + kickZ);
     camera.lookAt(arenaState.chaseLook);
   }
 
@@ -3194,7 +3272,7 @@ function animate() {
   audioEngine.updateListener(camera);
   shadowSeconds += realDelta;
   const shadowHz = state.sceneMode === 'garage' ? 30
-    : state.qualityPreset === 'balanced' || state.qualityPreset === 'medium' ? 20 : 60;
+    : state.qualityPreset === 'balanced' || state.qualityPreset === 'medium' ? 15 : 60;
   if (shadowSeconds >= 1 / shadowHz) {
     renderer.shadowMap.needsUpdate = true;
     shadowSeconds %= 1 / shadowHz;

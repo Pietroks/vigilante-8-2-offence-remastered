@@ -349,9 +349,80 @@ export async function loadArenaDetailTextures(texLoader, baseUrl = "/assets/aren
 }
 
 /**
+ * Shared height-fog uniform bundle for canyon floor / Meteor Crater atmospheric depth.
+ */
+export function createArenaAtmosphereUniforms() {
+  return {
+    uHeightFogColor: { value: new THREE.Color(0xdcb47e) },
+    uHeightFogBaseY: { value: -14.0 },
+    uHeightFogTopY: { value: 18.0 },
+    uHeightFogDensity: { value: 0.0042 },
+  };
+}
+
+function bindHeightFogUniforms(shader, atmosFogUniforms) {
+  const hf = atmosFogUniforms || createArenaAtmosphereUniforms();
+  shader.uniforms.uHeightFogColor = hf.uHeightFogColor;
+  shader.uniforms.uHeightFogBaseY = hf.uHeightFogBaseY;
+  shader.uniforms.uHeightFogTopY = hf.uHeightFogTopY;
+  shader.uniforms.uHeightFogDensity = hf.uHeightFogDensity;
+}
+
+function injectHeightFogFragment(fragShader, worldPosExpr) {
+  return fragShader
+    .replace(
+      "#include <common>",
+      /* glsl */ `
+      #include <common>
+      uniform vec3 uHeightFogColor;
+      uniform float uHeightFogBaseY;
+      uniform float uHeightFogTopY;
+      uniform float uHeightFogDensity;
+      `
+    )
+    .replace(
+      "#include <fog_fragment>",
+      /* glsl */ `
+      #include <fog_fragment>
+      {
+        float hfCamDist = length(vViewPosition);
+        float hfMask = smoothstep(uHeightFogTopY, uHeightFogBaseY, ${worldPosExpr}.y);
+        float hfAmt = clamp((1.0 - exp(-hfCamDist * uHeightFogDensity)) * hfMask * 0.62, 0.0, 0.56);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uHeightFogColor, hfAmt);
+      }
+      `
+    );
+}
+
+/**
+ * Classify props_hd.glb node names into PS3 PBR surface profiles.
+ */
+export function classifyPropSurfaceProfile(nodeName = "") {
+  const s = String(nodeName).toLowerCase();
+  if (
+    s.includes("rocket") ||
+    s.includes("pole") ||
+    s.includes("railing") ||
+    s.includes("speaker") ||
+    s.includes("dumpster") ||
+    s.includes("vendingmachine") ||
+    s.includes("sign")
+  ) {
+    return "metal_rust";
+  }
+  if (s.includes("billboard") || s.includes("mineentry") || s.includes("fruitstand")) {
+    return "wood_sign";
+  }
+  if (s.includes("cactus")) {
+    return "cactus_bark";
+  }
+  return "concrete_stucco";
+}
+
+/**
  * World-Space Multi-Layer Detail + Tri-Planar Stratified Arizona Canyon Cliff Rock Shader!
  */
-export function patchTerrainMaterialPS3(mat, details) {
+export function patchTerrainMaterialPS3(mat, details, atmosFogUniforms = null) {
   if (!mat || !details || !details.groundAlbedo || !details.cliffAlbedo) return;
   if (mat.userData.__ps3TerrainPatched) return;
   mat.userData.__ps3TerrainPatched = true;
@@ -362,6 +433,7 @@ export function patchTerrainMaterialPS3(mat, details) {
     shader.uniforms.uDetailCliff = { value: details.cliffAlbedo };
     shader.uniforms.uDetailCliffNrm = { value: details.cliffNormal || details.cliffAlbedo };
     shader.uniforms.uSunDir = { value: ARIZONA_SUN_DIR };
+    bindHeightFogUniforms(shader, atmosFogUniforms);
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -381,7 +453,7 @@ export function patchTerrainMaterialPS3(mat, details) {
         `
       );
 
-    shader.fragmentShader = shader.fragmentShader
+    let fs = shader.fragmentShader
       .replace(
         "#include <common>",
         /* glsl */ `
@@ -406,28 +478,29 @@ export function patchTerrainMaterialPS3(mat, details) {
 
           vec2 uvNear = vPs3WorldPos.xz * 0.125;
           vec2 uvFar  = vPs3WorldPos.xz * 0.027 + vec2(0.37, 0.71);
-          vec3 gNear = texture2D(uDetailGround, uvNear).rgb;
           vec3 gFar  = texture2D(uDetailGround, uvFar).rgb;
-          vec3 gDet  = mix(gFar, gNear, 0.62 * nearFade + 0.18);
+          vec3 gDet  = nearFade > 0.02 ? mix(gFar, texture2D(uDetailGround, uvNear).rgb, 0.62 * nearFade + 0.18) : gFar;
 
           float cliffMask = smoothstep(0.24, 0.62, 1.0 - abs(wN.y));
-          vec3 triW = pow(abs(wN), vec3(4.0));
-          float triSum = max(triW.x + triW.z, 0.0001);
-          vec2 uvCliffX = vec2(vPs3WorldPos.z * 0.068, vPs3WorldPos.y * 0.095);
-          vec2 uvCliffZ = vec2(vPs3WorldPos.x * 0.068, vPs3WorldPos.y * 0.095);
-          vec3 cliffAlb = (texture2D(uDetailCliff, uvCliffX).rgb * triW.x +
-                           texture2D(uDetailCliff, uvCliffZ).rgb * triW.z) / triSum;
-
           float macroWave = sin(vPs3WorldPos.x * 0.014) * cos(vPs3WorldPos.z * 0.017) * 0.5 + 0.5;
           vec3 macroTint = mix(vec3(0.94, 0.91, 0.88), vec3(1.06, 1.02, 0.96), macroWave);
 
           vec3 gMod = clamp(gDet * 1.88, 0.72, 1.30);
           vec3 flatCol = diffuseColor.rgb * mix(vec3(1.0), gMod, 0.36 * nearFade + 0.14) * macroTint;
 
-          vec3 cliffMod = clamp(cliffAlb * 1.85, 0.48, 1.56);
-          vec3 cliffCol = mix(diffuseColor.rgb * cliffMod, cliffAlb * 1.06, 0.44);
-
-          diffuseColor.rgb = mix(flatCol, cliffCol, cliffMask);
+          if (cliffMask > 0.02) {
+            vec3 triW = pow(abs(wN), vec3(4.0));
+            float triSum = max(triW.x + triW.z, 0.0001);
+            vec2 uvCliffX = vec2(vPs3WorldPos.z * 0.068, vPs3WorldPos.y * 0.095);
+            vec2 uvCliffZ = vec2(vPs3WorldPos.x * 0.068, vPs3WorldPos.y * 0.095);
+            vec3 cliffAlb = (texture2D(uDetailCliff, uvCliffX).rgb * triW.x +
+                             texture2D(uDetailCliff, uvCliffZ).rgb * triW.z) / triSum;
+            vec3 cliffMod = clamp(cliffAlb * 1.85, 0.48, 1.56);
+            vec3 cliffCol = mix(diffuseColor.rgb * cliffMod, cliffAlb * 1.06, 0.44);
+            diffuseColor.rgb = mix(flatCol, cliffCol, cliffMask);
+          } else {
+            diffuseColor.rgb = flatCol;
+          }
         }
         `
       )
@@ -441,19 +514,25 @@ export function patchTerrainMaterialPS3(mat, details) {
           float nearFade = 1.0 - smoothstep(95.0, 260.0, camDist);
           float cliffMask = smoothstep(0.24, 0.62, 1.0 - abs(wN.y));
 
-          vec3 gn = texture2D(uDetailGroundNrm, vPs3WorldPos.xz * 0.17).xyz * 2.0 - 1.0;
-          vec3 wBumpGround = vec3(gn.x, 0.0, gn.y) * (0.18 * nearFade);
-
-          vec3 triW = pow(abs(wN), vec3(4.0));
-          float triSum = max(triW.x + triW.z, 0.0001);
-          vec3 cnX = texture2D(uDetailCliffNrm, vec2(vPs3WorldPos.z * 0.068, vPs3WorldPos.y * 0.095)).xyz * 2.0 - 1.0;
-          vec3 cnZ = texture2D(uDetailCliffNrm, vec2(vPs3WorldPos.x * 0.068, vPs3WorldPos.y * 0.095)).xyz * 2.0 - 1.0;
-          vec3 wBumpCliff = (vec3(0.0, cnX.y, cnX.x * sign(wN.x)) * triW.x +
-                             vec3(cnZ.x * sign(wN.z), cnZ.y, 0.0) * triW.z) / triSum * (0.50 * nearFade + 0.16);
-
-          vec3 wPerturb = mix(wBumpGround, wBumpCliff, cliffMask);
-          vec3 vPerturb = (viewMatrix * vec4(wPerturb, 0.0)).xyz;
-          normal = normalize(normal + vPerturb);
+          if (nearFade > 0.02 || cliffMask > 0.02) {
+            vec3 wBumpGround = vec3(0.0);
+            if (nearFade > 0.02 && cliffMask < 0.98) {
+              vec3 gn = texture2D(uDetailGroundNrm, vPs3WorldPos.xz * 0.17).xyz * 2.0 - 1.0;
+              wBumpGround = vec3(gn.x, 0.0, gn.y) * (0.18 * nearFade);
+            }
+            vec3 wPerturb = wBumpGround;
+            if (cliffMask > 0.02) {
+              vec3 triW = pow(abs(wN), vec3(4.0));
+              float triSum = max(triW.x + triW.z, 0.0001);
+              vec3 cnX = texture2D(uDetailCliffNrm, vec2(vPs3WorldPos.z * 0.068, vPs3WorldPos.y * 0.095)).xyz * 2.0 - 1.0;
+              vec3 cnZ = texture2D(uDetailCliffNrm, vec2(vPs3WorldPos.x * 0.068, vPs3WorldPos.y * 0.095)).xyz * 2.0 - 1.0;
+              vec3 wBumpCliff = (vec3(0.0, cnX.y, cnX.x * sign(wN.x)) * triW.x +
+                                 vec3(cnZ.x * sign(wN.z), cnZ.y, 0.0) * triW.z) / triSum * (0.50 * nearFade + 0.16);
+              wPerturb = mix(wBumpGround, wBumpCliff, cliffMask);
+            }
+            vec3 vPerturb = (viewMatrix * vec4(wPerturb, 0.0)).xyz;
+            normal = normalize(normal + vPerturb);
+          }
         }
         `
       )
@@ -468,15 +547,16 @@ export function patchTerrainMaterialPS3(mat, details) {
         }
         `
       );
+    shader.fragmentShader = injectHeightFogFragment(fs, "vPs3WorldPos");
   };
-  mat.customProgramCacheKey = () => "v8_ps3_terrain_v1";
+  mat.customProgramCacheKey = () => "v8_ps3_terrain_v2";
   mat.needsUpdate = true;
 }
 
 /**
- * Upgrade Route 40 Bezier Highways & Dirt Trails with micro-asphalt aggregate relief.
+ * Upgrade Route 40 Bezier Highways & Dirt Trails with shoulder sand encroachment, tar cracks, tire sheen & height fog.
  */
-export function patchRoadMaterialPS3(mat, details) {
+export function patchRoadMaterialPS3(mat, details, atmosFogUniforms = null) {
   if (!mat || !details || !details.asphaltNormal) return;
   if (mat.userData.__ps3RoadPatched) return;
   mat.userData.__ps3RoadPatched = true;
@@ -485,7 +565,9 @@ export function patchRoadMaterialPS3(mat, details) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uAsphaltNrm = { value: details.asphaltNormal };
     shader.uniforms.uGroundDet = { value: details.groundAlbedo || details.asphaltNormal };
+    shader.uniforms.uGroundNrm = { value: details.groundNormal || details.asphaltNormal };
     shader.uniforms.uIsAsphalt = { value: isAsphalt ? 1.0 : 0.0 };
+    bindHeightFogUniforms(shader, atmosFogUniforms);
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -493,6 +575,7 @@ export function patchRoadMaterialPS3(mat, details) {
         /* glsl */ `
         #include <common>
         varying vec3 vRoadWorldPos;
+        varying vec2 vRoadUv;
         `
       )
       .replace(
@@ -500,18 +583,25 @@ export function patchRoadMaterialPS3(mat, details) {
         /* glsl */ `
         #include <worldpos_vertex>
         vRoadWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #ifdef USE_UV
+          vRoadUv = uv;
+        #else
+          vRoadUv = vec2(0.5, 0.0);
+        #endif
         `
       );
 
-    shader.fragmentShader = shader.fragmentShader
+    let fs = shader.fragmentShader
       .replace(
         "#include <common>",
         /* glsl */ `
         #include <common>
         uniform sampler2D uAsphaltNrm;
         uniform sampler2D uGroundDet;
+        uniform sampler2D uGroundNrm;
         uniform float uIsAsphalt;
         varying vec3 vRoadWorldPos;
+        varying vec2 vRoadUv;
         `
       )
       .replace(
@@ -522,8 +612,37 @@ export function patchRoadMaterialPS3(mat, details) {
           float camDist = length(vViewPosition);
           float nearFade = 1.0 - smoothstep(70.0, 210.0, camDist);
           vec3 det = texture2D(uGroundDet, vRoadWorldPos.xz * (uIsAsphalt > 0.5 ? 0.24 : 0.15)).rgb;
+          vec3 sandMacro = texture2D(uGroundDet, vRoadWorldPos.xz * 0.055 + vec2(0.19, 0.43)).rgb;
           vec3 modC = clamp(det * 1.88, 0.65, 1.38);
-          diffuseColor.rgb *= mix(vec3(1.0), modC, (uIsAsphalt > 0.5 ? 0.32 : 0.44) * nearFade + 0.10);
+          diffuseColor.rgb *= mix(vec3(1.0), modC, (uIsAsphalt > 0.5 ? 0.30 : 0.44) * nearFade + 0.10);
+
+          float edgeDist = min(vRoadUv.x, 1.0 - vRoadUv.x);
+          float shoulderNoise = (sandMacro.g - 0.5) * 0.08 + (det.r - 0.5) * 0.04;
+          float shoulderBlend = 1.0 - smoothstep(0.032, 0.165 + shoulderNoise, edgeDist);
+          vec3 desertSandCol = vec3(0.42, 0.31, 0.20) * clamp(sandMacro * 1.75, 0.72, 1.28);
+
+          if (uIsAsphalt > 0.5) {
+            // Subtle tar crack networks & repaired highway tar patches in driving lanes
+            float laneMask = smoothstep(0.13, 0.22, edgeDist);
+            float cA = abs(sin(vRoadWorldPos.x * 0.41 + sin(vRoadWorldPos.z * 0.29) * 2.1));
+            float cB = abs(sin(vRoadWorldPos.z * 0.37 - cos(vRoadWorldPos.x * 0.33) * 1.8));
+            float crack = (1.0 - smoothstep(0.0, 0.045, cA)) * smoothstep(0.35, 0.85, det.r) +
+                          (1.0 - smoothstep(0.0, 0.040, cB)) * smoothstep(0.40, 0.88, sandMacro.b);
+            crack = clamp(crack, 0.0, 1.0) * laneMask * (0.45 + 0.55 * nearFade);
+
+            float patchNoise = sin(vRoadWorldPos.x * 0.085 + 1.4) * cos(vRoadWorldPos.z * 0.095 - 0.7);
+            float tarPatch = smoothstep(0.68, 0.78, patchNoise) * laneMask * 0.55;
+
+            // Tire polish tracks around vRoadUv.x ~ 0.28 & 0.72
+            float trackL = exp(-pow((vRoadUv.x - 0.28) * 12.0, 2.0));
+            float trackR = exp(-pow((vRoadUv.x - 0.72) * 12.0, 2.0));
+            float tireWear = clamp(trackL + trackR, 0.0, 1.0) * 0.10;
+
+            diffuseColor.rgb *= (1.0 - crack * 0.40 - tarPatch * 0.22 - tireWear);
+            diffuseColor.rgb = mix(diffuseColor.rgb, desertSandCol, shoulderBlend * 0.88);
+          } else {
+            diffuseColor.rgb = mix(diffuseColor.rgb, desertSandCol, shoulderBlend * 0.72);
+          }
         }
         `
       )
@@ -533,10 +652,17 @@ export function patchRoadMaterialPS3(mat, details) {
         #include <normal_fragment_maps>
         {
           float camDist = length(vViewPosition);
-          float nearFade = 1.0 - smoothstep(55.0, 170.0, camDist);
-          vec3 an = texture2D(uAsphaltNrm, vRoadWorldPos.xz * 0.30).xyz * 2.0 - 1.0;
-          vec3 vPert = (viewMatrix * vec4(an.x * 0.24 * nearFade, 0.0, an.y * 0.24 * nearFade, 0.0)).xyz;
-          normal = normalize(normal + vPert);
+          float nearFade = 1.0 - smoothstep(55.0, 175.0, camDist);
+          if (nearFade > 0.02) {
+            float edgeDist = min(vRoadUv.x, 1.0 - vRoadUv.x);
+            float shoulderBlend = 1.0 - smoothstep(0.035, 0.16, edgeDist);
+            vec3 an = texture2D(uAsphaltNrm, vRoadWorldPos.xz * 0.30).xyz * 2.0 - 1.0;
+            vec3 mixN = shoulderBlend > 0.02
+              ? mix(an, texture2D(uGroundNrm, vRoadWorldPos.xz * 0.19).xyz * 2.0 - 1.0, shoulderBlend)
+              : an;
+            vec3 vPert = (viewMatrix * vec4(mixN.x * 0.25 * nearFade, 0.0, mixN.y * 0.25 * nearFade, 0.0)).xyz;
+            normal = normalize(normal + vPert);
+          }
         }
         `
       )
@@ -545,17 +671,200 @@ export function patchRoadMaterialPS3(mat, details) {
         /* glsl */ `
         #include <roughnessmap_fragment>
         {
+          float edgeDist = min(vRoadUv.x, 1.0 - vRoadUv.x);
+          float shoulderBlend = 1.0 - smoothstep(0.04, 0.16, edgeDist);
           if (uIsAsphalt > 0.5) {
+            float patchNoise = sin(vRoadWorldPos.x * 0.085 + 1.4) * cos(vRoadWorldPos.z * 0.095 - 0.7);
+            float tarPatch = smoothstep(0.68, 0.78, patchNoise) * smoothstep(0.14, 0.22, edgeDist);
+            float trackL = exp(-pow((vRoadUv.x - 0.28) * 12.0, 2.0));
+            float trackR = exp(-pow((vRoadUv.x - 0.72) * 12.0, 2.0));
+            float tireWear = clamp(trackL + trackR, 0.0, 1.0);
             float wear = sin(vRoadWorldPos.x * 0.12 + vRoadWorldPos.z * 0.11) * 0.05;
-            roughnessFactor = clamp(0.82 + wear, 0.72, 0.93);
+            float baseRough = 0.80 + wear - tarPatch * 0.28 - tireWear * 0.10;
+            roughnessFactor = clamp(mix(baseRough, 0.94, shoulderBlend), 0.44, 0.95);
           } else {
             roughnessFactor = 0.94;
           }
         }
         `
       );
+    shader.fragmentShader = injectHeightFogFragment(fs, "vRoadWorldPos");
   };
-  mat.customProgramCacheKey = () => (isAsphalt ? "v8_ps3_road_asphalt_v1" : "v8_ps3_road_dirt_v1");
+  mat.customProgramCacheKey = () => (isAsphalt ? "v8_ps3_road_asphalt_v2" : "v8_ps3_road_dirt_v2");
+  mat.needsUpdate = true;
+}
+
+/**
+ * Upgrade props_hd.glb architectural landmarks & roadside props with tri-planar PS3 micro-detail,
+ * profile-specific PBR weathering (rusted metal, concrete stucco, desert wood, cactus bark),
+ * ArenaPropBatch instancing compatibility, and canyon height fog!
+ */
+export function patchPropMaterialPS3(mat, details, profile = "concrete_stucco", atmosFogUniforms = null) {
+  if (!mat || !details || !details.cliffAlbedo || !details.groundAlbedo) return;
+  if (mat.userData?.__ps3PropPatched) return;
+  const emissiveSum = mat.emissive ? mat.emissive.r + mat.emissive.g + mat.emissive.b : 0;
+  const isBrightEmissive = (mat.emissiveIntensity || 0) > 0.6 && (emissiveSum > 0.05 || Boolean(mat.emissiveMap));
+  if (
+    mat.transparent ||
+    mat.name === "pitch_black_portal" ||
+    mat.name === "theatre_screen_slot" ||
+    isBrightEmissive
+  ) {
+    return;
+  }
+
+  mat.userData.__ps3PropPatched = true;
+  mat.userData.__ps3Profile = profile;
+
+  if (profile === "metal_rust") {
+    mat.roughness = Math.min(mat.roughness ?? 0.85, 0.72);
+    mat.metalness = Math.max(mat.metalness ?? 0.0, 0.24);
+  } else if (profile === "concrete_stucco") {
+    mat.roughness = Math.max(mat.roughness ?? 0.85, 0.86);
+    mat.metalness = Math.min(mat.metalness ?? 0.0, 0.04);
+  } else if (profile === "wood_sign") {
+    mat.roughness = Math.max(mat.roughness ?? 0.85, 0.84);
+    mat.metalness = Math.min(mat.metalness ?? 0.0, 0.06);
+  } else if (profile === "cactus_bark") {
+    mat.roughness = 0.88;
+    mat.metalness = 0.0;
+  }
+
+  const profileId =
+    profile === "metal_rust" ? 1.0 : profile === "wood_sign" ? 2.0 : profile === "cactus_bark" ? 3.0 : 0.0;
+
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uPropDet = { value: details.cliffAlbedo };
+    shader.uniforms.uPropDetNrm = { value: details.cliffNormal || details.asphaltNormal || details.cliffAlbedo };
+    shader.uniforms.uPropGround = { value: details.groundAlbedo };
+    shader.uniforms.uPropAsphaltNrm = { value: details.asphaltNormal || details.groundNormal || details.cliffNormal };
+    shader.uniforms.uProfileId = { value: profileId };
+    bindHeightFogUniforms(shader, atmosFogUniforms);
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        /* glsl */ `
+        #include <common>
+        varying vec3 vPropWorldPos;
+        varying vec3 vPropWorldNorm;
+        `
+      )
+      .replace(
+        "#include <worldpos_vertex>",
+        /* glsl */ `
+        #include <worldpos_vertex>
+        {
+          vec4 ps3Wp = vec4(transformed, 1.0);
+          vec3 ps3Wn = objectNormal;
+          #ifdef USE_INSTANCING
+            ps3Wp = instanceMatrix * ps3Wp;
+            ps3Wn = mat3(instanceMatrix) * ps3Wn;
+          #endif
+          ps3Wp = modelMatrix * ps3Wp;
+          vPropWorldPos = ps3Wp.xyz;
+          vPropWorldNorm = normalize(mat3(modelMatrix) * ps3Wn);
+        }
+        `
+      );
+
+    let fs = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        /* glsl */ `
+        #include <common>
+        uniform sampler2D uPropDet;
+        uniform sampler2D uPropDetNrm;
+        uniform sampler2D uPropGround;
+        uniform sampler2D uPropAsphaltNrm;
+        uniform float uProfileId;
+        varying vec3 vPropWorldPos;
+        varying vec3 vPropWorldNorm;
+        `
+      )
+      .replace(
+        "#include <map_fragment>",
+        /* glsl */ `
+        #include <map_fragment>
+        float ps3PropGrain = 0.5;
+        {
+          vec3 wN = normalize(vPropWorldNorm);
+          vec3 aN = abs(wN);
+          float camDist = length(vViewPosition);
+          float nearFade = 1.0 - smoothstep(45.0, 155.0, camDist);
+
+          // Fast dominant-axis world UV projection (1 texture fetch instead of 4!)
+          vec2 propUv = aN.y > 0.72 ? vPropWorldPos.xz : (aN.x > aN.z ? vPropWorldPos.zy : vPropWorldPos.xy);
+          float sc = uProfileId > 1.5 && uProfileId < 2.5 ? 0.62 : 0.44;
+          vec3 micro = texture2D(uPropDet, propUv * sc).rgb;
+          ps3PropGrain = micro.r;
+          float grain = clamp((micro.g * 0.7 + micro.r * 0.3) * 1.75, 0.66, 1.32);
+
+          if (uProfileId > 0.5 && uProfileId < 1.5) {
+            // metal_rust: brushed/pitted weathered steel + subtle rust pockets
+            float rustMask = smoothstep(0.56, 0.80, micro.r);
+            vec3 rustTint = vec3(0.44, 0.21, 0.11);
+            diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, grain, 0.38 * nearFade + 0.14), diffuseColor.rgb * 0.62 + rustTint * 0.38, rustMask * 0.34);
+          } else if (uProfileId > 1.5 && uProfileId < 2.5) {
+            // wood_sign: directional wood-plank grain + dry desert sun bleach
+            float plank = sin(vPropWorldPos.y * 13.0 + micro.r * 2.5) * 0.06 + 1.0;
+            diffuseColor.rgb *= mix(1.0, grain * plank, 0.42 * nearFade + 0.16);
+          } else if (uProfileId > 2.5) {
+            // cactus_bark: olive desert tone + vertical saguaro ribs
+            float ang = atan(wN.x, wN.z);
+            float ribShade = 0.88 + 0.14 * sin(ang * 14.0);
+            float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 muted = mix(vec3(lum), diffuseColor.rgb, 0.78) * vec3(0.95, 0.98, 0.86);
+            diffuseColor.rgb = muted * ribShade * mix(1.0, grain, 0.32 * nearFade + 0.10);
+          } else {
+            // concrete_stucco: crisp stucco / adobe / sandstone masonry micro-texture + underside AO
+            float underAO = mix(1.0, 0.82, smoothstep(0.0, -0.55, wN.y));
+            diffuseColor.rgb *= mix(1.0, grain, 0.42 * nearFade + 0.16) * underAO;
+          }
+        }
+        `
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        /* glsl */ `
+        #include <normal_fragment_maps>
+        {
+          float camDist = length(vViewPosition);
+          float nearFade = 1.0 - smoothstep(38.0, 125.0, camDist);
+          if (nearFade > 0.02) {
+            vec3 wN = normalize(vPropWorldNorm);
+            vec3 aN = abs(wN);
+            float nSc = uProfileId > 0.5 && uProfileId < 1.5 ? 0.85 : 0.52;
+            vec3 wBump;
+            if (aN.y > 0.72) {
+              vec3 nY = texture2D(uPropAsphaltNrm, vPropWorldPos.xz * nSc).xyz * 2.0 - 1.0;
+              wBump = vec3(nY.x, 0.0, nY.y * sign(wN.y));
+            } else if (aN.x > aN.z) {
+              vec3 nX = texture2D(uPropDetNrm, vPropWorldPos.zy * nSc).xyz * 2.0 - 1.0;
+              wBump = vec3(0.0, nX.y, nX.x * sign(wN.x));
+            } else {
+              vec3 nZ = texture2D(uPropDetNrm, vPropWorldPos.xy * nSc).xyz * 2.0 - 1.0;
+              wBump = vec3(nZ.x * sign(wN.z), nZ.y, 0.0);
+            }
+            float strength = (uProfileId > 0.5 && uProfileId < 1.5 ? 0.34 : 0.42) * nearFade;
+            vec3 vPert = (viewMatrix * vec4(wBump * strength, 0.0)).xyz;
+            normal = normalize(normal + vPert);
+          }
+        }
+        `
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        /* glsl */ `
+        #include <roughnessmap_fragment>
+        if (uProfileId > 0.5 && uProfileId < 1.5) {
+          roughnessFactor = clamp(roughnessFactor + (ps3PropGrain - 0.45) * 0.28, 0.38, 0.94);
+        }
+        `
+      );
+    shader.fragmentShader = injectHeightFogFragment(fs, "vPropWorldPos");
+  };
+  mat.customProgramCacheKey = () => `v8_ps3_prop_v1_${profile}`;
   mat.needsUpdate = true;
 }
 
@@ -671,17 +980,32 @@ export function buildPS3ArizonaSkyDome(skyTex, isPS1) {
           col += vec3(0.08, 0.11, 0.20) * mwBand * mwNoise * 0.55;
         }
 
-        // Animated wispy desert cirrus clouds (lit by golden sun, crimson sunset, or silver moonlight!)
-        if (uIsPS1 < 0.5 && h > 0.05) {
-          vec2 cloudUv = d.xz / (h + 0.16) * 0.92 + vec2(uTime * 0.0085, uTime * 0.003);
-          float c1 = fbm(cloudUv * 2.2);
-          float c2 = fbm(cloudUv * 4.6 - vec2(uTime * 0.004, 0.0));
-          float cloud = smoothstep(0.50, 0.82, c1 * 0.72 + c2 * 0.38) * smoothstep(0.05, 0.28, h) * (1.0 - smoothstep(0.68, 0.95, h));
+        // Dual-layer animated Arizona desert clouds: sculpted cumulus deck + high wispy cirrus!
+        if (uIsPS1 < 0.5 && h > 0.03) {
           float sunSide = pow(max(dot(d, normalize(uSunDir)), 0.0), 3.0);
-          vec3 dayCloud = mix(vec3(0.95, 0.91, 0.85), uSunCol * 1.15, 0.45 + 0.55 * sunSide);
-          vec3 nightCloud = mix(vec3(0.07, 0.11, 0.20), vec3(0.24, 0.35, 0.58), sunSide);
-          vec3 cloudCol = mix(dayCloud, nightCloud, uNightFactor);
-          col = mix(col, cloudCol, cloud * mix(0.48, 0.34, uNightFactor));
+          float horFade = smoothstep(0.03, 0.20, h) * (1.0 - smoothstep(0.72, 0.96, h));
+
+          // Layer 1: Sculpted mid-altitude desert cumulus bands with warm sun-edge lighting
+          vec2 cumUv = (d.xz / (h + 0.14)) * vec2(0.75, 1.05) + vec2(uTime * 0.0055, uTime * 0.0022);
+          float cm1 = fbm(cumUv * 1.65);
+          float cm2 = fbm(cumUv * 3.4 - vec2(uTime * 0.0028, 0.0));
+          float cumDens = smoothstep(0.49, 0.78, cm1 * 0.70 + cm2 * 0.36) * horFade;
+          float cumLit = clamp((cm1 - cm2 * 0.35) * 1.55 + sunSide * 0.45, 0.0, 1.0);
+          vec3 cumBaseDay = mix(vec3(0.46, 0.44, 0.48), uHorizon * 0.92, 0.45);
+          vec3 cumTopDay = mix(vec3(0.98, 0.94, 0.88), uSunCol * 1.24, 0.50 + 0.50 * sunSide);
+          vec3 cumNight = mix(vec3(0.05, 0.08, 0.16), vec3(0.22, 0.32, 0.52), cumLit);
+          vec3 cumCol = mix(mix(cumBaseDay, cumTopDay, cumLit), cumNight, uNightFactor);
+          col = mix(col, cumCol, cumDens * mix(0.62, 0.40, uNightFactor));
+
+          // Layer 2: High-altitude drifting wispy cirrus streaks for atmospheric parallax
+          vec2 cirUv = (d.xz / (h + 0.24)) * 1.15 + vec2(uTime * 0.0095, -uTime * 0.0038);
+          float c1 = fbm(cirUv * 2.4);
+          float c2 = fbm(cirUv * 5.2 - vec2(uTime * 0.0045, 0.0));
+          float cirrus = smoothstep(0.54, 0.84, c1 * 0.68 + c2 * 0.38) * smoothstep(0.07, 0.30, h);
+          vec3 dayCirrus = mix(vec3(0.96, 0.92, 0.87), uSunCol * 1.16, 0.40 + 0.60 * sunSide);
+          vec3 nightCirrus = mix(vec3(0.08, 0.12, 0.22), vec3(0.26, 0.38, 0.60), sunSide);
+          vec3 cirCol = mix(dayCirrus, nightCirrus, uNightFactor);
+          col = mix(col, cirCol, cirrus * mix(0.36, 0.24, uNightFactor));
         }
 
         if (h < 0.0) {
