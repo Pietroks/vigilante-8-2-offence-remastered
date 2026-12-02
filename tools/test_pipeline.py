@@ -12,6 +12,37 @@ from optimize_glb import compress_png, optimize_glb_bytes, read_glb
 
 
 class PipelineTests(unittest.TestCase):
+    def test_native_structure_lock_rejects_generated_large_shapes_and_palette_changes(self):
+        import numpy as np
+        from tempfile import TemporaryDirectory
+        from remaster_vehicles import load_ai_override_texture
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'invented.png'
+            Image.new('RGB', (256, 256), 'red').save(source)
+            native = Image.new('RGB', (32, 16), '#135b9a')
+            for x in range(16, 32):
+                for y in range(16):
+                    native.putpixel((x, y), (230, 190, 15))
+            restored = load_ai_override_texture(source, native, max_dim=64, lock_native_structure=True)
+            expected = native.resize(restored.size, Image.Resampling.LANCZOS)
+            self.assertLessEqual(int(np.abs(np.array(restored)[:, :, :3].astype(int) - np.array(expected).astype(int)).max()), 6)
+
+    def test_native_labels_are_restored_exactly_even_when_the_generated_label_differs(self):
+        import numpy as np
+        from tempfile import TemporaryDirectory
+        from remaster_vehicles import load_ai_override_texture
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / 'wrong_label.png'
+            Image.new('RGB', (64, 32), 'red').save(source)
+            native = Image.new('RGB', (64, 32), 'blue')
+            for x in range(16, 48):
+                for y in range(8, 24):
+                    native.putpixel((x, y), (255 if x % 4 else 0, 255, 0))
+            restored = load_ai_override_texture(source, native, max_dim=64,
+                native_regions=[{'rect': [.25, .25, .75, .75]}])
+            self.assertTrue(np.array_equal(np.array(restored)[8:24, 16:48, :3], np.array(native)[8:24, 16:48]))
+            self.assertEqual(restored.getpixel((0, 0))[:3], (255, 0, 0))
+
     def test_authored_paint_is_dielectric_and_decals_do_not_become_relief(self):
         import numpy as np
         from remaster_vehicles import generate_pbr_maps

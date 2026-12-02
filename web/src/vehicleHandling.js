@@ -5,8 +5,8 @@ import { updateTireLoads, solveTireForces } from './tireLoads.js';
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 export function getHandlingDimensions(vehicle, variant = 'stock', renderMode = 'remaster') {
   const bundle = vehicle.variants[variant];
-  return renderMode !== 'ps1' && bundle.hd.geometry_source === 'authored'
-    ? { ...bundle.hd.dimensions, center_z: bundle.hd.collision_center_z || 0, authored: true }
+  return renderMode !== 'ps1' && ['authored', 'native_preserved'].includes(bundle.hd.geometry_source)
+    ? { ...bundle.hd.dimensions, center_z: bundle.hd.collision_center_z || 0, fullHull: true }
     : bundle.ps1.dimensions;
 }
 // Geometry and native relative ratings feed a lightweight arcade model.
@@ -28,7 +28,7 @@ export function getHandlingProfile(stats, dimensions = {}, wheelPositions = []) 
     wheelbase, mass, agility,
     collisionMass: stats.collisionMass ?? mass,
     collisionCenterZ: dimensions.center_z || 0,
-    collisionCapsule: Boolean(dimensions.authored),
+    collisionCapsule: Boolean(dimensions.fullHull),
     frontAxleZ: measured > 0.8 ? Math.max(...axles) : wheelbase / 2,
     rearAxleZ: measured > 0.8 ? Math.min(...axles) : -wheelbase / 2,
     heavyFactor: heavy,
@@ -40,8 +40,8 @@ export function getHandlingProfile(stats, dimensions = {}, wheelPositions = []) 
     aeroDrag: 0.0088 * (1 - heavy) + 0.0012 * heavy,
     steeringScale: 1 - 0.3 * heavy,
     halfWidth,
-    halfLength: Math.max(wheelbase * 0.55, clamp(length * (dimensions.authored ? 0.49 : 0.45), 1.2, 5.3)),
-    collisionHeight: clamp((dimensions.height || 2.6) * (dimensions.authored ? 0.95 : 0.8), 1.1, dimensions.authored ? 4.6 : 3.2),
+    halfLength: Math.max(wheelbase * 0.55, clamp(length * (dimensions.fullHull ? 0.49 : 0.45), 1.2, 5.3)),
+    collisionHeight: clamp((dimensions.height || 2.6) * (dimensions.fullHull ? 0.95 : 0.8), 1.1, dimensions.fullHull ? 4.6 : 3.2),
     centerHeight,
     springRate,
     compressionDamping: Math.sqrt(springRate) * (1.45 + mass * 0.1),

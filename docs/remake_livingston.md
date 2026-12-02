@@ -1,60 +1,32 @@
-# Livingston Truck: nova carroceria 3D
+# Livingston: restauração dos recursos originais
 
-O carro 5 recebeu uma malha nova, modelada por superfícies curvas, peças mecânicas e volumes com bordas arredondadas. Não é subdivisão da malha PS1 nem troca de suas texturas. A direção visual é um caminhão pesado de geração PS3, com identidade dourada/marrom e emblema do touro de chapéu; isso é referência artística, não certificação de paridade com uma produção comercial de PS3.
+A reconstrução autoral foi retirada por alterar o desenho do caminhão. A versão atual preserva exatamente a geometria das duas variantes PS1: cabine, capô, degraus sob a porta, tanques, chassis e rodas. Não adiciona para-lamas traseiros, dormitório na Hotrod, eixos deslocados ou extensão do chassi. O pipeline deixou de chamar o gerador autoral, que foi removido do projeto.
 
-## Construção
+## Texturas
 
-- Capô com seção curva, respiros, travas e painéis laterais volumétricos.
-- Cabine com portas, pilares, para-brisa inclinado dividido, molduras e aberturas reais para os vidros. Interior básico com bancos, painel e volante, visível através dos vidros fumês.
-- Dormitório com teto arredondado, ventilação e fixações.
-- Tanques cilíndricos, degraus com frisos, filtro de ar, escapamentos com curvas e proteção térmica formada por peças em 3D.
-- Grade com lâminas independentes, faróis e molduras em 3D, espelhos com hastes e limpadores.
-- Chassi, eixos, diferenciais, feixes de suspensão e apoio para semirreboque.
-- Pneus arredondados com ressaltos de banda, aros, cubos e porcas modelados. Há seis conjuntos animados e pneus duplos nos conjuntos traseiros. Os pivôs dianteiros foram preservados; os dois eixos traseiros foram deslocados 1,35 m para trás, junto com o alongamento do chassi, plataforma, para-lamas e quinta roda. Comprimento final: 9,85 m.
-- Hotrod com teto mais alto, entrada de ar, faróis auxiliares, proteção frontal e acabamento traseiro marrom.
-- Sombreamento de contato local calculado offline por raios em BVH e gravado nas cores dos vértices. Rodas são calculadas separadamente para não girar uma sombra fixa de para-lama. Vidros e decalques não obstruem o cálculo.
+As 35 texturas originais entram na restauração. Para 29 delas, o pipeline encontrou as versões nativas de maior resolução em `SHARED/COMMON.EXP` e `SHARED/HOTRODS.EXP`. As restantes usam a fonte de `SHELL/VEHICLES.EXP`. A ampliação busca até 8× a resolução linear de SHELL, respeitando limite de 512 px para mapas nativos; os oito mapas com fonte auxiliar usam até 768 px e 262.144 pixels. Portanto, o fator final varia conforme o limite de cada imagem.
 
-As superfícies curvas do capô e dos para-lamas têm normais voltadas para fora; os para-lamas usam normais analíticas suaves. Peças muito pequenas mantêm geometria simples para limitar o custo. A cabine continua tendo formas industriais retas onde isso é próprio de um caminhão; esta não é uma recriação escaneada de um veículo real.
+A ferramenta integrada `image_gen` forneceu detalhe auxiliar para oito texturas: 00, 01, 07, 16, 23, 25, 26 e 27. O resultado gerado não substitui o desenho original: o importador usa a imagem nativa como base e transfere apenas um resíduo fino e limitado de detalhe. Formas amplas, cores e disposição continuam vindo do original. Inscrições e emblemas das texturas 00 e 25 são restaurados diretamente da fonte nativa, pois os resultados gerados alteraram essas áreas. Nenhuma interpretação de lettering gerado é usada como texto original.
 
-## Materiais e arte
+Os recortes alfa vêm do original. Não são criados novos recortes de carroceria. Pintura, aço, cromo e vidro usam perfis de materiais diferentes, com relevo reduzido na pintura e nos decalques. As rodas usam suas texturas nativas ampliadas, sem importar o desenho das rodas de outro carro.
 
-Pintura esmaltada, metal, cromo, borracha, vidro fumê, bancos, lentes e luzes de posição têm materiais separados. O vidro usa transparência simples, sem passe de transmissão/refração. As luzes têm emissivo discreto; não foram adicionadas luzes dinâmicas por farol. As fontes raster foram criadas com a ferramenta integrada `image_gen`: um tile de pintura e o emblema reinterpretado a partir do original. Texturas importadas em 512²; o relevo da borracha usa 256².
+Fontes auxiliares, prompts integrais e configuração: `assets_remastered/ai_overrides/04_livingston_truck/` (`prompts.json`, `import_metadata.json`, `texture_limits.json`, `surface_profiles.json` e oito PNGs). Ferramenta: modo integrado, sem CLI/API externa. Todas as 35 imagens finais e seus mapas derivados podem ser inspecionados em `assets_remastered/vehicles/04_livingston_truck/`, gerados localmente pelo pipeline.
 
-Fontes em `assets_remastered/custom_models/04_livingston_truck/`: `paint_albedo.png`, `badge.png`, `prompts.json` e `recipe.json`. Os prompts completos e os nomes dos arquivos gerados estão em `prompts.json`.
+## Geometria e integração
 
-## Integração e orçamento
+O exportador usa `preserve_native_geometry` para este veículo. Isso evita subdivisão, novos componentes e o chassi procedural usado em outros remasters. As variantes HD e PS1 têm os mesmos nós, posições, normais, cores de vértices, UVs e contagem de triângulos. Os materiais e as imagens são aprimorados. Pontos das armas HD voltaram às coordenadas correspondentes PS1.
 
-Geometria em `web/tools/buildLivingston.mjs`; cálculo de contato em `web/tools/geometryAO.mjs`; exportação em `tools/remake_livingston.py`.
+A calibração de peso, aceleração gradual, embalo, frenagem e massa relativa foi mantida. O apoio das rodas e o envelope da colisão agora seguem as posições e proporções originais, inclusive a diferença entre as variantes. A suspensão continua sendo o modelo arcade de quatro apoios, com tandem traseiro agregado.
 
-| Variante | Triângulos anteriores | Triângulos novos | Primitivas |
-| --- | ---: | ---: | ---: |
-| Padrão | 3.736 | 57.500 | 36 |
-| Hotrod | 3.860 | 58.432 | 36 |
-
-O exportador deduplica vértices e usa índices, em vez de exportar três vértices independentes por triângulo. As peças estáticas são agrupadas por material; as rodas conservam seus seis pivôs. As imagens embutidas representam aproximadamente 4,33 MiB em RGBA com mipmaps, não uma medição de VRAM. A geometria é mais cara que a anterior e seu custo foi verificado em navegador.
-
-Arquivos HD substituídos: `web/public/assets/vehicles/hd/livingston_truck_stock.glb` e `livingston_truck_upgraded.glb`. O manifesto registra a nova contagem, dimensões, tamanho e fonte da geometria. A garagem informa o novo modelo e a quantidade real de mapas usados.
-
-Foram preservados os GLBs PS1, atributos originais do veículo, dados originais PS1 de armas e os modelos dos outros 17 veículos. Os pontos de montagem **HD** das armas foram ajustados à nova cabine, ao capô e ao chassi, com marcadores correspondentes no GLB. A física HD usa as dimensões novas e o entre-eixos medido de 7,63 m; o modo PS1 continua usando seu próprio envelope.
-
-## Peso e dirigibilidade
-
-A calibração anterior fazia o Livingston acelerar e parar rápido demais. O novo perfil do chassi pesado inclui torque gradual, direção mais lenta, frenagem menos abrupta e menor arrasto ao soltar o acelerador. Torque de marcha reduzida permite sair numa rampa comum sem permitir subir paredões. A marcha à ré tem limite próprio. A IA usa o mesmo perfil e antecipa sua menor capacidade de frenagem.
-
-Na simulação plana a 60 passos/s, sem turbo ou melhorias: 0–60 km/h em 3,27 s e 0–100 em 7,48 s (antes: 0,82 e 2,65 s). A frenagem de 72 km/h leva 2,02 s e 18,33 m (antes: 0,63 s e 5,80 m). Depois de um segundo sem acelerar, preserva 67,58 km/h dos 72 iniciais (antes: 36,43). São resultados do modelo arcade, não medições de um caminhão real ou da arena com tráfego e terreno.
-
-As colisões entre veículos preservam a proporção da massa original, antes comprimida pela normalização da dirigibilidade: Livingston/Dakota = 9:1. Impactos de armas também consideram massa. O casco alongado tem centro deslocado e três sondas ao longo do comprimento para colisões com a arena, sem um círculo excessivamente largo. A suspensão usa os apoios nas posições reais dianteira e traseira; o tandem ainda é agregado em quatro apoios físicos, não seis corpos rígidos independentes.
-
-Para reconstruir: `python tools/remake_livingston.py`, com as dependências Python do projeto, Node e as dependências existentes de `web`. O comando usa os GLBs PS1 públicos para os pivôs e não precisa reler a imagem do disco. `python tools/remaster_vehicles.py --only 4` também reconstrói o novo modelo ao final, quando a receita existe; foi executado para verificar que o pipeline não restaura acidentalmente o modelo antigo. Executar depois `npm run build` em `web`.
+Reconstruir com `python tools/remaster_vehicles.py --only 4` e executar `npm run build` em `web`. Os arquivos PS1 e os recursos dos outros veículos são preservados.
 
 ## Verificação
 
-- 154 testes JavaScript aprovados, cobrindo geometria indexada, orçamento, seis pivôs, normais do capô, marcadores das armas, sombreamento, aceleração, embalo, frenagem, saída em rampa, marcha à ré, suspensão e colisão da traseira.
-- 23 testes Python aprovados.
-- Build aprovada e 754 recursos verificados por HTTP.
-- Condução e 18 especiais exercitados na arena por 40,03 s, em 1280×720 e qualidade equilibrada: média de 31,3 FPS na Intel HD Graphics 630, percentil 95 de 45,8 ms e pior quadro de 364,1 ms. Nenhum erro de execução registrado. É uma medição local com combate, não uma garantia de 60 FPS ou comparação controlada de desempenho.
-- Modelos padrão e Hotrod renderizados em navegador, com comparação sob mesma câmera, luz e sombra. A comparação isolada não reproduz todo o pós-processamento da arena.
-- Comparações: `assets_extracted/diagnostics/livingston_comparison_front.png` e `livingston_comparison_rear.png`.
-- Preservação e orçamento: `assets_extracted/diagnostics/livingston_remake_validation.json`.
+153 testes JavaScript, 25 testes Python, build e verificação de 754 recursos HTTP aprovados. O teste local de condução em 720p terminou sem erros de execução; média observada de 26,7 FPS na Intel HD 630. Não é uma comparação controlada com as reconstruções anteriores nem uma garantia de 60 FPS. Relatório local: `assets_extracted/diagnostics/livingston_native_browser.json`.
 
-O resultado é um novo modelo funcional inspirado no original, com construção mais detalhada. Não inclui interior completo, cabine animada, danos geométricos localizados ou um semirreboque jogável.
+- Comparação automatizada de todos os atributos geométricos e nós entre os GLBs HD e PS1 das duas variantes.
+- Testes de proteção da identidade dos sprites, preservação das formas e limite do detalhe transferido.
+- Testes de dirigibilidade pesada, rampas, suspensão, marcha à ré e colisões com dimensões originais.
+- Comparações renderizadas com mesma câmera e iluminação: `assets_extracted/diagnostics/livingston_native_front.png`, `livingston_native_rear.png` e `livingston_native_side.png`.
+
+Esta é uma restauração de recursos PS1. As limitações da geometria original permanecem visíveis; não se anuncia paridade gráfica com uma produção de PS3.

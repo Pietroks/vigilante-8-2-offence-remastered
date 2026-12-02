@@ -44,3 +44,8 @@ Não foram alterados modelos, texturas ou presets durante esta verificação. N�
 ## Direção indicada
 
 Preservar o Wonderwagon como referência de acabamento e ampliar a revisão artística às texturas próprias de cada veículo, mantendo cores, desenhos e identidade originais. Ampliar automaticamente a resolução de uma imagem pequena não cria o mesmo detalhe das substituições personalizadas. Ajustar pintura, vidro, pneus e metal por veículo pode melhorar a leitura sem exigir os efeitos mais caros do Ultra. Uma comparação renderizada com câmera, iluminação, estado de dano e resolução fixos é o próximo passo para calibrar a apresentação com segurança.
+
+
+## Correção de direção do Livingston
+
+A reconstrução autoral do caminhão foi retirada. A versão atual restaura exatamente as duas malhas PS1 e trata suas 35 texturas originais, com fontes nativas de maior resolução, proteção de inscrições/emblemas e materiais por superfície. Detalhes e limites em [restauração do Livingston](remake_livingston.md).

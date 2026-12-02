@@ -1076,7 +1076,9 @@ function updateVehicleUI(veh, varBundle) {
       qualityKey === "hd"
         ? `${varMeta.total_tris.toLocaleString("pt-BR")} <span class="sub-val">(PS1: ${ps1Meta.total_tris})</span>`
         : `${varMeta.total_tris.toLocaleString("pt-BR")}`;
-    const texLabel = qualityKey === 'hd' && varMeta.geometry_source === 'authored'
+    const texLabel = qualityKey === 'hd' && varMeta.geometry_source === 'native_preserved'
+      ? `${veh.textures_count} <span class="sub-val">originais restauradas + PBR</span>`
+      : qualityKey === 'hd' && varMeta.geometry_source === 'authored'
       ? `${varMeta.texture_images} <span class="sub-val">mapas • materiais PBR</span>`
       : qualityKey === "hd"
         ? veh.ai_overrides_count > 0

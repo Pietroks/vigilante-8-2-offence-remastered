@@ -54,11 +54,11 @@ test('heavy HD truck starts uphill, recovers rollback and cannot power up extrem
   }
 });
 
-test('rear suspension footprint follows the extended axle positions and settles without bobbing', () => {
+test('rear suspension footprint follows the native axle positions and settles without bobbing', () => {
   const f = fixture();
   for (let i = 0; i < 600; i++) stepVehicleSuspension(f.car, 1 / 60, f.profile, () => 0);
   assert.ok(f.car.suspension.points[0].z > 2.9);
-  assert.ok(f.car.suspension.points[2].z < -4.6);
+  assert.ok(Math.abs(f.car.suspension.points[2].z + 3.30) < .03);
   assert.equal(f.car.suspension.contacts, 4);
   assert.equal(f.car.y, 0); assert.equal(f.car.vy, 0);
 });
@@ -68,11 +68,11 @@ test('low rolling resistance never lets reverse accelerate to highway speeds', (
   assert.ok(f.car.vz * 3.6 < -15 && f.car.vz * 3.6 > -30);
 });
 
-test('rear collision reaches the longer tail without making the truck wider in narrow passages', () => {
+test('rear collision follows the native tail without making the truck wider in narrow passages', () => {
   const f = fixture(4, -5);
   const box = (cx, cz, hx, hz) => ({ cx, cz, hx, hz, br: Math.hypot(hx, hz),
     m00: 1, m02: 0, m20: 0, m22: 1, minY: 0, maxY: 5 });
-  resolveCarAgainstArenaColliders(f.car, 5, 4.3, { col_boxes: [box(0, -5.6, 4, .3)] }, new Set());
+  resolveCarAgainstArenaColliders(f.car, 5, 4.3, { col_boxes: [box(0, -f.profile.halfLength - .1, 4, .3)] }, new Set());
   assert.ok(f.car.z > .1); assert.ok(f.car.vz >= 0);
   const lane = fixture();
   resolveCarAgainstArenaColliders(lane.car, 5, 4.3,

@@ -1,0 +1,57 @@
+{
+  "tool": "built-in image_gen",
+  "native_geometry": "preserved exactly",
+  "all_native_textures": 35,
+  "refined_texture_count": 8,
+  "identity_from_native_source": true,
+  "textures": [
+    {
+      "id": "16",
+      "generated_file": "exec-5b777bad-7b84-4719-8667-193e1f2c2d7e.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_16.png"
+    },
+    {
+      "id": "23",
+      "generated_file": "exec-fe9b4f04-73d6-4e88-9e58-8a8e5889d4e7.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_23.png"
+    },
+    {
+      "id": "25",
+      "generated_file": "exec-33ba4f9a-93a8-47d0-b0b1-a2fb1a33842c.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_25.png"
+    },
+    {
+      "id": "26",
+      "generated_file": "exec-5ae94b73-7c63-4f27-8f64-a0ae0e5633cd.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_26.png"
+    },
+    {
+      "id": "27",
+      "generated_file": "exec-ac3da7ce-87ca-4987-8586-e03eea33f449.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_27.png"
+    },
+    {
+      "id": "00",
+      "generated_file": "exec-7438150e-c3af-4192-872b-4aed453b6ded.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_00.png"
+    },
+    {
+      "id": "01",
+      "generated_file": "exec-03e06c7e-23e4-49af-bdc3-764a3a11763b.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_01.png"
+    },
+    {
+      "id": "07",
+      "generated_file": "exec-3da9ef2e-058a-418a-afbf-85b44447933c.png",
+      "native_structure_locked": true,
+      "source_reference": "assets_extracted/diagnostics/livingston_native/references/tex_07.png"
+    }
+  ]
+}

@@ -1,0 +1,373 @@
+{
+  "textures": {
+    "0": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "1": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "2": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "3": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "4": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "5": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "6": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "7": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "8": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "9": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "10": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "11": {
+      "role": "glass",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "12": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "13": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "14": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "15": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "16": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "17": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "18": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "19": {
+      "role": "chrome",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "20": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "21": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "22": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "23": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "24": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "25": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "26": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "27": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "28": {
+      "role": "paint",
+      "appearance": {
+        "clearcoat": 0.55,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "29": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "30": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "31": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "32": {
+      "role": "steel",
+      "appearance": {
+        "clearcoat": 0.05,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.45,
+        "normalScale": 0.06,
+        "metalness": 0.35,
+        "roughness": 1
+      }
+    },
+    "33": {
+      "role": "glass",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    },
+    "34": {
+      "role": "glass",
+      "appearance": {
+        "clearcoat": 0.1,
+        "clearcoatRoughness": 0.2,
+        "envMapIntensity": 0.65,
+        "normalScale": 0.1
+      }
+    }
+  },
+  "glass": {
+    "color": "#25313b",
+    "metalness": 0,
+    "roughness": 0.19,
+    "clearcoat": 0.12,
+    "envMapIntensity": 0.5,
+    "normalScale": 0.05
+  }
+}

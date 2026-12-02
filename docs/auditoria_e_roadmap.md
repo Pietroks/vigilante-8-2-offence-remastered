@@ -385,15 +385,15 @@ Recursos autênticos de *Vigilante 8: 2nd Offense* extraídos de `SLUS_008.68`, 
   - Escolher **Rivais** (*Aleatório* ou *Seleção Manual* dentre os 18 carros).
   - Escolher **Dificuldade (`Fácil` / `Normal` / `Difícil`)** ajustando agressividade, precisão, cadência e uso de especiais da IA.
   - Opção **Team / Faction Mode (Vigilantes vs. Coyotes vs. Drifters)**: aliados da mesma facção não atacam nem travam mira no jogador.
-- [ ] **D2. As 3 Quests Oficiais de Arizona decodificadas de `extracted/QUEST.BIN`:**
-  - **Vigilantes** (`#00`–`#05`: Sheila, Torque, Trio, Houston, Convoy, Dave): **A.** Coletar `2 Maletas` (*Locate enemy documents*) • **B.** *Protect Meteor Observatory* • **C.** *Destroy All Enemies*.
-  - **Coyotes** (`#06`–`#11`: Dallas 13, Nina, Molo, Clyde, Obake, Boogie): **A.** Coletar `3 Bombas` (*Locate extra explosives*) • **B.** *Destroy Gas Stations* (destruir `ServiceStation #1` e `#2`) • **C.** *Destroy All Enemies*.
-  - **Drifters** (`#12`–`#17`: Bob O., Garbage Man, Chase, Chassey, Padre, Dusty): **A.** Coletar `2 Galões de Combustível` (*Obtain extra fuel*) • **B.** *Evade Police* (evitar radares 55 MPH / despistar viaturas) • **C.** *Destroy All Enemies*.
-  - Exibir briefing oficial de história do piloto extraído de `QUEST.BIN` ao iniciar a Quest.
+- [x] **D2. As 3 Quests Oficiais de Arizona decodificadas de `extracted/QUEST.BIN` (`arenaQuest.js`, `tools/extract_quests.py`):**
+  - **Vigilantes** (`#00`–`#05`: Sheila, Torque, Trio, Houston, Convoy, Dave): **A.** Coletar `2 Maletas` (*IDs 10002/10003*) • **B.** *Protect Meteor Observatory* • **C.** *Destroy All Enemies*.
+  - **Coyotes** (`#06`–`#11`: Dallas 13, Nina, Molo, Clyde, Obake, Boogie): **A.** Coletar `3 Bombas` (*IDs 10004/10005/10006*) • **B.** *Destroy Gas Stations* (destruir `ServiceStation #1` e `#2`, sem reconstrução durante a missão) • **C.** *Destroy All Enemies*.
+  - **Drifters** (`#12`–`#17`: Bob O., Garbage Man, Chase, Chassey, Padre, Dusty): **A.** Coletar `2 Galões de Combustível` (*IDs 10000/10001*) • **B.** *Evade Police* (sem perseguição policial ativa ao concluir) • **C.** *Destroy All Enemies*.
+  - Exibe briefing oficial de história dos 15 pilotos principais extraído de `QUEST.BIN` (3 pilotos bônus sem briefing original) + derrota real ao perder o carro ou Observatório.
 - [ ] **D3. Tela Pós-Partida (Vitória / Derrota / Placar Final):**
   - Exibir resumo ao terminar *Last Man Standing*, *Quest* ou *Survival*: resultado (`VICTORY!` / `TOTALED!`), Kills, Totaleds, Whammies, Salvage ganho, tempo da partida e botões **Jogar Novamente** / **Garagem**.
-- [ ] **D4. Memory Card no Navegador (`localStorage`):**
-  - Salvar permanentemente por veículo (todos os 18 carros): **Salvage Points** (`Speed`, `Accel`, `Armor`, `Avoidance`) e desbloqueio **Hotrod (Lv.2)**, além de Quests concluídas e recordes de **Survival** (com botão opcional para resetar save).
+- [x] **D4. Memory Card no Navegador (`localStorage` — `vehicleProgress.js`):**
+  - Salva permanentemente por veículo (`v8.vehicleProgress.v1`, todos os 18 carros): **Salvage Points**, 4 upgrades (`Speed`, `Accel`, `Armor`, `Avoidance`, limite nível 5), evolução **Hotrod (Lv.2)** conquistada, conclusão e melhor tempo de **Quest** (exibido na garagem; recordes de *Survival* entram com D1).
 
 ### ✅ Bloco 2 — Fidelidade Cirúrgica de Itens, Eventos Route 66 & Combate (CONCLUÍDO)
 - [x] **D5. Posto de Gasolina Destruído Para de Reparar (`arenaCombat.js`):**

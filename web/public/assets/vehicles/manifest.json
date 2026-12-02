@@ -1061,7 +1061,7 @@
       },
       "textures_count": 35,
       "native_hd_matched": 29,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 8,
       "meshes_count": 7,
       "variants": {
         "upgraded": {
@@ -1081,21 +1081,18 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/livingston_truck_upgraded.glb",
-            "body_tris": 25792,
-            "wheel_tris": 32640,
-            "total_tris": 58432,
+            "body_tris": 327,
+            "wheel_tris": 136,
+            "total_tris": 463,
             "shared_wheels": 6,
             "thrusters": 0,
             "dimensions": {
-              "width": 4.42,
-              "height": 4.483,
-              "length": 9.85
+              "width": 4.868,
+              "height": 4.612,
+              "length": 7.961
             },
-            "file_size": 2132240,
-            "geometry_source": "authored",
-            "texture_images": 4,
-            "primitive_count": 36,
-            "rear_extension": 1.35,
+            "file_size": 1942824,
+            "geometry_source": "native_preserved",
             "wheel_anchors": [
               {
                 "name": "wheel_fl_2",
@@ -1118,7 +1115,7 @@
                 "position": [
                   1.58624267578125,
                   0.65252685546875,
-                  -4.54317626953125
+                  -3.19317626953125
                 ]
               },
               {
@@ -1126,7 +1123,7 @@
                 "position": [
                   -1.58624267578125,
                   0.65252685546875,
-                  -4.54317626953125
+                  -3.19317626953125
                 ]
               },
               {
@@ -1134,7 +1131,7 @@
                 "position": [
                   1.58624267578125,
                   0.65252685546875,
-                  -3.1400390625
+                  -1.7900390625
                 ]
               },
               {
@@ -1142,11 +1139,12 @@
                 "position": [
                   -1.58624267578125,
                   0.65252685546875,
-                  -3.1400390625
+                  -1.7900390625
                 ]
               }
             ],
-            "collision_center_z": -0.6850001811981201
+            "collision_center_z": 0,
+            "source_textures_processed": 35
           }
         },
         "stock": {
@@ -1166,21 +1164,18 @@
           },
           "hd": {
             "file": "assets/vehicles/hd/livingston_truck_stock.glb",
-            "body_tris": 24860,
-            "wheel_tris": 32640,
-            "total_tris": 57500,
+            "body_tris": 296,
+            "wheel_tris": 136,
+            "total_tris": 432,
             "shared_wheels": 6,
             "thrusters": 0,
             "dimensions": {
-              "width": 4.42,
-              "height": 4.483,
-              "length": 9.85
+              "width": 4.86,
+              "height": 4.446,
+              "length": 8.172
             },
-            "file_size": 2093748,
-            "geometry_source": "authored",
-            "texture_images": 4,
-            "primitive_count": 36,
-            "rear_extension": 1.35,
+            "file_size": 3088296,
+            "geometry_source": "native_preserved",
             "wheel_anchors": [
               {
                 "name": "wheel_fl_13",
@@ -1203,7 +1198,7 @@
                 "position": [
                   1.5860595703125,
                   0.65234375,
-                  -4.64864501953125
+                  -3.29864501953125
                 ]
               },
               {
@@ -1211,7 +1206,7 @@
                 "position": [
                   -1.5860595703125,
                   0.65234375,
-                  -4.64864501953125
+                  -3.29864501953125
                 ]
               },
               {
@@ -1219,7 +1214,7 @@
                 "position": [
                   1.5860595703125,
                   0.652587890625,
-                  -3.24605712890625
+                  -1.89605712890625
                 ]
               },
               {
@@ -1227,11 +1222,12 @@
                 "position": [
                   -1.5860595703125,
                   0.652587890625,
-                  -3.24605712890625
+                  -1.89605712890625
                 ]
               }
             ],
-            "collision_center_z": -0.6850001811981201
+            "collision_center_z": 0,
+            "source_textures_processed": 35
           }
         }
       },
@@ -1239,44 +1235,44 @@
         "upgraded": {
           "hd": {
             "bumper": [
-              0,
-              1.12,
-              4.03
-            ],
-            "mg": [
-              -1.45,
-              2.03,
-              3.16
-            ],
-            "cannon": [
-              0,
-              2.61,
-              2.72
+              -0.007,
+              1.685,
+              4.049
             ],
             "rockets": [
-              1.46,
-              2.73,
-              0.7
+              1.038,
+              2.389,
+              1.395
             ],
             "homing": [
-              -0.72,
-              4.28,
-              0.25
+              -0.006,
+              3.804,
+              0.191
+            ],
+            "cannon": [
+              -0.004,
+              2.522,
+              3.295
             ],
             "mortar": [
-              0,
-              4.28,
-              -1.24
+              1.26,
+              3.347,
+              0.115
             ],
             "mines": [
-              0,
-              1.15,
-              -5.55
+              -0.003,
+              0.912,
+              -4.074
+            ],
+            "mg": [
+              -1.325,
+              1.84,
+              3.357
             ],
             "special": [
-              0.72,
-              4.28,
-              0.25
+              -0.001,
+              3.228,
+              1.161
             ]
           },
           "ps1": {
@@ -1325,44 +1321,44 @@
         "stock": {
           "hd": {
             "bumper": [
-              0,
-              1.12,
-              4.03
-            ],
-            "mg": [
-              -1.45,
-              2.03,
-              3.16
-            ],
-            "cannon": [
-              0,
-              2.61,
-              2.72
+              -0.005,
+              1.577,
+              3.837
             ],
             "rockets": [
-              1.46,
-              2.73,
-              0.7
+              0.949,
+              2.726,
+              1.203
             ],
             "homing": [
-              -0.72,
-              4.11,
-              0.25
+              -0.984,
+              3.473,
+              1.299
+            ],
+            "cannon": [
+              -0.003,
+              2.792,
+              3.19
             ],
             "mortar": [
-              0,
-              4.11,
-              -1.24
+              -0.004,
+              3.527,
+              0.77
             ],
             "mines": [
-              0,
-              1.15,
-              -5.55
+              -0.002,
+              1.166,
+              -4.179
+            ],
+            "mg": [
+              1.198,
+              1.777,
+              3.142
             ],
             "special": [
-              0.72,
-              4.11,
-              0.25
+              -0.0,
+              3.498,
+              1.056
             ]
           },
           "ps1": {
@@ -1408,11 +1404,6 @@
             ]
           }
         }
-      },
-      "visual_rebuild": {
-        "version": 1,
-        "source": "authored rounded geometry",
-        "recipe": "tools/remake_livingston.py"
       }
     },
     {

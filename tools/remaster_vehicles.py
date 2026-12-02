@@ -38,7 +38,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
-from optimize_glb import optimize_glb_bytes
+from optimize_glb import optimize_glb_bytes, read_glb
 
 ROOT = Path(__file__).resolve().parents[1] / 'extracted'
 OUT_WEB_BASE = Path(__file__).resolve().parents[1] / 'web' / 'public' / 'assets' / 'vehicles'
@@ -255,6 +255,8 @@ def load_ai_override_texture(
     native_ref: Image.Image,
     max_dim: int = 768,
     max_pixels: int = 512 * 512,
+    native_regions: list | None = None,
+    lock_native_structure: bool = False,
 ) -> Image.Image:
     """
     Load an AI-remastered photorealistic albedo texture and lock it cleanly to the native
@@ -274,6 +276,24 @@ def load_ai_override_texture(
     ai_rgb = Image.open(ai_path).convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
     ai_rgb = ai_rgb.filter(ImageFilter.UnsharpMask(radius=0.7, percent=70, threshold=2))
     rgb_arr = np.array(ai_rgb, dtype=np.uint8)
+    if lock_native_structure:
+        # Transfer fine surface detail only. The original supplies every large
+        # shape, color, stripe and part outline, so generated hardware/lettering
+        # cannot redefine the UV drawing. Limit the residual to avoid halos.
+        source = np.array(native_ref.convert('RGB').resize((tw, th), Image.Resampling.LANCZOS), dtype=np.float32)
+        smooth = np.array(ai_rgb.filter(ImageFilter.GaussianBlur(max(1, tw / rw))), dtype=np.float32)
+        detail = np.clip(rgb_arr.astype(np.float32) - smooth, -12, 12) * .45
+        rgb_arr = np.clip(source + detail, 0, 255).astype(np.uint8)
+    # Printed identity is source data, not something a generative restoration
+    # may rewrite. Restore selected labels/emblems from the best native twin.
+    if native_regions:
+        source_rgb = np.array(native_ref.convert('RGB').resize((tw, th), Image.Resampling.LANCZOS))
+        for region in native_regions:
+            u0, v0, u1, v1 = region['rect']
+            if not 0 <= u0 < u1 <= 1 or not 0 <= v0 < v1 <= 1:
+                raise ValueError('Native identity region must be a normalized UV rectangle')
+            x0, x1, y0, y1 = round(u0 * tw), round(u1 * tw), round(v0 * th), round(v1 * th)
+            rgb_arr[y0:y1, x0:x1] = source_rgb[y0:y1, x0:x1]
 
     if has_alpha:
         a_img = Image.fromarray(ref_arr[:, :, 3])
@@ -1324,6 +1344,7 @@ def prepare_texture_bundles(
     ai_max_dim: int = 768,
     ai_texture_limits: dict | None = None,
     surface_profiles: dict | None = None,
+    native_texture_scale: int = 4,
 ) -> tuple[list[dict], int]:
     bundles = []
     ai_used = 0
@@ -1341,12 +1362,14 @@ def prepare_texture_bundles(
                 limits = (ai_texture_limits or {}).get(str(ti), {})
                 hd_img = load_ai_override_texture(ai_file, src_img,
                     max_dim=min(ai_max_dim, int(limits.get('max_dim', ai_max_dim))),
-                    max_pixels=min(512 * 512, int(limits.get('max_pixels', 512 * 512))))
+                    max_pixels=min(512 * 512, int(limits.get('max_pixels', 512 * 512))),
+                    native_regions=limits.get('native_regions'),
+                    lock_native_structure=bool(limits.get('lock_native_structure', False)))
                 is_ai = True
                 ai_used += 1
             else:
                 # Native 4x twins (COMMON/HOTRODS) are already 2x linear -> upscale 2x more (=4x linear vs SHELL!)
-                up_scale = 2 if src_tag != "shell" else 4
+                up_scale = max(1, native_texture_scale // 2) if src_tag != "shell" else native_texture_scale
                 hd_img = upscale_texture_hd(src_img, scale=up_scale, max_dim=512)
                 is_ai = False
 
@@ -1695,6 +1718,7 @@ def build_vehicle_variant_glb(
     use_wide_rear: bool = False,
     veh_index: int = -1,
     surface_profiles: dict | None = None,
+    preserve_native_geometry: bool = False,
 ) -> dict:
     parts = veh_xobf["parts"]
     anim_textures = veh_xobf.get("anim_textures", {})
@@ -1926,7 +1950,7 @@ def build_vehicle_variant_glb(
             wheel_nodes_data.append((f"{w_label}_{scur}", w_bkt, w_origin, False))
 
     # Apply Crease-Preserving PN-Triangle Curved Subdivision in HD Remaster mode!
-    if hd_mode:
+    if hd_mode and not preserve_native_geometry:
         body_buckets = subdivide_buckets_pn(body_buckets, levels=1, crease_deg=52.0, curvature_weight=0.14)
 
         b_xs, b_ys, b_zs = [], [], []
@@ -2109,6 +2133,7 @@ def main() -> None:
         texture_limits = json.loads(limits_path.read_text(encoding="utf-8")) if limits_path.is_file() else {}
         profiles_path = AI_OVERRIDE_DIR / f"{vi:02d}_{slug}" / 'surface_profiles.json'
         surface_profiles = json.loads(profiles_path.read_text(encoding='utf-8')) if profiles_path.is_file() else {}
+        preserve_native_geometry = vi == 4
         tex_hd, ai_cnt = prepare_texture_bundles(
             veh_xobf["textures"],
             hd_mode=True,
@@ -2118,11 +2143,12 @@ def main() -> None:
             ai_prefix="tex",
             ai_texture_limits=texture_limits,
             surface_profiles=surface_profiles,
+            native_texture_scale=8 if preserve_native_geometry else 4,
         )
 
         # Wheel UVs differ between cars. Local overrides refine this vehicle's
         # original rims without replacing other cars' wheel designs or assets.
-        vehicle_wheels_hd = wheel_bundles_hd_ai
+        vehicle_wheels_hd = wheel_bundles_hd_native if preserve_native_geometry else wheel_bundles_hd_ai
         vehicle_wheel_dir = AI_OVERRIDE_DIR / f"{vi:02d}_{slug}" / "_wheels"
         if vehicle_wheel_dir.is_dir():
             vehicle_wheels_hd, _ = prepare_texture_bundles(
@@ -2179,7 +2205,16 @@ def main() -> None:
                 use_wide_rear=wide_rear,
                 veh_index=vi,
                 surface_profiles=surface_profiles,
+                preserve_native_geometry=preserve_native_geometry,
             )
+            if preserve_native_geometry:
+                # Identical native geometry and assembly, with upgraded images/materials.
+                # No authored fenders, chassis extensions, new axles or subdivision.
+                m_hd.update(geometry_source='native_preserved', source_textures_processed=len(tex_hd),
+                            wheel_anchors=[{'name': n['name'], 'position': n['translation']}
+                                           for n in read_glb(glb_hd.read_bytes())[0]['nodes']
+                                           if n['name'].startswith('wheel_')],
+                            collision_center_z=0)
             variants_ps1[var_name] = {"file": f"assets/vehicles/ps1/{glb_ps1.name}", **m_ps1}
             variants_hd[var_name] = {"file": f"assets/vehicles/hd/{glb_hd.name}", **m_hd}
 
@@ -2199,6 +2234,9 @@ def main() -> None:
         }
         if vi in existing_by_idx and "hardpoints" in existing_by_idx[vi]:
             entry["hardpoints"] = existing_by_idx[vi]["hardpoints"]
+            if preserve_native_geometry:
+                for points in entry['hardpoints'].values():
+                    points['hd'] = dict(points['ps1'])
         manifest_vehicles.append(entry)
 
         u_ps1 = variants_ps1.get("upgraded", variants_ps1["stock"])
@@ -2211,11 +2249,6 @@ def main() -> None:
         )
 
     manifest_path.write_text(json.dumps({"vehicles": manifest_vehicles}, indent=2), encoding="utf-8")
-    # Keep the authored Livingston replacement when regenerating native assets.
-    recipe = AI_OVERRIDE_DIR.parent / 'custom_models/04_livingston_truck/recipe.json'
-    if (only_set is None or 4 in only_set) and recipe.is_file():
-        from remake_livingston import rebuild_livingston
-        rebuild_livingston()
     elapsed = time.perf_counter() - t0
     print(f"\nRemaster pipeline finished in {elapsed:.1f}s!")
     print(f"  PS1 GLBs : {ps1_dir}")
