@@ -611,6 +611,62 @@
       "root_part": 7,
       "tris": 192,
       "hd": "assets/combat/hd/proj_tribal_tornado_upgraded.glb"
+    },
+    "tow_hook_stock": {
+      "ps1": "assets/combat/ps1/proj_tow_hook_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 3,
+      "root_part": 2,
+      "tris": 39,
+      "hd": "assets/combat/hd/proj_tow_hook_stock.glb"
+    },
+    "tow_link_stock": {
+      "ps1": "assets/combat/ps1/proj_tow_link_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 3,
+      "root_part": 3,
+      "tris": 21,
+      "hd": "assets/combat/hd/proj_tow_link_stock.glb"
+    },
+    "lemming_missile_stock": {
+      "ps1": "assets/combat/ps1/proj_lemming_missile_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 7,
+      "root_part": 1,
+      "tris": 36,
+      "hd": "assets/combat/hd/proj_lemming_missile_stock.glb"
+    },
+    "tow_hook_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tow_hook_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 3,
+      "root_part": 2,
+      "tris": 39,
+      "hd": "assets/combat/hd/proj_tow_hook_upgraded.glb"
+    },
+    "tow_link_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tow_link_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 3,
+      "root_part": 3,
+      "tris": 21,
+      "hd": "assets/combat/hd/proj_tow_link_upgraded.glb"
+    },
+    "lemming_missile_upgraded": {
+      "ps1": "assets/combat/ps1/proj_lemming_missile_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 7,
+      "root_part": 1,
+      "tris": 36,
+      "hd": "assets/combat/hd/proj_lemming_missile_upgraded.glb"
+    },
+    "smog_cloud": {
+      "ps1": "assets/combat/ps1/proj_smog_cloud.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 19,
+      "root_part": 11,
+      "tris": 2,
+      "hd": "assets/combat/hd/proj_smog_cloud.glb"
     }
   },
   "crates": {

@@ -920,6 +920,45 @@ export class ArenaAudioEngine {
     }
   }
 
+  playSpecialCue(kind, x, y, z, isPlayer = false) {
+    if (kind === "whip_crack") {
+      this.playWhipCrack(x, y, z, isPlayer);
+      return;
+    }
+    // Dynamic pitched/looped special cues mirroring native PS1 DLL callbacks:
+    // EXCELSR.DLL (chain_zap), VERTIGO.DLL (star_lock/star_beam),
+    // HALFTRAK.DLL (hades_erupt pitch 4595/4096=1.12, hades_close 3649/4096=0.89),
+    // FRONTIER.DLL (tribal_dive/tribal_tornado).
+    const specs = {
+      chain_zap:      { veh: 9,  id: "3", fallback: "laser_zap",    rate: 0.94 + Math.random() * 0.24, minGapMs: 260, level: 0.82 },
+      star_lock:      { veh: 15, id: "4", fallback: "lock_acquired", rate: 1.05,                        minGapMs: 300, level: 0.90 },
+      star_beam:      { veh: 15, id: "3", fallback: "special_beam",  rate: 0.95 + Math.random() * 0.14, minGapMs: 340, level: 0.72 },
+      hades_erupt:    { veh: 16, id: "3", fallback: "artillery_blast", rate: 1.12,                      minGapMs: 240, level: 0.96 },
+      hades_close:    { veh: 16, id: "3", fallback: "special_beam",  rate: 0.89,                        minGapMs: 240, level: 0.85 },
+      tribal_dive:    { veh: 17, id: "4", fallback: "missile_whoosh", rate: 1.06,                       minGapMs: 280, level: 0.92 },
+      tribal_tornado: { veh: 17, id: "3", fallback: "flame_burst",   rate: 0.90 + Math.random() * 0.16, minGapMs: 420, level: 0.72 },
+    };
+    const spec = specs[kind];
+    if (!spec) return;
+    const sample = this.manifest?.vehicles?.[spec.veh]?.samples?.[spec.id];
+    const mode = isPlayer ? "2d" : "3d";
+    if (sample?.file) {
+      this._playUrl(`/${sample.file}`, {
+        level: sample.level * spec.level * (isPlayer ? 1.0 : 0.8),
+        mode, x, y, z, rate: spec.rate,
+        throttleKey: `spec_cue_${kind}_${isPlayer}`,
+        minGapMs: spec.minGapMs,
+      });
+    } else if (spec.fallback) {
+      this.playShared(spec.fallback, {
+        mode, x, y, z, rate: spec.rate,
+        levelMult: spec.level * (isPlayer ? 0.9 : 0.72),
+        throttleKey: `spec_cue_${kind}_${isPlayer}`,
+        minGapMs: spec.minGapMs,
+      });
+    }
+  }
+
   playWheelFortuneImpact(rare, x, y, z) {
     // TBOLT.DLL 0xEC..0x180: rare variant uses vehicle sample 4;
     // regular variant uses SHARED[65]. Both occur on impact, not at launch.

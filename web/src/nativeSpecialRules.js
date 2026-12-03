@@ -34,11 +34,10 @@ export function createNativeLaunchPlan(style, variant = 'stock') {
       { velocityDecay: -Math.log(63 / 64) * 60, scaleGrowth: 2, extraKnockback: 2 }, side * 0.9));
     // CARAVLLE.DLL 0x76C..0x86C: four objects, car-bank part 3.
     case 'abduction': return [-1.5, -0.5, 0.5, 1.5].map(side => shot({ projKey: `invasion_ufo_${bank}`, speed: 50, damage: 30, homing: true }, {}, side * 1.2));
-    // ELGUERRO.DLL 0xE2C..0xE48: one copied missile, not a five-shot fan.
-    case 'lemming': return [shot({ projKey: 'homing', speed: 75, damage: 65, blast: 8, homing: true }, {}, 0, 0.5)];
-    // BUS.DLL 0x340..0x3E8 subtracts half the forward matrix from inherited
-    // velocity; 0xEC..0x130 damps it by 3968/4096. No radial fire launch.
-    case 'smog': return [shot({ isGas: true, speed: 12, damage: 24, life: 3.5 },
+    // ELGUERRO.DLL 0xE2C..0xE48: one copied native missile (part 1), not a five-shot fan.
+    case 'lemming': return [shot({ projKey: `lemming_missile_${bank}`, speed: 75, damage: 65, blast: 8, homing: true }, {}, 0, 0.5)];
+    // BUS.DLL 0x270..0x3E8: COMMON.EXP[19] part 11 cloud, rearward velocity, damping 3968/4096.
+    case 'smog': return [shot({ projKey: 'smog_cloud', isGas: true, speed: 12, damage: 24, life: 3.5 },
       { velocityDecay: -Math.log(3968 / 4096) * 60, scaleGrowth: 0.9 }, 0, 0, true)];
     default: return null;
   }

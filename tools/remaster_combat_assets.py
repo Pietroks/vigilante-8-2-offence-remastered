@@ -834,9 +834,11 @@ def export_native_special_projectiles(manifest: dict) -> None:
     # Direct car-bank model selections in the retail firing callbacks.
     # Never infer model roots from the English weapon name.
     native_parts = {10: [('rift_blade', 2)], 14: [('hard_time', 1), ('hard_time_burst', 2)],
-                    0: [('tantrum', 2)], 4: [('rolling_thunder', 1)],
+                    0: [('tantrum', 2)], 3: [('tow_hook', 2), ('tow_link', 3)],
+                    4: [('rolling_thunder', 1)],
                     5: [('invasion_ufo', 3)],
                     6: [('mega_seg', 1), ('mega_tip', 2), ('mega_emitter', 3)],
+                    7: [('lemming_missile', 1)],
                     9: [('chain_bolt', 1), ('chain_flare', 2), ('chain_aura', 3)],
                     11: [('disco_ball', 4), ('disco_ray_0', 3), ('disco_ray_1', 1), ('disco_ray_2', 2)],
                     15: [('star_sat', 1), ('star_reticle', 2), ('star_lock', 3), ('star_beam', 4), ('star_scorch', 5)],
@@ -855,6 +857,16 @@ def export_native_special_projectiles(manifest: dict) -> None:
                     entry = manifest['projectiles'].setdefault(key, {})
                     entry[quality] = path.relative_to(OUT_COMBAT.parent.parent).as_posix()
                     entry.update(native_source=f'SHARED/{filename}', bank_index=bank_index, root_part=root, tris=meta['tris'])
+    # BUS.DLL 0x270..0x284 spawns COMMON.EXP[19] part 11 (native Smog Check gas cloud).
+    com_entries = rv.extract_xobf_entries(rv.ROOT / 'SHARED' / 'COMMON.EXP')
+    c19_bank = rv.parse_xobf(*com_entries[19])
+    for quality, hd in [('ps1', False), ('hd', True)]:
+        textures, _ = rv.prepare_texture_bundles(c19_bank['textures'], hd_mode=hd)
+        path = OUT_COMBAT / quality / 'proj_smog_cloud.glb'
+        meta = _export_c19_part_glb(c19_bank, textures, 11, path, hd, center_xz=True)
+        entry = manifest['projectiles'].setdefault('smog_cloud', {})
+        entry[quality] = path.relative_to(OUT_COMBAT.parent.parent).as_posix()
+        entry.update(native_source='SHARED/COMMON.EXP', bank_index=19, root_part=11, tris=meta['tris'])
     # Blazin' Glory clones the original bike model, rather than generic rockets.
     vehicles = json.loads((OUT_COMBAT.parent / 'vehicles' / 'manifest.json').read_text())['vehicles']
     for variant in ['stock', 'upgraded']:

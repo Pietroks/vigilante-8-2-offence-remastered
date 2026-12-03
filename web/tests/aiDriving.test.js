@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chooseAIRoster, planRoadWaypoint, assistAIDriving, getAIDriverProfile } from '../src/aiDriving.js';
+import { ArenaCombatSystem, DEFAULT_RIVAL_COUNT, MIN_RIVAL_COUNT, MAX_RIVAL_COUNT } from '../src/arenaCombat.js';
 import { readFileSync } from 'node:fs';
 import { getNormalizedVehicleStats } from '../src/vehicleStats.js';
 import { getHandlingProfile } from '../src/vehicleHandling.js';
@@ -66,4 +67,20 @@ test('FFA rotates through all opponents without duplicates or selecting the play
     roster.forEach(index => seen.add(index));
   }
   assert.equal(seen.size, 17);
+});
+
+test('authentic PS1 rival count defaults to 5, clamps to 1..5 and fills 5 distinct rivals', () => {
+  assert.equal(DEFAULT_RIVAL_COUNT, 5);
+  assert.equal(MIN_RIVAL_COUNT, 1);
+  assert.equal(MAX_RIVAL_COUNT, 5);
+  const combat = Object.create(ArenaCombatSystem.prototype);
+  combat.rivalCount = DEFAULT_RIVAL_COUNT;
+  assert.equal(combat.setRivalCount(0), 1);
+  assert.equal(combat.setRivalCount(99), 5);
+  assert.equal(combat.setRivalCount(3), 3);
+  const vehicles = Array.from({ length: 18 }, (_, i) => ({ raw_stats: { mass: 8000 + i * 500, avoidance: 100 + i * 5 } }));
+  const roster = chooseAIRoster(vehicles, 4, DEFAULT_RIVAL_COUNT, () => 0.4);
+  assert.equal(roster.length, 5);
+  assert.equal(new Set(roster).size, 5);
+  assert.ok(!roster.includes(4));
 });

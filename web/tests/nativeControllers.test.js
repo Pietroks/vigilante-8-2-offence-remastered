@@ -103,10 +103,12 @@ test('native controller model exports exist for both variants and rendering qual
     'star_sat', 'star_reticle', 'star_lock', 'star_beam', 'star_scorch',
     'hades_ring', 'hades_orb', 'hades_portal',
     'tribal_eagle', 'tribal_glide', 'tribal_trail', 'tribal_debris_a', 'tribal_debris_b', 'tribal_tornado',
+    'tow_hook', 'tow_link', 'lemming_missile',
   ];
   for (const key of keys) for (const variant of ['stock', 'upgraded']) {
     for (const quality of ['ps1', 'hd']) assert.ok(manifest.projectiles[`${key}_${variant}`]?.[quality], `missing ${key}_${variant} ${quality}`);
   }
+  for (const quality of ['ps1', 'hd']) assert.ok(manifest.projectiles.smog_cloud?.[quality], `missing smog_cloud ${quality}`);
 });
 
 test('Mega Collider extends 15 segments, damps firing car, hits once per segment and cleans up', () => {
@@ -256,6 +258,45 @@ test('Hades Gate underground phase ignores incoming damage and airborne cast sho
   combat.firePlayerWeapon(true);
   assert.equal(combat.player.specialAmmo, 2);
   assert.equal(popups[0], 'HADES GATE EXIGE ESTAR NO CHÃO!');
+});
+
+test('Tow Twister controller requires in-range target, yanks, flings with damage and cleans up', () => {
+  const f = fixture();
+  assert.equal(f.system.start('hook', f.owner, f.owner, null, 'stock', 1), false);
+  f.distant.z = 90;
+  assert.equal(f.system.start('hook', f.owner, f.owner, f.distant, 'stock', 1), false);
+  f.distant.z = 30;
+  assert.equal(f.system.start('hook', f.owner, f.owner, f.distant, 'stock', 1), true);
+  f.advance(0.3);
+  assert.ok(f.distant.vz < 10, 'hook should pull target toward tow truck');
+  f.advance(0.6);
+  assert.equal(f.system.active.length, 0);
+  assert.ok(f.damage.some(d => d.v === f.distant), 'hook fling should damage target');
+  assert.ok(f.distant.vy >= 18, 'hook fling should launch target skyward');
+});
+
+test('passive orbiting companions build for #15/#16/#17 and hide while special is active', () => {
+  const combat = Object.create(ArenaCombatSystem.prototype);
+  combat.projectileTemplates = {
+    star_sat_stock: new THREE.Group(),
+    hades_orb_stock: new THREE.Group(),
+    tribal_eagle_stock: new THREE.Group(),
+  };
+  const car = { x: 0, y: 0, z: 0 };
+  const sat = combat._buildCompanionRig(15, 'stock');
+  const orbs = combat._buildCompanionRig(16, 'stock');
+  const eagle = combat._buildCompanionRig(17, 'stock');
+  assert.equal(sat.kind, 'star_sat');
+  assert.equal(orbs.items.length, 3);
+  assert.equal(eagle.kind, 'tribal_eagle');
+  combat.nativeControllers = { busy: () => false };
+  combat._updateCompanionRig(orbs, car, 2, 1.0);
+  assert.deepEqual(orbs.items.map(i => i.visible), [true, true, false]);
+  combat.nativeControllers = { busy: () => true };
+  combat._updateCompanionRig(sat, car, 1, 1.0);
+  combat._updateCompanionRig(eagle, car, 1, 1.0);
+  assert.equal(sat.group.visible, false);
+  assert.equal(eagle.group.visible, false);
 });
 
 test('arena cleanup keeps cached native GLB geometry and materials reusable', () => {

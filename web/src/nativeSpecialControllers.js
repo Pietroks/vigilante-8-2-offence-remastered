@@ -4,10 +4,11 @@ import { resetSuspension } from './vehicleSuspension.js';
 // 60 ticks/s, distances, speeds, damage and simplified rig animation are remaster
 // calibration. In particular Compactor does not yet reproduce all 56 rig states.
 export const NATIVE_CONTROLLER_STYLES = new Set([
-  'riptide', 'lunar', 'scrap', 'timewarp',
+  'hook', 'riptide', 'lunar', 'scrap', 'timewarp',
   'laser', 'lightning', 'disruptor', 'railgun', 'tomahawk',
 ]);
 export const NATIVE_CONTROLLER_TICKS = Object.freeze({
+  towPull: 30, towTotal: 45,
   riftDash: 50 + 30 + 15, collector: 239, hardWarmup: 29, hardFlight: 120, hardBurst: 90,
   // #06 CORSAIR.DLL — Mega Collider
   colliderSegments: 15, colliderStep: 2, colliderHold: 60, colliderPreShrink: 5, colliderShrink: 30,
@@ -107,6 +108,10 @@ export class NativeSpecialControllers {
       this.api.remove(s.tornadoMesh);
       if (s.trails) for (const t of s.trails) this.api.remove(t.mesh);
     }
+    if (s.style === 'hook') {
+      this.api.remove(s.hookMesh);
+      if (s.chainMeshes) for (const m of s.chainMeshes) this.api.remove(m);
+    }
     s.done = true;
   }
   clear() { for (const s of this.active) this.finish(s); this.active.length = 0; }
@@ -114,7 +119,9 @@ export class NativeSpecialControllers {
     if (!NATIVE_CONTROLLER_STYLES.has(style) || this.busy(car)) return false;
     const s = { style, owner, car, target, variant, damageMultiplier, age: 0, phase: 'opening',
       locks: new Set(), visuals: new Map(), hit: new Set(), freezes: [], done: false };
-    if (style === 'riptide') {
+    if (style === 'hook') {
+      if (!this.startTowTwister(s)) return false;
+    } else if (style === 'riptide') {
       this.lock(car, s);
       s.mesh = this.api.model(`rift_blade_${variant}`);
     } else if (style === 'timewarp') {
@@ -461,6 +468,7 @@ export class NativeSpecialControllers {
       if (doSpark) {
         const p = s.links[0].toCar;
         this.api.fx?.('sparkBurst', { x: p.x, y: p.y + 1.5, z: p.z, color: 0xffe066, count: 5 });
+        this.api.fx?.('sfx', { kind: 'chain_zap', x: p.x, y: p.y + 1.5, z: p.z, isPlayer: s.owner === 'player' });
       }
     } else {
       // Untethered wild crackling arc (EXCELSR.DLL 0x620..0x738, retargets every 5..14 ticks).
@@ -540,6 +548,7 @@ export class NativeSpecialControllers {
         this.api.remove(s.reticleMesh); s.reticleMesh = null;
         this.api.remove(s.lockMesh); s.lockMesh = null;
         s.beamMesh = this.api.model(`star_beam_${s.variant}`);
+        this.api.fx?.('sfx', { kind: 'star_lock', x: s.x, y: s.y, z: s.z, isPlayer: s.owner === 'player' });
         s.phase = 'charge';
         s.phaseAge = 0;
       }
@@ -564,6 +573,7 @@ export class NativeSpecialControllers {
       if (s.scorchAccum >= 0.12) {
         s.scorchAccum -= 0.12;
         this.api.fx?.('scorchMark', { x: s.x, y: gY + 0.12, z: s.z, color: 0xff4d94 });
+        this.api.fx?.('sfx', { kind: 'star_beam', x: s.x, y: gY + 1.0, z: s.z, isPlayer: s.owner === 'player' });
       }
       // Beam column contact (VERTIGO.DLL 0x994..0xA14)
       for (const v of this.candidates(s)) {
@@ -723,6 +733,7 @@ export class NativeSpecialControllers {
       if (s.phaseAge >= waitDur) {
         s.portalMesh = this.api.model(`hades_portal_${s.variant}`);
         this.api.fx?.('fireGeyser', { x: s.destX, y: gY + 0.5, z: s.destZ, count: 3 });
+        this.api.fx?.('sfx', { kind: 'hades_erupt', x: s.destX, y: gY + 1.0, z: s.destZ, isPlayer: s.owner === 'player' });
         s.phase = 'erupt';
         s.phaseAge = 0;
       }
@@ -732,6 +743,7 @@ export class NativeSpecialControllers {
         const gY = this.api.height(s.destX, s.destZ, c.y);
         this.setVisible(this.api.visual(c), true);
         this.api.fx?.('terrainRipple', { x: s.destX, y: gY + 0.18, z: s.destZ, duration: NATIVE_CONTROLLER_TICKS.hadesRipple / 60 });
+        this.api.fx?.('sfx', { kind: 'hades_erupt', x: s.destX, y: gY + 1.2, z: s.destZ, isPlayer: s.owner === 'player' });
         // Seismic ripple jolt on nearby rivals within 18m (HALFTRAK.DLL 0x090)
         for (const v of this.candidates(s)) {
           if (Math.hypot(v.x - s.destX, v.z - s.destZ) < 18) {
@@ -757,6 +769,7 @@ export class NativeSpecialControllers {
         c.vz = Math.cos(c.yaw) * 14;
         c.vy = 11;
         c.grounded = false;
+        this.api.fx?.('sfx', { kind: 'hades_close', x: s.destX, y: gY + 1.0, z: s.destZ, isPlayer: s.owner === 'player' });
         s.ownerReleased = true;
         s.phase = 'hazard';
         s.phaseAge = 0;
@@ -823,6 +836,7 @@ export class NativeSpecialControllers {
       s.y += ((gY + 14) - s.y) * Math.min(1, dt * 6);
       this.placeFull(s.eagleMesh, s.x, s.y, s.z, s.yaw, 0, Math.sin(s.age * 7) * 0.25, 1.2, 1.2, 1.2);
       if (dist < 12 || s.phaseAge >= NATIVE_CONTROLLER_TICKS.tribalHuntMax / 60) {
+        this.api.fx?.('sfx', { kind: 'tribal_dive', x: s.x, y: s.y, z: s.z, isPlayer: s.owner === 'player' });
         s.phase = 'dive';
         s.phaseAge = 0;
       }
@@ -882,6 +896,7 @@ export class NativeSpecialControllers {
       if (s.dustAccum >= 16 / 60) {
         s.dustAccum -= 16 / 60;
         this.api.fx?.('dustPuff', { x: s.x, y: gY + 0.5, z: s.z });
+        this.api.fx?.('sfx', { kind: 'tribal_tornado', x: s.x, y: gY + 1.0, z: s.z, isPlayer: s.owner === 'player' });
       }
 
       // FRONTIER.DLL 0x460..0x4D0: lifts victim skyward, spins +4000/tick, -30 dmg at 1/32 ticks.
@@ -914,13 +929,65 @@ export class NativeSpecialControllers {
       if (s.phaseAge >= dur) this.finish(s);
     }
   }
+  // #03 Samson Tow Truck — Tow Twister (TOWTRUCK.DLL 0x9A8 target required, 0xC10 parts 2/3)
+  startTowTwister(s) {
+    if (!s.target || !this.api.alive(s.target) || distance(s.car, s.target) > 72) return false;
+    s.phase = 'pull';
+    s.flung = false;
+    s.hookMesh = this.api.model(`tow_hook_${s.variant}`);
+    s.chainMeshes = Array.from({ length: 4 }, () => this.api.model(`tow_link_${s.variant}`));
+    this.api.fx?.('sfx', { kind: 'whip_crack', x: s.car.x, y: s.car.y + 1.4, z: s.car.z, isPlayer: s.owner === 'player' });
+    return true;
+  }
+  tickTowTwister(s, dt) {
+    const src = s.car, tgt = s.target;
+    if (!tgt || !this.api.alive(tgt)) { this.finish(s); return; }
+    const x0 = src.x, y0 = src.y + 1.4, z0 = src.z;
+    const x1 = tgt.x, y1 = tgt.y + 1.2, z1 = tgt.z;
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+    const len = Math.max(0.5, Math.hypot(dx, dy, dz));
+    const yaw = Math.atan2(dx, dz);
+    const pitch = -Math.asin(Math.max(-1, Math.min(1, dy / len)));
+    this.placeFull(s.hookMesh, x1, y1, z1, yaw, pitch, 0, 1.15, 1.15, 1.15);
+    for (let i = 0; i < s.chainMeshes.length; i++) {
+      const t = (i + 1) / (s.chainMeshes.length + 1);
+      this.placeFull(s.chainMeshes[i], x0 + dx * t, y0 + dy * t, z0 + dz * t, yaw, pitch, s.age * 10 + i, 1, 1, 1);
+    }
+    this.api.fx?.('towCable', { x0, y0, z0, x1, y1, z1 });
+
+    const pullEnd = NATIVE_CONTROLLER_TICKS.towPull / 60;
+    const totalDur = NATIVE_CONTROLLER_TICKS.towTotal / 60;
+    if (s.age < pullEnd) {
+      if (this.api.applyImpulse) {
+        this.api.applyImpulse(tgt, -(dx / len) * 58 * dt, Math.max(0, 5.5 - (tgt.vy || 0)), -(dz / len) * 58 * dt, 0, 0);
+      } else {
+        tgt.vx = (tgt.vx || 0) - (dx / len) * 58 * dt;
+        tgt.vz = (tgt.vz || 0) - (dz / len) * 58 * dt;
+        tgt.vy = Math.max(tgt.vy || 0, 5.5);
+      }
+    } else if (!s.flung) {
+      s.flung = true;
+      const flx = -dz / len, flz = dx / len;
+      if (this.api.applyImpulse) {
+        this.api.applyImpulse(tgt, flx * 26, Math.max(0, 18 - (tgt.vy || 0)), flz * 26, 5, 0);
+      } else {
+        tgt.vx = (tgt.vx || 0) + flx * 26;
+        tgt.vz = (tgt.vz || 0) + flz * 26;
+        tgt.vy = 18;
+      }
+      this.api.damage(tgt, 54 * s.damageMultiplier, s);
+      this.api.fx?.('sparkBurst', { x: x1, y: y1, z: z1, color: 0xff9f43, count: 6 });
+    }
+    if (s.age >= totalDur) this.finish(s);
+  }
   update(dt) {
     for (const s of this.active) {
       if (!s.ownerReleased && (!this.api.alive(s.car) || (s.car.nativeControl && s.car.nativeControl.state !== s))) {
         this.finish(s); continue;
       }
       s.age += dt;
-      if (s.style === 'riptide') this.tickRift(s, dt);
+      if (s.style === 'hook') this.tickTowTwister(s, dt);
+      else if (s.style === 'riptide') this.tickRift(s, dt);
       else if (s.style === 'timewarp') this.tickTime(s, dt);
       else if (s.style === 'laser') this.tickMegaCollider(s, dt);
       else if (s.style === 'lightning') this.tickChainLightning(s, dt);

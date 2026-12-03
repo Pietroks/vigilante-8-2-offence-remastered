@@ -97,9 +97,21 @@
           "file_offset": "0x9A8",
           "instruction": "beq v1, zr, 0x000009D8",
           "word": "1060000B"
+        },
+        {
+          "claim": "hook_part_2",
+          "file_offset": "0xC10",
+          "instruction": "addiu a1, zr, 2 (0x2)",
+          "word": "24050002"
+        },
+        {
+          "claim": "link_part_3",
+          "file_offset": "0xC14",
+          "instruction": "addiu a1, zr, 3 (0x3)",
+          "word": "24050003"
         }
       ],
-      "implementation": "launch_structure_partial",
+      "implementation": "controller_structure_partial",
       "full_behavior_verified": false,
       "remaining": [
         "native damage",
@@ -244,6 +256,12 @@
           "file_offset": "0xE44",
           "instruction": "jal 0x0002C17C",
           "word": "0C00B05F"
+        },
+        {
+          "claim": "missile_part_1",
+          "file_offset": "0x304",
+          "instruction": "addiu a1, zr, 1 (0x1)",
+          "word": "24050001"
         }
       ],
       "implementation": "launch_structure_partial",
@@ -263,6 +281,12 @@
         "0x284"
       ],
       "evidence": [
+        {
+          "claim": "smog_shared_part_11",
+          "file_offset": "0x270",
+          "instruction": "addiu a1, zr, 11 (0xb)",
+          "word": "2405000B"
+        },
         {
           "claim": "rearward_velocity",
           "file_offset": "0x370",

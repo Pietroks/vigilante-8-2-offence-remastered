@@ -1383,7 +1383,16 @@ async function changeQuestMode(enabled) {
   try {
     combatSystem.setGameMode("ffa");
     await loadArenaAssets();
-    if (state.sceneMode === "arena") combatSystem.setGameMode(enabled ? "quest" : "ffa");
+    if (state.sceneMode === "arena") {
+      combatSystem.setGameMode(enabled ? "quest" : "ffa");
+      if (enabled && combatSystem.enemies.length !== 5) {
+        await combatSystem.ensureEnemiesSpawned(state.renderMode);
+        combatSystem.quest.enemiesTotal = combatSystem.enemies.length;
+        combatSystem.player.hudDirty = true;
+      }
+      const rivalSelect = document.getElementById("arena-rival-count");
+      if (rivalSelect) rivalSelect.disabled = enabled;
+    }
     arenaState.chaseInit = false;
     audioEngine.playUI("ui_toggle_mode");
   } finally {
@@ -2801,6 +2810,25 @@ function wireUI() {
     const open = document.body.classList.toggle("arena-menu-open");
     document.getElementById("btn-arena-menu")?.classList.toggle("active", open);
   });
+  const rivalSelect = document.getElementById("arena-rival-count");
+  if (rivalSelect) {
+    try {
+      const saved = localStorage.getItem("v8_rival_count");
+      if (saved) combatSystem.setRivalCount(saved);
+    } catch {}
+    rivalSelect.value = String(combatSystem.rivalCount);
+    rivalSelect.addEventListener("change", async () => {
+      const n = combatSystem.setRivalCount(rivalSelect.value);
+      rivalSelect.value = String(n);
+      try { localStorage.setItem("v8_rival_count", String(n)); } catch {}
+      audioEngine.playUI("ui_toggle_mode");
+      if (state.sceneMode === "arena" && !combatSystem.quest.active) {
+        await combatSystem.ensureEnemiesSpawned(state.renderMode);
+        combatSystem.onPopup(`★ ${n} ${n === 1 ? "RIVAL" : "RIVAIS"} NA ARENA ★`, "#27d3c6");
+        combatSystem.player.hudDirty = true;
+      }
+    });
+  }
   document.getElementById("btn-quest-toggle")?.addEventListener("click", () => {
     changeQuestMode(combatSystem.gameMode !== "quest").catch(showLoadError);
   });

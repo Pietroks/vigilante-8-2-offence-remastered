@@ -13,15 +13,15 @@ EVIDENCE = {
     0: [('single_projectile_factory', 0x4F8, 'jal 0x00042408'), ('projectile_part_2', 0x4EC, 'addiu a2, zr, 2 (0x2)')],
     1: [('rare_rand_mask_3', 0x548, 'andi s1, v0, 0x3')],
     2: [('three_model_copies', 0x1228, 'slti v0, s2, 3')],
-    3: [('target_required', 0x9A8, 'beq v1, zr, 0x000009D8')],
+    3: [('target_required', 0x9A8, 'beq v1, zr, 0x000009D8'), ('hook_part_2', 0xC10, 'addiu a1, zr, 2 (0x2)'), ('link_part_3', 0xC14, 'addiu a1, zr, 3 (0x3)')],
     4: [('two_objects', 0x1A40, 'slti v0, s3, 2'), ('linear_expansion', 0x1580, 'addiu v0, v0, 1024 (0x400)')],
     5: [('four_objects', 0x868, 'slti v0, s1, 4'), ('ufo_part_3', 0x768, 'addiu a1, zr, 3 (0x3)')],
     6: [('emitter_part_3', 0x780, 'addiu a1, zr, 3 (0x3)'), ('segment_part_1', 0x898, 'addiu a1, zr, 1 (0x1)'),
         ('fifteen_beam_segments', 0x9DC, 'slti v0, s2, 15'), ('tip_part_2', 0x9EC, 'addiu a1, zr, 2 (0x2)'),
         ('extend_2_ticks_per_segment', 0x5C8, 'addiu a1, zr, 2 (0x2)'), ('hold_phase_60_ticks', 0x5B8, 'addiu a1, zr, 60 (0x3c)'),
         ('shrink_phase_30_ticks', 0x5F0, 'addiu a1, zr, 30 (0x1e)')],
-    7: [('single_model_copy_factory', 0xE44, 'jal 0x0002C17C')],
-    8: [('rearward_velocity', 0x370, 'subu a0, a0, v1'), ('damping_3968_over_4096', 0xF0, 'addiu v1, zr, 3968 (0xf80)')],
+    7: [('single_model_copy_factory', 0xE44, 'jal 0x0002C17C'), ('missile_part_1', 0x304, 'addiu a1, zr, 1 (0x1)')],
+    8: [('smog_shared_part_11', 0x270, 'addiu a1, zr, 11 (0xb)'), ('rearward_velocity', 0x370, 'subu a0, a0, v1'), ('damping_3968_over_4096', 0xF0, 'addiu v1, zr, 3968 (0xf80)')],
     9: [('bolt_part_1', 0xB74, 'addiu a1, zr, 1 (0x1)'), ('victim_aura_part_3', 0xCC4, 'addiu a1, zr, 3 (0x3)'),
         ('muzzle_flare_part_2', 0xDE8, 'addiu a1, zr, 2 (0x2)'), ('initial_strike_damage_100', 0xD90, 'addiu a3, zr, -100 (0xff9c)'),
         ('tick_shock_damage_2', 0x3AC, 'addiu a3, zr, -2 (0xfffe)'), ('spark_burst_every_40_ticks', 0x280, 'addiu v0, zr, 40 (0x28)'),
@@ -46,8 +46,8 @@ EVIDENCE = {
          ('tornado_shrink_30_ticks', 0x454, 'addiu a1, zr, 30 (0x1e)'), ('tornado_contact_damage_30', 0x4B4, 'addiu a3, zr, -30 (0xffe2)'),
          ('tornado_spin_torque_4000', 0x488, 'addiu v1, v1, 4000 (0xfa0)')],
 }
-CONTROLLER_PARTIAL = {6, 9, 10, 12, 13, 14, 15, 16, 17}
-LAUNCH_CORRECTED = {0, 1, 2, 3, 4, 5, 7, 8, 11}
+CONTROLLER_PARTIAL = {3, 6, 9, 10, 12, 13, 14, 15, 16, 17}
+LAUNCH_CORRECTED = {0, 1, 2, 4, 5, 7, 8, 11}
 
 
 def audit():

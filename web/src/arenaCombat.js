@@ -225,6 +225,9 @@ export { getNormalizedVehicleStats } from "./vehicleStats.js";
 
 export const STANDARD_WEAPON_POOL = ["rockets", "homing", "cannon", "mortar", "mines", "flamer"];
 export const MAX_WEAPON_SLOTS = 3;
+export const MIN_RIVAL_COUNT = 1;
+export const MAX_RIVAL_COUNT = 5;
+export const DEFAULT_RIVAL_COUNT = 5; // Authentic PS1 Vigilante 8: 2nd Offense Arcade/Quest max (1P + 5 rivals = 6 cars)
 
 // 4 Diverse Free-for-All AI Rivals (Thunderbolt, El Guerrero, Goliath Halftrack, Palomino XIII)
 const AI_ROSTER_PREFERRED = [1, 7, 16, 6, 13, 14, 3, 17];
@@ -450,6 +453,7 @@ export class ArenaCombatSystem {
     };
 
     this.enemies = [];
+    this.rivalCount = DEFAULT_RIVAL_COUNT;
     this.crates = [];         // Crates (Brown '?', Green 'U.S. ARMY'), floating 3D weapons & powerups
     this.salvageDrops = [];   // Dynamic spinning yellow Salvage coins popped from wrecked/totaled cars!
     this.portals = [];        // Authentic ROUTE66.DLL Portals (3x MineEntry + 2x Observatory Garage Bays)
@@ -727,6 +731,7 @@ export class ArenaCombatSystem {
         this._disposeMountResources(this.player.mgMount);
       }
       if (this.player.shieldNode) this.player.vehicleRoot.remove(this.player.shieldNode);
+      if (this.player.companionRig?.group) this.player.vehicleRoot.remove(this.player.companionRig.group);
       for (const s of this.player.slots) {
         if (s?.mount?.node) {
           this.player.vehicleRoot.remove(s.mount.node);
@@ -778,7 +783,78 @@ export class ArenaCombatSystem {
       sh.node.visible = this.player.shield > 0;
       vehicleRoot.add(sh.node);
     }
+    this.player.companionRig = this._buildCompanionRig(vehIdx, variant);
+    if (this.player.companionRig?.group) vehicleRoot.add(this.player.companionRig.group);
     this.player.hudDirty = true;
+  }
+
+  _buildCompanionRig(vehIdx, variant) {
+    const bank = variant === 'upgraded' ? 'upgraded' : 'stock';
+    if (vehIdx !== 15 && vehIdx !== 16 && vehIdx !== 17) return null;
+    const group = new THREE.Group();
+    const items = [];
+    if (vehIdx === 15) {
+      // VERTIGO.DLL Phase 0: persistent orbiting Star Power satellite
+      const t = this.projectileTemplates?.[`star_sat_${bank}`];
+      if (!t) return null;
+      const m = t.clone(true);
+      m.position.set(0, 5.2, -0.6);
+      group.add(m);
+      items.push(m);
+      return { kind: 'star_sat', group, items };
+    }
+    if (vehIdx === 16) {
+      // HALFTRAK.DLL 0x145C: 3 orbiting Hades Gate charge orbs
+      const t = this.projectileTemplates?.[`hades_orb_${bank}`];
+      if (!t) return null;
+      for (let i = 0; i < 3; i++) {
+        const m = t.clone(true);
+        group.add(m);
+        items.push(m);
+      }
+      return { kind: 'hades_orbs', group, items };
+    }
+    // FRONTIER.DLL State 0: persistent circling Spirit Eagle
+    const t = this.projectileTemplates?.[`tribal_eagle_${bank}`];
+    if (!t) return null;
+    const m = t.clone(true);
+    group.add(m);
+    items.push(m);
+    return { kind: 'tribal_eagle', group, items };
+  }
+
+  _updateCompanionRig(rig, car, specialAmmo, elapsed) {
+    if (!rig?.group) return;
+    const busy = Boolean(car?.nativeControl || this.nativeControllers?.busy(car));
+    if (rig.kind === 'star_sat') {
+      rig.group.visible = !busy;
+      if (rig.group.visible && rig.items[0]) {
+        const m = rig.items[0];
+        m.position.set(Math.sin(elapsed * 1.4) * 1.1, 5.2 + Math.sin(elapsed * 2.6) * 0.35, -0.6 + Math.cos(elapsed * 1.4) * 1.1);
+        m.rotation.y = elapsed * 2.8;
+        m.rotation.x = Math.sin(elapsed * 1.9) * 0.16;
+      }
+    } else if (rig.kind === 'hades_orbs') {
+      rig.group.visible = !car?.nativeControl;
+      const visibleCount = Math.min(3, Math.max(0, specialAmmo || 0));
+      for (let i = 0; i < rig.items.length; i++) {
+        const orb = rig.items[i];
+        orb.visible = i < visibleCount;
+        if (!orb.visible) continue;
+        const ang = elapsed * 2.2 + (i * Math.PI * 2) / 3;
+        orb.position.set(Math.cos(ang) * 2.4, 3.1 + Math.sin(elapsed * 3.1 + i) * 0.32, Math.sin(ang) * 2.4);
+        orb.rotation.y = -ang;
+      }
+    } else if (rig.kind === 'tribal_eagle') {
+      rig.group.visible = !busy;
+      if (rig.group.visible && rig.items[0]) {
+        const m = rig.items[0];
+        const ang = elapsed * 1.55;
+        m.position.set(Math.cos(ang) * 3.8, 5.6 + Math.sin(elapsed * 2.2) * 0.45, Math.sin(ang) * 3.8);
+        m.rotation.y = -ang;
+        m.rotation.z = 0.28 + Math.sin(elapsed * 5.0) * 0.08;
+      }
+    }
   }
 
   resetPlayerLoadout() {
@@ -1493,6 +1569,13 @@ export class ArenaCombatSystem {
     e.slots[slotIdx] = { id: wepId, ammo: def.pickupAmmo, mount };
   }
 
+  setRivalCount(count) {
+    const n = Math.round(Number(count));
+    if (!Number.isFinite(n)) return this.rivalCount;
+    this.rivalCount = Math.max(MIN_RIVAL_COUNT, Math.min(MAX_RIVAL_COUNT, n));
+    return this.rivalCount;
+  }
+
   async ensureEnemiesSpawned(renderMode, propsScene = null) {
     this._renderMode = renderMode || (this.getRenderMode ? this.getRenderMode() : "remaster");
     const mySeq = ++this.spawnSeq;
@@ -1513,9 +1596,10 @@ export class ArenaCombatSystem {
     }
 
     const playerIdx = this.getPlayerVehicleIndex();
-    // 4 Lively Free-For-All Rivals!
-    const chosen = this.quest.active ? AI_ROSTER_PREFERRED.filter((i) => i !== playerIdx).slice(0, 4)
-      : chooseAIRoster(manifest.vehicles, playerIdx, 4);
+    // Authentic PS1 opponent count: 5 in Quest, configurable 1..5 (default 5) in Free-For-All.
+    const count = this.quest.active ? DEFAULT_RIVAL_COUNT : this.setRivalCount(this.rivalCount);
+    const chosen = this.quest.active ? AI_ROSTER_PREFERRED.filter((i) => i !== playerIdx).slice(0, count)
+      : chooseAIRoster(manifest.vehicles, playerIdx, count);
     const spawns = meta.spawns || [];
 
     const created = await Promise.all(
@@ -1622,6 +1706,11 @@ export class ArenaCombatSystem {
           mgMount,
           shieldNode: sh.node,
           shieldFrames: sh.frames,
+          companionRig: (() => {
+            const rig = this._buildCompanionRig(vehIdx, variant);
+            if (rig?.group) pivot.add(rig.group);
+            return rig;
+          })(),
           slots: [null, null, null],
           specialAmmo: 0,
           wheelNodes,
@@ -2210,6 +2299,10 @@ export class ArenaCombatSystem {
           this.spawnShockRing(p.x, p.y + 0.2, p.z, 1.8, 0xffb347);
         } else if (kind === 'dustPuff') {
           this.spawnFlipbook('smoke_puff', p.x, p.y, p.z, 0.9, { fps: 18 });
+        } else if (kind === 'towCable') {
+          this.spawnBeamFX(p.x0, p.y0, p.z0, p.x1, p.y1, p.z1, 0xffb347, 0.14, 0.05);
+        } else if (kind === 'sfx') {
+          this.audio?.playSpecialCue?.(p.kind, p.x, p.y, p.z, Boolean(p.isPlayer));
         }
       },
       damage: (victim, amount, state) => {
@@ -2591,32 +2684,6 @@ export class ArenaCombatSystem {
           -Math.sin(pitch) * shot.weapon.speed + (car.vy || 0),
           fz * cp * shot.weapon.speed + (car.vz || 0),
           { ...shot.extra, specialTag: spInfo.name });
-        break;
-      }
-
-      case "hook": {
-        // 03 Samson Tow Truck — STEEL HOOK: Magnetic grapple tether that yanks & flings rival skyward!
-        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
-        if (tgtObj && Math.hypot(tgtObj.x - car.x, tgtObj.z - car.z) < 72) {
-          const cableGeo = new THREE.CylinderGeometry(0.14, 0.14, 1, 8, 1, true);
-          cableGeo.rotateX(Math.PI / 2);
-          const cableMat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending });
-          const cableMesh = new THREE.Mesh(cableGeo, cableMat);
-          cableMesh.userData.noGTAO = true;
-          this.combatGroup.add(cableMesh);
-          this.activeSpecialFX.push({
-            kind: "steel_hook",
-            owner,
-            car,
-            targetRef: lockT,
-            dmgMult,
-            mesh: cableMesh,
-            age: 0,
-            life: 0.72,
-            flung: false,
-          });
-          this.audio?.playWhipCrack(sx, sy, sz, owner === "player");
-        }
         break;
       }
 
@@ -3236,6 +3303,9 @@ export class ArenaCombatSystem {
       }
     }
 
+    // Animate passive orbiting companions (#15 Vertigo satellite, #16 Goliath orbs, #17 Wapiti eagle)
+    this._updateCompanionRig(this.player.companionRig, pc, this.player.specialAmmo, elapsed);
+
     // Player Portal Warp & Service Station Repair Bay!
     if (this.player.deadTimer <= 0) {
       const pWrapper = pc;
@@ -3655,6 +3725,7 @@ export class ArenaCombatSystem {
         }
       }
 
+      if (e.companionRig) this._updateCompanionRig(e.companionRig, e, e.specialAmmo, elapsed);
       if (e.nativeControl) { this.syncEnemyTransform(e); continue; }
 
       // Re-pick target immediately if current target died/vanished, or every ~2.0–3.2s
@@ -4718,34 +4789,6 @@ export class ArenaCombatSystem {
           const weapon = { id: 'disco_ray', projKey: `disco_ray_${color}_${fx.bank}`, speed: 65,
             damage: 9, blast: 0, gravity: 0, homing: Boolean(target), noTrail: true, life: 2, projectileScale: 1 };
           this.spawnProjectile(fx.owner, weapon, fx.x, fx.y, fx.z, yaw, pitch, target, fx.dmgMult);
-        }
-      } else if (fx.kind === "steel_hook") {
-        const src = fx.owner === "player" ? pc : fx.car;
-        const tgt = fx.targetRef === "player" ? pc : fx.targetRef;
-        if (tgt && (fx.targetRef === "player" ? this.player.deadTimer <= 0 : tgt.alive)) {
-          const dx = tgt.x - src.x, dy = (tgt.y + 1.2) - (src.y + 1.4), dz = tgt.z - src.z;
-          const len = Math.max(0.5, Math.hypot(dx, dy, dz));
-          fx.mesh.position.set(0.5 * (src.x + tgt.x), 0.5 * (src.y + 1.4 + tgt.y + 1.2), 0.5 * (src.z + tgt.z));
-          fx.mesh.scale.set(1, 1, len);
-          fx.mesh.lookAt(tgt.x, tgt.y + 1.2, tgt.z);
-          // Yank rival strongly toward tow truck, then violently fling them skyward at end!
-          if (fx.age < fx.life * 0.65) {
-            tgt.vx = (tgt.vx || 0) - (dx / len) * 58 * dt;
-            tgt.vz = (tgt.vz || 0) - (dz / len) * 58 * dt;
-            tgt.vy = Math.max(tgt.vy || 0, 5.5);
-          } else if (!fx.flung) {
-            fx.flung = true;
-            const flx = -dz / len, flz = dx / len;
-            tgt.vx = (tgt.vx || 0) + flx * 26;
-            tgt.vz = (tgt.vz || 0) + flz * 26;
-            tgt.vy = 18.0;
-            this.spawnExplosion(tgt.x, tgt.y + 1.2, tgt.z, 1.25, false, 0xff9f43);
-            if (fx.targetRef === "player") {
-              this.damagePlayer(42 * fx.dmgMult, src.x, src.z, { extraKnockback: 1.8 });
-            } else {
-              this._applyDamageToEnemy(tgt, 54 * fx.dmgMult, src.x, src.z, fx.owner, "special", true, { flipTarget: true });
-            }
-          }
         }
       } else if (fx.kind === "tractor_beam") {
         const tgt = fx.targetRef === "player" ? pc : fx.targetRef;
