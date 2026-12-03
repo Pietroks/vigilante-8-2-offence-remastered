@@ -836,7 +836,12 @@ def export_native_special_projectiles(manifest: dict) -> None:
     native_parts = {10: [('rift_blade', 2)], 14: [('hard_time', 1), ('hard_time_burst', 2)],
                     0: [('tantrum', 2)], 4: [('rolling_thunder', 1)],
                     5: [('invasion_ufo', 3)],
-                    11: [('disco_ball', 4), ('disco_ray_0', 3), ('disco_ray_1', 1), ('disco_ray_2', 2)]}
+                    6: [('mega_seg', 1), ('mega_tip', 2), ('mega_emitter', 3)],
+                    9: [('chain_bolt', 1), ('chain_flare', 2), ('chain_aura', 3)],
+                    11: [('disco_ball', 4), ('disco_ray_0', 3), ('disco_ray_1', 1), ('disco_ray_2', 2)],
+                    15: [('star_sat', 1), ('star_reticle', 2), ('star_lock', 3), ('star_beam', 4), ('star_scorch', 5)],
+                    16: [('hades_ring', 1), ('hades_orb', 2), ('hades_portal', 3)],
+                    17: [('tribal_eagle', 1), ('tribal_glide', 2), ('tribal_trail', 3), ('tribal_debris_a', 4), ('tribal_debris_b', 5), ('tribal_tornado', 7)]}
     for variant, filename in [('stock', 'COMMON.EXP'), ('upgraded', 'HOTRODS.EXP')]:
         entries = rv.extract_xobf_entries(rv.ROOT / 'SHARED' / filename)
         for bank_index, parts in native_parts.items():

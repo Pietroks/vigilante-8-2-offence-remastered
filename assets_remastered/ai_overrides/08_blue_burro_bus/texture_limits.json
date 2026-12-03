@@ -1,0 +1,7 @@
+{
+  "6":  { "max_dim": 768, "max_pixels": 262144, "lock_native_structure": true },
+  "14": { "max_dim": 768, "max_pixels": 262144, "lock_native_structure": true },
+  "16": { "max_dim": 768, "max_pixels": 262144, "lock_native_structure": true },
+  "22": { "max_dim": 768, "max_pixels": 262144, "lock_native_structure": true },
+  "25": { "max_dim": 768, "max_pixels": 262144, "lock_native_structure": true }
+}

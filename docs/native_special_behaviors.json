@@ -180,13 +180,49 @@
       ],
       "evidence": [
         {
+          "claim": "emitter_part_3",
+          "file_offset": "0x780",
+          "instruction": "addiu a1, zr, 3 (0x3)",
+          "word": "24050003"
+        },
+        {
+          "claim": "segment_part_1",
+          "file_offset": "0x898",
+          "instruction": "addiu a1, zr, 1 (0x1)",
+          "word": "24050001"
+        },
+        {
           "claim": "fifteen_beam_segments",
           "file_offset": "0x9DC",
           "instruction": "slti v0, s2, 15",
           "word": "2A42000F"
+        },
+        {
+          "claim": "tip_part_2",
+          "file_offset": "0x9EC",
+          "instruction": "addiu a1, zr, 2 (0x2)",
+          "word": "24050002"
+        },
+        {
+          "claim": "extend_2_ticks_per_segment",
+          "file_offset": "0x5C8",
+          "instruction": "addiu a1, zr, 2 (0x2)",
+          "word": "24050002"
+        },
+        {
+          "claim": "hold_phase_60_ticks",
+          "file_offset": "0x5B8",
+          "instruction": "addiu a1, zr, 60 (0x3c)",
+          "word": "2405003C"
+        },
+        {
+          "claim": "shrink_phase_30_ticks",
+          "file_offset": "0x5F0",
+          "instruction": "addiu a1, zr, 30 (0x1e)",
+          "word": "2405001E"
         }
       ],
-      "implementation": "reconstruction_pending",
+      "implementation": "controller_structure_partial",
       "full_behavior_verified": false,
       "remaining": [
         "native damage",
@@ -260,8 +296,57 @@
         "0x10A8",
         "0x1138"
       ],
-      "evidence": [],
-      "implementation": "reconstruction_pending",
+      "evidence": [
+        {
+          "claim": "bolt_part_1",
+          "file_offset": "0xB74",
+          "instruction": "addiu a1, zr, 1 (0x1)",
+          "word": "24050001"
+        },
+        {
+          "claim": "victim_aura_part_3",
+          "file_offset": "0xCC4",
+          "instruction": "addiu a1, zr, 3 (0x3)",
+          "word": "24050003"
+        },
+        {
+          "claim": "muzzle_flare_part_2",
+          "file_offset": "0xDE8",
+          "instruction": "addiu a1, zr, 2 (0x2)",
+          "word": "24050002"
+        },
+        {
+          "claim": "initial_strike_damage_100",
+          "file_offset": "0xD90",
+          "instruction": "addiu a3, zr, -100 (0xff9c)",
+          "word": "2407FF9C"
+        },
+        {
+          "claim": "tick_shock_damage_2",
+          "file_offset": "0x3AC",
+          "instruction": "addiu a3, zr, -2 (0xfffe)",
+          "word": "2407FFFE"
+        },
+        {
+          "claim": "spark_burst_every_40_ticks",
+          "file_offset": "0x280",
+          "instruction": "addiu v0, zr, 40 (0x28)",
+          "word": "24020028"
+        },
+        {
+          "claim": "chain_lifetime_180_ticks",
+          "file_offset": "0xF60",
+          "instruction": "addiu a1, zr, 180 (0xb4)",
+          "word": "240500B4"
+        },
+        {
+          "claim": "chain_hop_scan_range",
+          "file_offset": "0xF80",
+          "instruction": "lui s5, 0xc4",
+          "word": "3C1500C4"
+        }
+      ],
+      "implementation": "controller_structure_partial",
       "full_behavior_verified": false,
       "remaining": [
         "native damage",
@@ -472,13 +557,43 @@
       "allocation_sites": [],
       "evidence": [
         {
+          "claim": "satellite_busy_gate",
+          "file_offset": "0xD08",
+          "instruction": "beq v0, zr, 0x00000D34",
+          "word": "1040000A"
+        },
+        {
           "claim": "activation_phase_1",
           "file_offset": "0xD74",
           "instruction": "addiu v0, zr, 1 (0x1)",
           "word": "24020001"
+        },
+        {
+          "claim": "reticle_lock_95_ticks",
+          "file_offset": "0x4F8",
+          "instruction": "addiu v0, zr, 95 (0x5f)",
+          "word": "2402005F"
+        },
+        {
+          "claim": "beam_part_4",
+          "file_offset": "0x634",
+          "instruction": "addiu a1, zr, 4 (0x4)",
+          "word": "24050004"
+        },
+        {
+          "claim": "beam_charge_12_ticks",
+          "file_offset": "0x660",
+          "instruction": "addiu a1, zr, 12 (0xc)",
+          "word": "2405000C"
+        },
+        {
+          "claim": "scorch_part_5",
+          "file_offset": "0x744",
+          "instruction": "addiu a1, zr, 5 (0x5)",
+          "word": "24050005"
         }
       ],
-      "implementation": "reconstruction_pending",
+      "implementation": "controller_structure_partial",
       "full_behavior_verified": false,
       "remaining": [
         "native damage",
@@ -494,13 +609,61 @@
       "allocation_sites": [],
       "evidence": [
         {
+          "claim": "three_orbiting_orbs",
+          "file_offset": "0x145C",
+          "instruction": "slti v0, s2, 3",
+          "word": "2A420003"
+        },
+        {
           "claim": "target_or_self",
           "file_offset": "0x149C",
           "instruction": "bne a1, zr, 0x000014B0",
           "word": "14A00004"
+        },
+        {
+          "claim": "grounded_gate",
+          "file_offset": "0x14C0",
+          "instruction": "lui v1, 0x3000",
+          "word": "3C033000"
+        },
+        {
+          "claim": "ring_spawn_every_7_ticks",
+          "file_offset": "0xBD0",
+          "instruction": "addiu a1, zr, 7 (0x7)",
+          "word": "24050007"
+        },
+        {
+          "claim": "ring_count_20",
+          "file_offset": "0xB74",
+          "instruction": "slti v0, v0, 20",
+          "word": "28420014"
+        },
+        {
+          "claim": "underground_wait_60_ticks",
+          "file_offset": "0xE64",
+          "instruction": "addiu a1, zr, 60 (0x3c)",
+          "word": "2405003C"
+        },
+        {
+          "claim": "eruption_hazard_part_3",
+          "file_offset": "0xE84",
+          "instruction": "addiu a1, zr, 3 (0x3)",
+          "word": "24050003"
+        },
+        {
+          "claim": "eruption_flame_12_count",
+          "file_offset": "0x870",
+          "instruction": "sltiu v0, v0, 12",
+          "word": "2C42000C"
+        },
+        {
+          "claim": "terrain_ripple_257_ticks",
+          "file_offset": "0x2C4",
+          "instruction": "addiu v1, zr, 257 (0x101)",
+          "word": "24030101"
         }
       ],
-      "implementation": "reconstruction_pending",
+      "implementation": "controller_structure_partial",
       "full_behavior_verified": false,
       "remaining": [
         "native damage",
@@ -516,13 +679,61 @@
       "allocation_sites": [],
       "evidence": [
         {
+          "claim": "eagle_part_1",
+          "file_offset": "0xABC",
+          "instruction": "addiu a1, zr, 1 (0x1)",
+          "word": "24050001"
+        },
+        {
+          "claim": "eagle_busy_gate",
+          "file_offset": "0xBE0",
+          "instruction": "beq v0, zr, 0x00000C0C",
+          "word": "1040000A"
+        },
+        {
           "claim": "target_or_self",
           "file_offset": "0xC18",
           "instruction": "bne v0, zr, 0x00000C24",
           "word": "14400002"
+        },
+        {
+          "claim": "eagle_hunt_timeout_450_ticks",
+          "file_offset": "0xC2C",
+          "instruction": "addiu a1, zr, 450 (0x1c2)",
+          "word": "240501C2"
+        },
+        {
+          "claim": "tornado_part_7",
+          "file_offset": "0x910",
+          "instruction": "addiu a1, zr, 7 (0x7)",
+          "word": "24050007"
+        },
+        {
+          "claim": "tornado_lifetime_330_ticks",
+          "file_offset": "0x9A0",
+          "instruction": "addiu a1, zr, 330 (0x14a)",
+          "word": "2405014A"
+        },
+        {
+          "claim": "tornado_shrink_30_ticks",
+          "file_offset": "0x454",
+          "instruction": "addiu a1, zr, 30 (0x1e)",
+          "word": "2405001E"
+        },
+        {
+          "claim": "tornado_contact_damage_30",
+          "file_offset": "0x4B4",
+          "instruction": "addiu a3, zr, -30 (0xffe2)",
+          "word": "2407FFE2"
+        },
+        {
+          "claim": "tornado_spin_torque_4000",
+          "file_offset": "0x488",
+          "instruction": "addiu v1, v1, 4000 (0xfa0)",
+          "word": "24630FA0"
         }
       ],
-      "implementation": "reconstruction_pending",
+      "implementation": "controller_structure_partial",
       "full_behavior_verified": false,
       "remaining": [
         "native damage",

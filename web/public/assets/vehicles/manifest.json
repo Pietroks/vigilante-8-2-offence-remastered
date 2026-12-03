@@ -2507,7 +2507,7 @@
       },
       "textures_count": 36,
       "native_hd_matched": 29,
-      "ai_overrides_count": 0,
+      "ai_overrides_count": 5,
       "meshes_count": 10,
       "variants": {
         "upgraded": {
@@ -2537,7 +2537,60 @@
               "height": 5.347,
               "length": 11.331
             },
-            "file_size": 1580936
+            "file_size": 3330948,
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 36,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_2",
+                "position": [
+                  1.4129638671875,
+                  0.5703125,
+                  3.8295103800023282
+                ]
+              },
+              {
+                "name": "wheel_fr_3",
+                "position": [
+                  -1.274169921875,
+                  0.5703125,
+                  3.8316466104710782
+                ]
+              },
+              {
+                "name": "wheel_rl_4",
+                "position": [
+                  1.4129638671875,
+                  0.5703125,
+                  -2.9505799520289218
+                ]
+              },
+              {
+                "name": "wheel_rr_5",
+                "position": [
+                  -1.27392578125,
+                  0.5703125,
+                  -2.9485047567164218
+                ]
+              },
+              {
+                "name": "wheel_ml_6",
+                "position": [
+                  1.4129638671875,
+                  0.5703125,
+                  -1.6723817098414218
+                ]
+              },
+              {
+                "name": "wheel_mr_7",
+                "position": [
+                  -1.27392578125,
+                  0.5703125,
+                  -1.6702454793726718
+                ]
+              }
+            ],
+            "collision_center_z": 0
           }
         },
         "stock": {
@@ -2567,7 +2620,60 @@
               "height": 3.669,
               "length": 11.057
             },
-            "file_size": 946040
+            "file_size": 2618852,
+            "geometry_source": "hd_remaster_subdivided",
+            "source_textures_processed": 36,
+            "wheel_anchors": [
+              {
+                "name": "wheel_fl_14",
+                "position": [
+                  1.353118896484375,
+                  0.5703125,
+                  4.018166067683915
+                ]
+              },
+              {
+                "name": "wheel_fr_15",
+                "position": [
+                  -1.333526611328125,
+                  0.5703125,
+                  4.018166067683915
+                ]
+              },
+              {
+                "name": "wheel_rl_16",
+                "position": [
+                  1.353118896484375,
+                  0.5703125,
+                  -2.7613139127848347
+                ]
+              },
+              {
+                "name": "wheel_rr_17",
+                "position": [
+                  -1.333526611328125,
+                  0.5703125,
+                  -2.7613139127848347
+                ]
+              },
+              {
+                "name": "wheel_ml_18",
+                "position": [
+                  1.353118896484375,
+                  0.5703125,
+                  -1.4819560026285847
+                ]
+              },
+              {
+                "name": "wheel_mr_19",
+                "position": [
+                  -1.333526611328125,
+                  0.5703125,
+                  -1.4819560026285847
+                ]
+              }
+            ],
+            "collision_center_z": 0
           }
         }
       },

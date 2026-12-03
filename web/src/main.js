@@ -2462,8 +2462,10 @@ function updateArenaDriving(dt, elapsed) {
   const headlightAmt = arenaState.activeTod ? arenaState.activeTod.headlights : 0.0;
   vehicleLightRig.update(headlightAmt, isBraking, state.renderMode === "ps1" || !alive);
 
-  // Ground contact shadow fades gracefully during desert jumps
+  // Ground contact shadow fades gracefully during desert jumps and hides while underground (Hades Gate)
+  const vehHidden = combatSystem.player.vehicleRoot?.visible === false;
   const heightAbove = Math.max(0, c.y - groundY);
+  arenaContactShadow.visible = !vehHidden && combatSystem.player.deadTimer <= 0;
   arenaContactShadow.position.y = Math.max(0.06, -heightAbove + 0.08);
   arenaContactShadow.material.opacity = Math.max(0.15, (state.hasThrusters ? 0.52 : 0.85) * Math.exp(-heightAbove * 0.25));
   arenaCarPivot.visible = combatSystem.player.deadTimer <= 0;
@@ -2556,7 +2558,9 @@ function updateArenaCamera(dt, elapsed, c) {
     }
     const camDist = 11.2 + Math.min(4.2, absSpd * 0.075) + arenaState.boostVisual * 0.65;
     const camHeight = 4.45;
-    const filteredHeight = chaseHeightFilter.update(c.y, dt, { grounded: arenaState.car.grounded, reset: !arenaState.chaseInit });
+    const carGroundY = sampleArenaHeight(c.x, c.z, c.y);
+    const camAnchorY = arenaState.car.nativeControl ? Math.max(c.y, carGroundY) : c.y;
+    const filteredHeight = chaseHeightFilter.update(camAnchorY, dt, { grounded: arenaState.car.grounded, reset: !arenaState.chaseInit });
     const dirSign = lookBack ? -1 : 1;
     const tx = c.x - nfx * camDist * dirSign;
     const tz = c.z - nfz * camDist * dirSign;

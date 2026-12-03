@@ -107,17 +107,20 @@ test('laser damage follows the visible beam in three dimensions, including upwar
   const car = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
   const ground = { id: 'ground', alive: true, x: 0, y: 0, z: 30 };
   const elevated = { id: 'elevated', alive: true, x: 0, y: 29, z: 30 };
-  const hits = [], beams = [];
-  Object.assign(c, { enemies: [ground, elevated], spawnBeamFX: (...args) => beams.push(args),
-    _applyDamageToEnemy: (enemy) => hits.push(enemy.id), _computeAutoAimAngles: () => ({ yaw: 0, pitch: 0 }) });
+  const hits = new Set(), beams = [];
+  Object.assign(c, { enemies: [ground, elevated], getPlayerCar: () => car,
+    spawnBeamFX: (...args) => beams.push(args),
+    _applyDamageToEnemy: (enemy) => hits.add(enemy.id) });
   const laser = { name: 'Laser', color: '#00ffff', style: 'laser' };
   c.executeUniqueSpecial('player', car, laser, null);
-  assert.deepEqual(hits, ['ground']);
-  hits.length = 0; beams.length = 0;
-  c._computeAutoAimAngles = () => ({ yaw: 0, pitch: -Math.PI / 4 });
+  for (let i = 0; i < 35; i++) c.nativeControllers.update(1 / 60);
+  assert.deepEqual([...hits], ['ground']);
+  hits.clear(); beams.length = 0; c.nativeControllers.clear();
+  car.pitch = -Math.PI / 4;
   c.executeUniqueSpecial('player', car, laser, null);
-  assert.deepEqual(hits, ['elevated']);
-  assert.ok(beams[0][4] > beams[0][1]);
+  for (let i = 0; i < 35; i++) c.nativeControllers.update(1 / 60);
+  assert.deepEqual([...hits], ['elevated']);
+  assert.ok(beams.some(b => b[4] > b[1]));
 });
 
 test('WHAMMY never combines different attackers or grants their bonus to the player', () => {

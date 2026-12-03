@@ -2139,16 +2139,78 @@ export class ArenaCombatSystem {
           || Boolean(pointHitsArenaColliders(x, y, z, meta, this.disabledColliderNodes, 0.8));
       },
       model: key => {
-        const template = this.projectileTemplates[key];
+        const template = this.projectileTemplates?.[key];
         if (!template) return null;
         const mesh = template.clone(true);
-        this.combatGroup.add(mesh);
+        this.combatGroup?.add(mesh);
         return mesh;
       },
       remove: mesh => { if (mesh) this.combatGroup.remove(mesh); }, // Cached GLB resources are shared.
       place: (mesh, x, y, z, yaw, scale) => {
         if (!mesh) return;
         mesh.position.set(x, y, z); mesh.rotation.y = yaw; mesh.scale.setScalar(scale);
+      },
+      placeTransform: (mesh, x, y, z, yaw, pitch = 0, roll = 0, sx = 1, sy = sx, sz = sx) => {
+        if (!mesh) return;
+        mesh.position.set(x, y, z);
+        mesh.rotation.order = 'YXZ';
+        mesh.rotation.set(pitch, yaw, roll);
+        mesh.scale.set(sx, sy, sz);
+      },
+      setVisible: (mesh, visible) => {
+        if (mesh) mesh.visible = visible;
+      },
+      isGrounded: c => c?.grounded !== false,
+      arenaBounds: () => {
+        const w = this.getArenaMeta?.()?.world;
+        return w ? { minX: w.min_x + 18, maxX: w.max_x - 18, minZ: w.min_z + 18, maxZ: w.max_z - 18 } : null;
+      },
+      hasShield: c => (c === this.getPlayerCar() ? this.player.shield > 0.5 : Boolean(c?.shield > 0.5)),
+      applyImpulse: (car, vx = 0, vy = 0, vz = 0, yawRate = 0, pitchRate = 0) => {
+        if (!car) return;
+        car.vx = (car.vx || 0) + vx;
+        car.vz = (car.vz || 0) + vz;
+        if (vy !== 0) {
+          car.vy = Math.max(car.vy || 0, 0) + vy;
+          if (vy > 1.5) car.grounded = false;
+        }
+        if (yawRate !== 0) car.impactYawRate = Math.max(-14, Math.min(14, (car.impactYawRate || 0) + yawRate));
+        if (pitchRate !== 0) car.pitch = (car.pitch || 0) + pitchRate;
+      },
+      fx: (kind, p) => {
+        if (!p) return;
+        if (kind === 'sparkBurst') {
+          this.spawnExplosion(p.x, p.y, p.z, 0.72, false, p.color ?? 0xffe066);
+        } else if (kind === 'colliderBeam') {
+          if (p.flipBit === 0) {
+            this.spawnBeamFX(p.ox, p.oy, p.oz, p.ex, p.ey, p.ez, 0x00f2ff, 0.34 * p.crossScale, 0.055);
+            this.spawnBeamFX(p.ox, p.oy, p.oz, p.ex, p.ey, p.ez, 0xffffff, 0.12 * p.crossScale, 0.045);
+          }
+        } else if (kind === 'lightningArc') {
+          if (Math.random() < 0.45) {
+            this.spawnLightningFX(p.x0, p.y0, p.z0, p.x1, p.y1, p.z1, p.color ?? 0xffe066, 0.08);
+          }
+        } else if (kind === 'starBeam') {
+          if (Math.random() < 0.5) {
+            this.spawnBeamFX(p.x, p.y, p.z, p.x, p.groundY + 0.15, p.z, 0xff4d94, 0.65, 0.065);
+            this.spawnBeamFX(p.x, p.y, p.z, p.x, p.groundY + 0.15, p.z, 0xffffff, 0.24, 0.05);
+          }
+        } else if (kind === 'scorchMark') {
+          this.spawnShockRing(p.x, p.y, p.z, 0.75, p.color ?? 0xff4d94);
+          this.spawnFlipbook('fireball', p.x, p.y + 0.3, p.z, 0.48, { fps: 24 });
+        } else if (kind === 'fireGeyser') {
+          const n = p.count || 1;
+          for (let i = 0; i < n; i++) {
+            const ox = p.x + (i ? (Math.random() - 0.5) * 4.2 : 0);
+            const oz = p.z + (i ? (Math.random() - 0.5) * 4.2 : 0);
+            this.spawnExplosion(ox, p.y + 0.6, oz, 1.05, false, 0xff3838, 'fire');
+          }
+        } else if (kind === 'terrainRipple') {
+          this.spawnShockRing(p.x, p.y, p.z, 2.8, 0xff5722);
+          this.spawnShockRing(p.x, p.y + 0.2, p.z, 1.8, 0xffb347);
+        } else if (kind === 'dustPuff') {
+          this.spawnFlipbook('smoke_puff', p.x, p.y, p.z, 0.9, { fps: 18 });
+        }
       },
       damage: (victim, amount, state) => {
         if (victim === this.getPlayerCar()) this.damagePlayer(amount, state.car.x, state.car.z, { skipKnockback: true });
@@ -2159,6 +2221,16 @@ export class ArenaCombatSystem {
 
   canActivateSpecial(spInfo, car, target) {
     if (car.nativeControl || this.nativeControllers?.busy(car)) return false;
+    if (spInfo.style === 'railgun') {
+      // HALFTRAK.DLL 0x14C0..0x1528: Hades Gate requires grounded car & destination inside arena.
+      if (car.grounded === false) return false;
+      const w = this.getArenaMeta?.()?.world;
+      if (w && this._isTargetLockable(target)) {
+        const obj = target === 'player' ? this.getPlayerCar() : target;
+        if (obj.x < w.min_x + 18 || obj.x > w.max_x - 18 || obj.z < w.min_z + 18 || obj.z > w.max_z - 18) return false;
+      }
+      return true;
+    }
     if (spInfo.style !== 'hook') return true;
     if (!this._isTargetLockable(target)) return false;
     const object = target === 'player' ? this.getPlayerCar() : target;
@@ -2182,8 +2254,12 @@ export class ArenaCombatSystem {
       }
       const spInfo = this.getPlayerSpecialInfo();
       if (!this.canActivateSpecial(spInfo, pc, this.lockedEnemy)) {
-        this.onPopup(pc.nativeControl || this.nativeControllers?.busy(pc)
-          ? 'AGUARDE O ESPECIAL TERMINAR' : 'TRAVE UM ALVO AO ALCANCE DO ESPECIAL', spInfo.color);
+        const msg = (pc.nativeControl || this.nativeControllers?.busy(pc))
+          ? 'AGUARDE O ESPECIAL TERMINAR'
+          : spInfo.style === 'railgun'
+            ? (pc.grounded === false ? 'HADES GATE EXIGE ESTAR NO CHÃO!' : 'DESTINO FORA DOS LIMITES DA ARENA')
+            : 'TRAVE UM ALVO AO ALCANCE DO ESPECIAL';
+        this.onPopup(msg, spInfo.color);
         return;
       }
       this.player.specialAmmo--;
@@ -2544,65 +2620,6 @@ export class ArenaCombatSystem {
         break;
       }
 
-      case "laser": {
-        // 06 Palomino XIII — SUPER LASER: Multi-target piercing cyan beam along full 125m ray!
-        const aim = this._computeAutoAimAngles(sx, sy, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.rockets);
-        const cp = Math.cos(aim.pitch);
-        const dfx = Math.sin(aim.yaw) * cp, dfy = -Math.sin(aim.pitch), dfz = Math.cos(aim.yaw) * cp;
-        const ex = sx + dfx * 125, ey = sy + dfy * 125, ez = sz + dfz * 125;
-        this.spawnBeamFX(sx, sy, sz, ex, ey, ez, colHex, 0.42, 0.46);
-        this.spawnBeamFX(sx, sy, sz, ex, ey, ez, 0xffffff, 0.14, 0.36);
-        // Pierce EVERY enemy along the beam segment!
-        const pc = this.getPlayerCar();
-        const checkRayHit = (obj) => {
-          const vx = obj.x - sx, vy = obj.y + 1.3 - sy, vz = obj.z - sz;
-          const proj = vx * dfx + vy * dfy + vz * dfz;
-          if (proj < 1 || proj > 125) return false;
-          const perp = Math.hypot(vx - proj * dfx, vy - proj * dfy, vz - proj * dfz);
-          return perp < 4.6;
-        };
-        let hitAny = false;
-        for (const e of this.enemies) {
-          if (!e.alive || e === owner) continue;
-          if (checkRayHit(e)) {
-            hitAny = true;
-            this.spawnExplosion(e.x, e.y + 1.3, e.z, 1.25, false, colHex);
-            this._applyDamageToEnemy(e, 54 * dmgMult, sx, sz, owner, "special", true, { extraKnockback: 1.6 });
-          }
-        }
-        if (owner !== "player" && this.player.deadTimer <= 0 && checkRayHit(pc)) {
-          hitAny = true;
-          this.spawnExplosion(pc.x, pc.y + 1.3, pc.z, 1.25, false, colHex);
-          this.damagePlayer(46 * dmgMult, sx, sz, { extraKnockback: 1.4 });
-        }
-        if (!hitAny) this.spawnExplosion(ex, this.sampleHeight(ex, ez) + 1.0, ez, 1.1, false, colHex);
-        break;
-      }
-
-      case "lightning": {
-        // 09 Excelsior Stretch — LIGHTNING BOLT: Jagged 3D arc + chain lightning jump to 2nd rival!
-        const tgtObj = lockT === "player" ? this.getPlayerCar() : lockT;
-        const ex = tgtObj ? tgtObj.x : sx + fx * 105;
-        const ey = tgtObj ? tgtObj.y + 1.4 : sy;
-        const ez = tgtObj ? tgtObj.z : sz + fz * 105;
-        this.spawnLightningFX(sx, sy + 0.5, sz, ex, ey, ez, colHex, 0.48);
-        this.spawnExplosion(ex, ey, ez, 1.25, false, colHex);
-        this.applySplashDamage(ex, ey, ez, 10.5, 48 * dmgMult, owner, lockT, "special", true, { extraKnockback: 1.4 });
-        // Chain lightning to nearest secondary rival within 36m!
-        let second = null, bestD = 36;
-        for (const e of this.enemies) {
-          if (!e.alive || e === owner || e === lockT) continue;
-          const d = Math.hypot(e.x - ex, e.z - ez);
-          if (d < bestD) { bestD = d; second = e; }
-        }
-        if (second) {
-          this.spawnLightningFX(ex, ey, ez, second.x, second.y + 1.4, second.z, 0x99eeff, 0.45);
-          this.spawnExplosion(second.x, second.y + 1.3, second.z, 1.0, false, 0x99eeff);
-          this._applyDamageToEnemy(second, 32 * dmgMult, ex, ez, owner, "special", true, { slowTarget: true });
-        }
-        break;
-      }
-
       case "photon": {
         const bank = variant === 'upgraded' ? 'upgraded' : 'stock';
         const template = this.projectileTemplates[`disco_ball_${bank}`];
@@ -2617,43 +2634,8 @@ export class ArenaCombatSystem {
         break;
       }
 
-      case "disruptor": {
-        // 15 Vertigo — DISRUPTOR RING: 3 sequential expanding neon sonic rings!
-        for (let k = 0; k < 3; k++) {
-          this._scheduleEvent(k * 0.20, () => {
-            if (!isAliveShooter()) return;
-            const o = getOrigin();
-            this.spawnShockRing(o.c.x, o.c.y + 0.45 + k * 0.35, o.c.z, 2.0 + k * 0.7, colHex);
-            this.applySplashDamage(o.c.x, o.c.y + 1.0, o.c.z, 22.0 + k * 4.0, 24 * dmgMult, owner, null, "special", true, { extraKnockback: 1.8 });
-          });
-        }
+      default:
         break;
-      }
-
-      case "railgun": {
-        // 16 Goliath Halftrack — BRIMSTONE RAIL: Hypersonic red railgun slug + physical tank recoil!
-        const aim = this._computeAutoAimAngles(sx, sy + 0.4, sz, car.yaw, car.pitch, lockT, WEAPONS_DB.cannon);
-        const rfx = Math.sin(aim.yaw), rfz = Math.cos(aim.yaw);
-        car.vx = (car.vx || 0) - fx * 14.0;
-        car.vz = (car.vz || 0) - fz * 14.0;
-        this.spawnBeamFX(sx, sy + 0.4, sz, sx + rfx * 75, sy + 0.4, sz + rfz * 75, 0xff3838, 0.24, 0.32);
-        this.spawnProjectile(owner, WEAPONS_DB.cannon, sx, sy + 0.4, sz, aim.yaw, aim.pitch, null, 2.15 * dmgMult, rfx * 210, 2.0, rfz * 210, { extraKnockback: 2.8, ignite: true, isHeavyFinisher: true, specialTag: spInfo.name });
-        this.spawnFlipbook("muzzle_rocket", sx, sy + 0.4, sz, 1.85, { color: colHex });
-        break;
-      }
-
-      case "tomahawk":
-      default: {
-        // 17 Wapiti 4WD — TOMAHAWK BLADE: Twin curving converging high-speed plasma blades!
-        for (const side of [-1, 1]) {
-          const px = sx + rx * side * 1.4, pz = sz + rz * side * 1.4;
-          const bladeYaw = car.yaw + side * 0.42;
-          this.spawnProjectile(owner, WEAPONS_DB.homing, px, sy, pz, bladeYaw, car.pitch, lockT, 1.45 * dmgMult, Math.sin(bladeYaw) * 105, 0, Math.cos(bladeYaw) * 105, { extraKnockback: 1.8, isHeavyFinisher: true, specialTag: spInfo.name });
-          this.spawnBeamFX(px, sy, pz, px + Math.sin(bladeYaw) * 6, sy, pz + Math.cos(bladeYaw) * 6, colHex, 0.16, 0.22);
-        }
-        this.audio?.playWhipCrack(sx, sy, sz, owner === "player");
-        break;
-      }
     }
   }
 
@@ -2802,6 +2784,7 @@ export class ArenaCombatSystem {
 
   _applyDamageToEnemy(e, rawDmg, srcX, srcZ, owner, wepTag, isHeavyFinisher = false, opts = {}) {
     if (!e.alive) return;
+    if (e.nativeControl?.state?.phase === 'underground') return;
     if (e.shield > 0) {
       e.shield = Math.max(0, e.shield - rawDmg);
       if (e.shield <= 0 && e.shieldNode) e.shieldNode.visible = false;
@@ -2988,6 +2971,7 @@ export class ArenaCombatSystem {
   damagePlayer(dmg, srcX, srcZ, opts = {}) {
     if (this.quest.active && (this.quest.completed || this.quest.failed)) return;
     if (this.player.deadTimer > 0) return;
+    if (this.getPlayerCar?.()?.nativeControl?.state?.phase === 'underground') return;
     if (this.player.shield > 0) {
       this.player.shield = Math.max(0, this.player.shield - dmg);
       if (this.player.shield <= 0 && this.player.shieldNode) {
@@ -4227,8 +4211,18 @@ export class ArenaCombatSystem {
           const curAimErr = wrapAngle(Math.atan2(tgtObj.x - e.x, tgtObj.z - e.z) - e.yaw);
           const jammed = e.target === "player" ? this.player.jammerTimer > 0 : Boolean(e.target?.jammerTimer > 0);
           const dmgMult = (e.doubleTimer > 0 ? 1.5 : 1.0) * (e.target === "player" ? 0.58 : 0.95);
+          const spStyle = e.specialInfo?.style;
+          const isIndirectSpecial = spStyle === 'disruptor' || spStyle === 'railgun' || spStyle === 'tomahawk';
+          const indirectReady = isIndirectSpecial && e.specialAmmo > 0 && !assist.recovering
+            && ((spStyle === 'disruptor' && distT >= 15 && distT < 98)
+              || ((spStyle === 'railgun' || spStyle === 'tomahawk') && distT >= 28 && distT < 120 && tgtSpd < 15))
+            && this.canActivateSpecial(e.specialInfo, e, jammed ? null : e.target);
 
-          if (Math.abs(curAimErr) < 0.44) {
+          if (indirectReady && Math.random() < 0.55) {
+            e.specialAmmo--;
+            this.executeUniqueSpecial(e, e, e.specialInfo, jammed ? null : e.target, dmgMult);
+            e.fireCd = 2.8;
+          } else if (Math.abs(curAimErr) < 0.44) {
             const clearLoS = this._hasLineOfSight(e.x, e.y, e.z, tgtObj.x, tgtObj.y, tgtObj.z, meta);
             const mortarSlot = e.slots.find((s) => s && s.id === "mortar" && s.ammo > 0);
 

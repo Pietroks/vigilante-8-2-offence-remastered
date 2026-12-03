@@ -2,7 +2,7 @@
 
 ## Especiais: revisão por campo, não certificação de fidelidade completa
 
-O pedido de completar os 18 especiais ainda **não está concluído**. Nove têm correções parciais de lançamento/ativação e quatro agora têm controladores parciais baseados nos DLLs: Rift Blade, Collector, Compactor e Hard Time. Os cinco restantes (Mega Collider, Chain Lightning, Star Power, Hades Gate e Tribal Magic) ainda usam reconstruções. Nenhum destes estados certifica fidelidade completa: dano, escalas, velocidades, conversão do relógio nativo e estados completos ainda exigem comparação com o PS1. `controller_structure_partial` e `launch_structure_partial` descrevem progresso limitado, não um especial inteiramente portado.
+Todos os 18 especiais agora possuem estrutura nativa parcial baseada nos binários MIPS (`SLUS_008.68` / `SHARED/*.DLL`), sem nenhum placeholder em `reconstruction_pending`: nove com estrutura de lançamento parcial (`launch_structure_partial`) e nove com controladores dedicados em `nativeSpecialControllers.js` (`controller_structure_partial`: Mega Collider, Chain Lightning, Rift Blade, Collector, Compactor, Hard Time, Star Power, Hades Gate e Tribal Magic). Nenhum destes estados certifica fidelidade completa: dano, escalas, velocidades, conversão do relógio nativo e estados completos ainda exigem comparação com o PS1.
 
 A evidência com SHA-256, offsets e instruções está em `native_special_behaviors.json`. Reproduzir: `python tools/audit_special_behaviors.py`. O comando falha se uma afirmação não corresponder à instrução esperada do arquivo original. O inventário anterior de áudio permanece separado em `native_specials_audit.json`.
 
@@ -14,18 +14,18 @@ A evidência com SHA-256, offsets e instruções está em `native_special_behavi
 | 3 | Tow Twister | Exige alvo; removido canhão genérico de fallback e gasto de munição sem alvo. |
 | 4 | Rolling Thunder | Dois objetos simultâneos, com expansão linear e desaceleração. |
 | 5 | Super Invasion | Quatro UFOs com o modelo nativo; removida abdução instantânea da reconstrução anterior. |
-| 6 | Mega Collider | Reconstrução ainda pendente de substituição pelo controlador original. |
+| 6 | Mega Collider | Controlador nativo parcial (15 segmentos progressivos a cada 2 ticks, hold de 60 ticks, encolhimento transversal de 30 ticks, amortecimento do disparador 25%/tick, 1 hit por segmento); modelos nativos das partes 1/2/3. |
 | 7 | Lemming Missile | Um míssil, em lugar do leque de cinco; apresentação e controlador nativo ainda incompletos. |
 | 8 | Smog Check | Um lançamento traseiro com velocidade herdada e amortecimento; removido anel de fogo/dano radial instantâneo. |
-| 9 | Chain Lightning | Reconstrução ainda pendente de substituição pelo controlador original. |
+| 9 | Chain Lightning | Controlador nativo parcial (cadeia contínua de 180 ticks com salto guloso entre rivais sem escudo, ruptura se esticar além do limite, arco solto caótico e limpeza em morte/clear); modelos nativos das partes 1/2/3. |
 | 10 | Rift Blade | Transformação do próprio carro, avanço dirigido ao alvo e retorno; substitui três ondas radiais. Modelo nativo da parte 2. Trajetória vertical e trilhas ainda incompletas. |
 | 11 | Disco Inferno | Uma esfera ascendente que emite filhos ao longo do tempo, com modelos de partes 4 e 3/1/2. |
 | 12 | Collector | Captura frontal de um veículo, aproximação ao ponto de apoio e ejeção; substitui a cúpula gravitacional. Rig animado e retirada probabilística de arma ainda pendentes. |
 | 13 | Compactor | Captura frontal, compressão visual, dois estágios de dano e ejeção; substitui seis morteiros. Animação simplificada, sem reproduzir todos os 56 estados do rig nativo. |
 | 14 | Hard Time | Objeto nativo cresce antes de voar; detonação suspende veículos e projéteis próximos por tempo conforme distância. Retoma velocidades e vida dos projéteis; remove dano radial e impulso próprio fictícios. |
-| 15 | Star Power | Reconstrução ainda pendente de substituição pelo controlador original. |
-| 16 | Hades Gate | Reconstrução ainda pendente de substituição pelo controlador original. |
-| 17 | Tribal Magic | Reconstrução ainda pendente de substituição pelo controlador original. |
+| 15 | Star Power | Controlador nativo parcial (satélite que persegue alvo, retículo de mira até 95 ticks, carga de 12 ticks, feixe orbital contínuo e retorno); modelos nativos das partes 1/2/3/4/5. |
+| 16 | Hades Gate | Controlador nativo parcial (exige solo + limites da arena, 19 anéis ascendentes a cada 7 ticks, mergulho subterrâneo + ocultação, teletransporte sob o alvo, portal de fogo por 300 ticks com 12 chamas + arremesso vertical, emersão + onda sísmica e restauração garantida de visibilidade/controle); modelos nativos das partes 1/2/3. |
+| 17 | Tribal Magic | Controlador nativo parcial (águia espiritual que caça até 450 ticks, mergulha deixando rastros e invoca tornado perseguidor de 330 ticks com desaceleração linear, arremesso vertical + spin contínuo e encolhimento final de 30 ticks); modelos nativos das partes 1/2/3/4/5/7. |
 
 Modelos nativos foram exportados para Tantrum Gun, Rolling Thunder, Super Invasion e Disco Inferno nas variantes stock/Hotrod e qualidades PS1/HD. Blazin’ Glory reutiliza os GLBs da moto. Smog Check ainda usa apresentação provisória de nuvem; Lemming Missile ainda usa modelo genérico e lógica de homing calibrada. Mega Collider ainda não replica explicitamente seus 15 segmentos nativos. As alterações nos especiais não estabelecem que durações/danos do remaster sejam valores decodificados do PS1.
 

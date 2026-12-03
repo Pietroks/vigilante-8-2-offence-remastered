@@ -291,6 +291,326 @@
       "root_part": 2,
       "tris": 202,
       "hd": "assets/combat/hd/proj_hard_time_burst_upgraded.glb"
+    },
+    "mega_seg_stock": {
+      "ps1": "assets/combat/ps1/proj_mega_seg_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 6,
+      "root_part": 1,
+      "tris": 14,
+      "hd": "assets/combat/hd/proj_mega_seg_stock.glb"
+    },
+    "mega_tip_stock": {
+      "ps1": "assets/combat/ps1/proj_mega_tip_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 6,
+      "root_part": 2,
+      "tris": 21,
+      "hd": "assets/combat/hd/proj_mega_tip_stock.glb"
+    },
+    "mega_emitter_stock": {
+      "ps1": "assets/combat/ps1/proj_mega_emitter_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 6,
+      "root_part": 3,
+      "tris": 42,
+      "hd": "assets/combat/hd/proj_mega_emitter_stock.glb"
+    },
+    "chain_bolt_stock": {
+      "ps1": "assets/combat/ps1/proj_chain_bolt_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 9,
+      "root_part": 1,
+      "tris": 20,
+      "hd": "assets/combat/hd/proj_chain_bolt_stock.glb"
+    },
+    "chain_flare_stock": {
+      "ps1": "assets/combat/ps1/proj_chain_flare_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 9,
+      "root_part": 2,
+      "tris": 8,
+      "hd": "assets/combat/hd/proj_chain_flare_stock.glb"
+    },
+    "chain_aura_stock": {
+      "ps1": "assets/combat/ps1/proj_chain_aura_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 9,
+      "root_part": 3,
+      "tris": 8,
+      "hd": "assets/combat/hd/proj_chain_aura_stock.glb"
+    },
+    "star_sat_stock": {
+      "ps1": "assets/combat/ps1/proj_star_sat_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 15,
+      "root_part": 1,
+      "tris": 50,
+      "hd": "assets/combat/hd/proj_star_sat_stock.glb"
+    },
+    "star_reticle_stock": {
+      "ps1": "assets/combat/ps1/proj_star_reticle_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 15,
+      "root_part": 2,
+      "tris": 20,
+      "hd": "assets/combat/hd/proj_star_reticle_stock.glb"
+    },
+    "star_lock_stock": {
+      "ps1": "assets/combat/ps1/proj_star_lock_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 15,
+      "root_part": 3,
+      "tris": 13,
+      "hd": "assets/combat/hd/proj_star_lock_stock.glb"
+    },
+    "star_beam_stock": {
+      "ps1": "assets/combat/ps1/proj_star_beam_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 15,
+      "root_part": 4,
+      "tris": 24,
+      "hd": "assets/combat/hd/proj_star_beam_stock.glb"
+    },
+    "star_scorch_stock": {
+      "ps1": "assets/combat/ps1/proj_star_scorch_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 15,
+      "root_part": 5,
+      "tris": 24,
+      "hd": "assets/combat/hd/proj_star_scorch_stock.glb"
+    },
+    "mega_seg_upgraded": {
+      "ps1": "assets/combat/ps1/proj_mega_seg_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 6,
+      "root_part": 1,
+      "tris": 14,
+      "hd": "assets/combat/hd/proj_mega_seg_upgraded.glb"
+    },
+    "mega_tip_upgraded": {
+      "ps1": "assets/combat/ps1/proj_mega_tip_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 6,
+      "root_part": 2,
+      "tris": 21,
+      "hd": "assets/combat/hd/proj_mega_tip_upgraded.glb"
+    },
+    "mega_emitter_upgraded": {
+      "ps1": "assets/combat/ps1/proj_mega_emitter_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 6,
+      "root_part": 3,
+      "tris": 42,
+      "hd": "assets/combat/hd/proj_mega_emitter_upgraded.glb"
+    },
+    "chain_bolt_upgraded": {
+      "ps1": "assets/combat/ps1/proj_chain_bolt_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 9,
+      "root_part": 1,
+      "tris": 20,
+      "hd": "assets/combat/hd/proj_chain_bolt_upgraded.glb"
+    },
+    "chain_flare_upgraded": {
+      "ps1": "assets/combat/ps1/proj_chain_flare_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 9,
+      "root_part": 2,
+      "tris": 8,
+      "hd": "assets/combat/hd/proj_chain_flare_upgraded.glb"
+    },
+    "chain_aura_upgraded": {
+      "ps1": "assets/combat/ps1/proj_chain_aura_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 9,
+      "root_part": 3,
+      "tris": 8,
+      "hd": "assets/combat/hd/proj_chain_aura_upgraded.glb"
+    },
+    "star_sat_upgraded": {
+      "ps1": "assets/combat/ps1/proj_star_sat_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 15,
+      "root_part": 1,
+      "tris": 50,
+      "hd": "assets/combat/hd/proj_star_sat_upgraded.glb"
+    },
+    "star_reticle_upgraded": {
+      "ps1": "assets/combat/ps1/proj_star_reticle_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 15,
+      "root_part": 2,
+      "tris": 20,
+      "hd": "assets/combat/hd/proj_star_reticle_upgraded.glb"
+    },
+    "star_lock_upgraded": {
+      "ps1": "assets/combat/ps1/proj_star_lock_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 15,
+      "root_part": 3,
+      "tris": 13,
+      "hd": "assets/combat/hd/proj_star_lock_upgraded.glb"
+    },
+    "star_beam_upgraded": {
+      "ps1": "assets/combat/ps1/proj_star_beam_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 15,
+      "root_part": 4,
+      "tris": 24,
+      "hd": "assets/combat/hd/proj_star_beam_upgraded.glb"
+    },
+    "star_scorch_upgraded": {
+      "ps1": "assets/combat/ps1/proj_star_scorch_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 15,
+      "root_part": 5,
+      "tris": 24,
+      "hd": "assets/combat/hd/proj_star_scorch_upgraded.glb"
+    },
+    "hades_ring_stock": {
+      "ps1": "assets/combat/ps1/proj_hades_ring_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 16,
+      "root_part": 1,
+      "tris": 27,
+      "hd": "assets/combat/hd/proj_hades_ring_stock.glb"
+    },
+    "hades_orb_stock": {
+      "ps1": "assets/combat/ps1/proj_hades_orb_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 16,
+      "root_part": 2,
+      "tris": 33,
+      "hd": "assets/combat/hd/proj_hades_orb_stock.glb"
+    },
+    "hades_portal_stock": {
+      "ps1": "assets/combat/ps1/proj_hades_portal_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 16,
+      "root_part": 3,
+      "tris": 66,
+      "hd": "assets/combat/hd/proj_hades_portal_stock.glb"
+    },
+    "tribal_eagle_stock": {
+      "ps1": "assets/combat/ps1/proj_tribal_eagle_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 17,
+      "root_part": 1,
+      "tris": 46,
+      "hd": "assets/combat/hd/proj_tribal_eagle_stock.glb"
+    },
+    "tribal_glide_stock": {
+      "ps1": "assets/combat/ps1/proj_tribal_glide_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 17,
+      "root_part": 2,
+      "tris": 46,
+      "hd": "assets/combat/hd/proj_tribal_glide_stock.glb"
+    },
+    "tribal_trail_stock": {
+      "ps1": "assets/combat/ps1/proj_tribal_trail_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 17,
+      "root_part": 3,
+      "tris": 20,
+      "hd": "assets/combat/hd/proj_tribal_trail_stock.glb"
+    },
+    "tribal_debris_a_stock": {
+      "ps1": "assets/combat/ps1/proj_tribal_debris_a_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 17,
+      "root_part": 4,
+      "tris": 4,
+      "hd": "assets/combat/hd/proj_tribal_debris_a_stock.glb"
+    },
+    "tribal_debris_b_stock": {
+      "ps1": "assets/combat/ps1/proj_tribal_debris_b_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 17,
+      "root_part": 5,
+      "tris": 10,
+      "hd": "assets/combat/hd/proj_tribal_debris_b_stock.glb"
+    },
+    "tribal_tornado_stock": {
+      "ps1": "assets/combat/ps1/proj_tribal_tornado_stock.glb",
+      "native_source": "SHARED/COMMON.EXP",
+      "bank_index": 17,
+      "root_part": 7,
+      "tris": 192,
+      "hd": "assets/combat/hd/proj_tribal_tornado_stock.glb"
+    },
+    "hades_ring_upgraded": {
+      "ps1": "assets/combat/ps1/proj_hades_ring_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 16,
+      "root_part": 1,
+      "tris": 27,
+      "hd": "assets/combat/hd/proj_hades_ring_upgraded.glb"
+    },
+    "hades_orb_upgraded": {
+      "ps1": "assets/combat/ps1/proj_hades_orb_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 16,
+      "root_part": 2,
+      "tris": 33,
+      "hd": "assets/combat/hd/proj_hades_orb_upgraded.glb"
+    },
+    "hades_portal_upgraded": {
+      "ps1": "assets/combat/ps1/proj_hades_portal_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 16,
+      "root_part": 3,
+      "tris": 66,
+      "hd": "assets/combat/hd/proj_hades_portal_upgraded.glb"
+    },
+    "tribal_eagle_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tribal_eagle_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 17,
+      "root_part": 1,
+      "tris": 46,
+      "hd": "assets/combat/hd/proj_tribal_eagle_upgraded.glb"
+    },
+    "tribal_glide_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tribal_glide_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 17,
+      "root_part": 2,
+      "tris": 46,
+      "hd": "assets/combat/hd/proj_tribal_glide_upgraded.glb"
+    },
+    "tribal_trail_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tribal_trail_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 17,
+      "root_part": 3,
+      "tris": 20,
+      "hd": "assets/combat/hd/proj_tribal_trail_upgraded.glb"
+    },
+    "tribal_debris_a_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tribal_debris_a_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 17,
+      "root_part": 4,
+      "tris": 4,
+      "hd": "assets/combat/hd/proj_tribal_debris_a_upgraded.glb"
+    },
+    "tribal_debris_b_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tribal_debris_b_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 17,
+      "root_part": 5,
+      "tris": 10,
+      "hd": "assets/combat/hd/proj_tribal_debris_b_upgraded.glb"
+    },
+    "tribal_tornado_upgraded": {
+      "ps1": "assets/combat/ps1/proj_tribal_tornado_upgraded.glb",
+      "native_source": "SHARED/HOTRODS.EXP",
+      "bank_index": 17,
+      "root_part": 7,
+      "tris": 192,
+      "hd": "assets/combat/hd/proj_tribal_tornado_upgraded.glb"
     }
   },
   "crates": {

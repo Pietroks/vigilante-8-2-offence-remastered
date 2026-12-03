@@ -2325,7 +2325,7 @@ def main() -> None:
             ai_prefix="tex",
             ai_texture_limits=texture_limits,
             surface_profiles=surface_profiles,
-            native_texture_scale=8 if (preserve_native_geometry or vi in (4, 6, 7)) else 4,
+            native_texture_scale=8 if (preserve_native_geometry or vi in (4, 6, 7, 8)) else 4,
         )
 
         # Wheel UVs differ between cars. Local overrides refine this vehicle's
@@ -2399,7 +2399,7 @@ def main() -> None:
                                            for n in read_glb(glb_hd.read_bytes())[0]['nodes']
                                            if n['name'].startswith('wheel_')],
                             collision_center_z=0)
-            elif vi in (4, 6, 7):
+            elif vi in (4, 6, 7, 8):
                 # Record subdivided HD geometry while retaining imported control
                 # pivots. Palomino has jet emitters instead of wheel nodes.
                 m_hd.update(geometry_source='hd_remaster_subdivided', source_textures_processed=len(tex_hd),

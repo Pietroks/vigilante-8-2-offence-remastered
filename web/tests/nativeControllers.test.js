@@ -96,9 +96,166 @@ test('native control stops handling and freezes the projectile lifetime in the c
 
 test('native controller model exports exist for both variants and rendering qualities', () => {
   const manifest = JSON.parse(readFileSync(new URL('../public/assets/combat/combat_manifest.json', import.meta.url)));
-  for (const key of ['rift_blade', 'hard_time', 'hard_time_burst']) for (const variant of ['stock', 'upgraded']) {
-    for (const quality of ['ps1', 'hd']) assert.ok(manifest.projectiles[`${key}_${variant}`]?.[quality]);
+  const keys = [
+    'rift_blade', 'hard_time', 'hard_time_burst',
+    'mega_seg', 'mega_tip', 'mega_emitter',
+    'chain_bolt', 'chain_flare', 'chain_aura',
+    'star_sat', 'star_reticle', 'star_lock', 'star_beam', 'star_scorch',
+    'hades_ring', 'hades_orb', 'hades_portal',
+    'tribal_eagle', 'tribal_glide', 'tribal_trail', 'tribal_debris_a', 'tribal_debris_b', 'tribal_tornado',
+  ];
+  for (const key of keys) for (const variant of ['stock', 'upgraded']) {
+    for (const quality of ['ps1', 'hd']) assert.ok(manifest.projectiles[`${key}_${variant}`]?.[quality], `missing ${key}_${variant} ${quality}`);
   }
+});
+
+test('Mega Collider extends 15 segments, damps firing car, hits once per segment and cleans up', () => {
+  const f = fixture();
+  f.owner.vz = 20; f.victim.z = 12;
+  assert.equal(f.start('laser'), true);
+  assert.equal(f.system.busy(f.owner), true);
+  assert.equal(f.start('laser'), false);
+  f.advance(0.25);
+  assert.ok(f.owner.vz < 2, 'firing car velocity should damp rapidly');
+  assert.ok(f.system.active[0].revealedCount > 0 && f.system.active[0].revealedCount < 15);
+  f.advance(0.4);
+  assert.equal(f.system.active[0].revealedCount, 15);
+  assert.equal(f.system.active[0].phase, 'holding');
+  const hitsOnVictim = f.damage.filter(d => d.v === f.victim).length;
+  assert.ok(hitsOnVictim >= 1, 'beam segments should hit victim in front');
+  assert.ok(f.victim.vy > 0, 'segment contact should lift victim');
+  // Holding stationary should not re-hit already-spent segments
+  f.advance(0.5);
+  assert.equal(f.damage.filter(d => d.v === f.victim).length, hitsOnVictim);
+  f.advance(1.5);
+  assert.equal(f.system.active.length, 0);
+  assert.equal(f.system.busy(f.owner), false);
+  assert.equal(f.removed.filter(Boolean).length, 17); // 15 segments + emitter + tip
+});
+
+test('Chain Lightning hops across unshielded rivals, snaps when stretched and clears flags on cleanup', () => {
+  const f = fixture();
+  const second = f.car(22);
+  const shielded = f.car(10); shielded.shield = 25;
+  f.actors.push(second, shielded);
+  const system = new NativeSpecialControllers({
+    actors: () => f.actors, projectiles: () => f.projectiles,
+    alive: c => c.alive, visual: c => c.visual, height: () => 0, blocked: () => false,
+    hasShield: c => Boolean(c.shield > 0.5),
+    damage: (v, amount) => f.damage.push({ v, amount }),
+    model: key => { f.models.push(key); return new THREE.Group(); }, remove: m => f.removed.push(m),
+    place: () => {},
+  });
+  assert.equal(system.start('lightning', f.owner, f.owner, f.distant, 'stock', 1), true);
+  assert.equal(system.active[0].links.length, 3); // victim(5) -> second(22) -> distant(40); shielded skipped
+  assert.equal(shielded._electrocutedBy, undefined);
+  assert.ok(f.victim._electrocutedBy && second._electrocutedBy && f.distant._electrocutedBy);
+  // Stretch primary beyond max link range -> entire chain snaps cleanly
+  f.victim.z = 90;
+  for (let i = 0; i < 6; i++) system.update(1 / 60);
+  assert.equal(system.active[0].links.length, 0);
+  assert.equal(f.victim._electrocutedBy, undefined);
+  assert.equal(second._electrocutedBy, undefined);
+  assert.equal(f.distant._electrocutedBy, undefined);
+  // Cleanup on clear removes remaining flare/wild meshes
+  system.clear();
+  assert.equal(system.active.length, 0);
+});
+
+test('Star Power approaches target, locks with reticle, burns in column and returns cleanly', () => {
+  const f = fixture();
+  f.distant.z = 26;
+  assert.equal(f.start('disruptor'), true);
+  assert.equal(f.system.active[0].phase, 'approach');
+  f.advance(0.8);
+  assert.ok(['lock', 'charge', 'beam'].includes(f.system.active[0].phase));
+  f.advance(2.2);
+  assert.equal(f.system.active[0].phase, 'beam');
+  assert.ok(f.damage.some(d => d.v === f.distant), 'orbital beam should damage target in column');
+  f.advance(4.0);
+  assert.equal(f.system.active.length, 0);
+  assert.equal(f.system.busy(f.owner), false);
+});
+
+test('Hades Gate rejects airborne cast, teleports underground, erupts hazard and restores visibility on clear', () => {
+  const f = fixture();
+  f.owner.grounded = false;
+  const sysAir = new NativeSpecialControllers({
+    actors: () => f.actors, projectiles: () => [], alive: c => c.alive, visual: c => c.visual,
+    height: () => 0, blocked: () => false, isGrounded: c => c.grounded !== false,
+    arenaBounds: () => ({ minX: -100, maxX: 100, minZ: -100, maxZ: 100 }),
+    damage: (v, amount) => f.damage.push({ v, amount }),
+    model: () => new THREE.Group(), remove: m => f.removed.push(m), place: () => {},
+  });
+  assert.equal(sysAir.start('railgun', f.owner, f.owner, f.distant, 'stock', 1), false);
+
+  f.owner.grounded = true;
+  assert.equal(sysAir.start('railgun', f.owner, f.owner, f.distant, 'stock', 1), true);
+  assert.ok(f.owner.nativeControl);
+  // Opening (2.22s) + dive (0.5s) -> underground hides visual and teleports to distant (z=40)
+  for (let i = 0; i < 190; i++) sysAir.update(1 / 60);
+  assert.equal(sysAir.active[0].phase, 'underground');
+  assert.equal(f.owner.visual.visible, false);
+  assert.equal(f.owner.z, 40);
+
+  // Interrupting while underground MUST restore visibility and release lock
+  sysAir.clear();
+  assert.equal(f.owner.visual.visible, true);
+  assert.equal(f.owner.nativeControl, undefined);
+
+  // Full sequence: erupts, blasts distant rival, releases Goliath while hazard continues, then finishes
+  assert.equal(sysAir.start('railgun', f.owner, f.owner, f.distant, 'stock', 1), true);
+  for (let i = 0; i < 360; i++) sysAir.update(1 / 60);
+  assert.equal(f.owner.visual.visible, true);
+  assert.equal(f.owner.nativeControl, undefined);
+  assert.equal(sysAir.busy(f.owner), false);
+  assert.equal(sysAir.active[0].phase, 'hazard');
+  assert.ok(f.damage.some(d => d.v === f.distant), 'eruption hazard should damage target');
+  assert.ok(f.distant.vy > 10, 'eruption hazard should launch target skyward');
+  for (let i = 0; i < 320; i++) sysAir.update(1 / 60);
+  assert.equal(sysAir.active.length, 0);
+});
+
+test('Tribal Magic eagle dives to summon a chasing tornado that lifts, spins and dissipates cleanly', () => {
+  const f = fixture();
+  f.distant.z = 24;
+  assert.equal(f.start('tomahawk'), true);
+  assert.equal(f.system.active[0].phase, 'hunt');
+  assert.equal(f.system.busy(f.owner), true);
+  // Advance through hunt + dive -> tornado spawns and releases owner busy gate
+  f.advance(1.6);
+  assert.equal(f.system.active[0].phase, 'tornado');
+  assert.equal(f.system.busy(f.owner), false);
+  f.advance(1.0);
+  assert.ok(f.damage.some(d => d.v === f.distant), 'tornado should damage target on contact');
+  assert.ok(f.distant.vy >= 17, 'tornado should launch victim upward');
+  assert.ok(Math.abs(f.distant.impactYawRate) > 0, 'tornado should spin victim');
+  // Advance past 330-tick lifetime + 30-tick shrink -> clean removal
+  f.advance(5.5);
+  assert.equal(f.system.active.length, 0);
+});
+
+test('Hades Gate underground phase ignores incoming damage and airborne cast shows ground popup', () => {
+  const combat = Object.create(ArenaCombatSystem.prototype);
+  const popups = [];
+  const pc = { x: 0, y: 0, z: 0, yaw: 0, grounded: false, nativeControl: { state: { phase: 'underground' } } };
+  const enemy = { alive: true, hp: 100, shield: 0, nativeControl: { state: { phase: 'underground' } } };
+  Object.assign(combat, {
+    questSystem: { state: { active: false } },
+    player: { deadTimer: 0, fireCd: 0, specialAmmo: 2, activeSlot: 3, hp: 100, maxHp: 100, shield: 0, shake: 0, doubleTimer: 0, slots: [] },
+    getPlayerCar: () => pc,
+    getPlayerSpecialInfo: () => ({ name: 'Hades Gate', style: 'railgun', color: '#ff3838' }),
+    onPopup: (msg) => popups.push(msg),
+  });
+  combat.damagePlayer(40, 10, 10);
+  combat._applyDamageToEnemy(enemy, 40, 10, 10, 'player', 'cannon');
+  assert.equal(combat.player.hp, 100);
+  assert.equal(enemy.hp, 100);
+
+  delete pc.nativeControl;
+  combat.firePlayerWeapon(true);
+  assert.equal(combat.player.specialAmmo, 2);
+  assert.equal(popups[0], 'HADES GATE EXIGE ESTAR NO CHÃO!');
 });
 
 test('arena cleanup keeps cached native GLB geometry and materials reusable', () => {
