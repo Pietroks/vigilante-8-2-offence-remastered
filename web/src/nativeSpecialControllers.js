@@ -980,6 +980,63 @@ export class NativeSpecialControllers {
     }
     if (s.age >= totalDur) this.finish(s);
   }
+  getHudStatus(playerCar) {
+    let playerActive = null;
+    let incomingThreat = null;
+    const durationFor = s => {
+      if (s.style === 'laser') return (NATIVE_CONTROLLER_TICKS.colliderSegments * NATIVE_CONTROLLER_TICKS.colliderStep
+        + NATIVE_CONTROLLER_TICKS.colliderHold + NATIVE_CONTROLLER_TICKS.colliderPreShrink + NATIVE_CONTROLLER_TICKS.colliderShrink) / 60;
+      if (s.style === 'lightning') return NATIVE_CONTROLLER_TICKS.chainLifetime / 60;
+      if (s.style === 'disruptor') return (NATIVE_CONTROLLER_TICKS.starLockMax + NATIVE_CONTROLLER_TICKS.starCharge + NATIVE_CONTROLLER_TICKS.starBeam) / 60 + 1.2;
+      if (s.style === 'railgun') return (NATIVE_CONTROLLER_TICKS.hadesRingCount * NATIVE_CONTROLLER_TICKS.hadesRingInterval
+        + NATIVE_CONTROLLER_TICKS.hadesDive + NATIVE_CONTROLLER_TICKS.hadesUnderground
+        + NATIVE_CONTROLLER_TICKS.hadesPreErupt + NATIVE_CONTROLLER_TICKS.hadesErupt + NATIVE_CONTROLLER_TICKS.hadesEmerge) / 60;
+      if (s.style === 'tomahawk') return 3.2;
+      if (s.style === 'riptide') return 0.75 + NATIVE_CONTROLLER_TICKS.riftDash / 60;
+      if (s.style === 'timewarp') return (NATIVE_CONTROLLER_TICKS.hardWarmup + NATIVE_CONTROLLER_TICKS.hardFlight + NATIVE_CONTROLLER_TICKS.hardBurst) / 60;
+      if (s.style === 'hook') return NATIVE_CONTROLLER_TICKS.towTotal / 60;
+      return NATIVE_CONTROLLER_TICKS.collector / 60;
+    };
+    const phaseLabels = {
+      extending: 'ESTENDENDO', holding: 'FEIXE ATIVO', preShrink: 'FEIXE ATIVO', shrinking: 'DISSIPANDO',
+      active: 'CARREGANDO', approach: 'EM VOO', lock: 'TRAVANDO', charge: 'CARREGANDO', beam: 'FEIXE ORBITAL', return: 'RETORNANDO',
+      opening: 'ABRINDO', dive: 'MERGULHO', underground: 'SUBSOLO', erupt: 'ERUPÇÃO', emerge: 'EMERGINDO',
+      hunt: 'CAÇANDO', pull: 'PUXANDO', flight: 'EM VOO', burst: 'CONGELANDO',
+    };
+    for (const s of this.active) {
+      if (s.done) continue;
+      if (s.car === playerCar && !s.ownerReleased && !playerActive) {
+        const total = Math.max(0.5, durationFor(s));
+        playerActive = {
+          style: s.style,
+          phase: s.phase,
+          label: `★ ${phaseLabels[s.phase] || 'ATIVO'}`,
+          progress: Math.max(0, Math.min(1, s.age / total)),
+        };
+      }
+      if (s.car !== playerCar && playerCar) {
+        if (s.style === 'disruptor' && s.target === playerCar && ['approach', 'lock', 'charge', 'beam'].includes(s.phase)) {
+          const urgent = s.phase === 'charge' || s.phase === 'beam';
+          if (!incomingThreat || urgent) {
+            incomingThreat = { kind: 'star_power', label: urgent ? '⚠ FEIXE STAR POWER EM VOCÊ!' : '⚠ ALERTA: STAR POWER TRAVADO EM VOCÊ!', color: '#ff4d94', urgent };
+          }
+        } else if (s.style === 'railgun' && s.target === playerCar && ['opening', 'dive', 'underground', 'erupt'].includes(s.phase)) {
+          const urgent = s.phase === 'underground' || s.phase === 'erupt';
+          if (!incomingThreat || urgent) {
+            incomingThreat = { kind: 'hades_gate', label: urgent ? '⚠ HADES GATE ERUPÇÃO SOB VOCÊ!' : '⚠ ALERTA: HADES GATE MIRANDO VOCÊ!', color: '#ff3838', urgent };
+          }
+        } else if (s.style === 'tomahawk' && s.target === playerCar && ['hunt', 'dive', 'tornado'].includes(s.phase)) {
+          const urgent = s.phase === 'dive' || s.phase === 'tornado';
+          if (!incomingThreat || urgent) {
+            incomingThreat = { kind: 'tribal_magic', label: urgent ? '⚠ TORNADO TRIBAL PERSEGUINDO!' : '⚠ ALERTA: ÁGUIA TRIBAL EM VOCÊ!', color: '#ff9f1a', urgent };
+          }
+        } else if (s.style === 'lightning' && s.links?.some(l => l.toCar === playerCar)) {
+          incomingThreat = { kind: 'chain_lightning', label: '⚡ CHAIN LIGHTNING — AFASTE-SE!', color: '#ffe066', urgent: true };
+        }
+      }
+    }
+    return { playerActive, incomingThreat };
+  }
   update(dt) {
     for (const s of this.active) {
       if (!s.ownerReleased && (!this.api.alive(s.car) || (s.car.nativeControl && s.car.nativeControl.state !== s))) {

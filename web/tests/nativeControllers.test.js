@@ -299,6 +299,35 @@ test('passive orbiting companions build for #15/#16/#17 and hide while special i
   assert.equal(eagle.group.visible, false);
 });
 
+test('getHudStatus reports active player special progress and incoming rival special threats', () => {
+  const f = fixture();
+  assert.deepEqual(f.system.getHudStatus(f.owner), { playerActive: null, incomingThreat: null });
+
+  // Player activates Mega Collider -> playerActive reported, no incomingThreat from own special
+  f.start('laser');
+  f.advance(0.3);
+  const st1 = f.system.getHudStatus(f.owner);
+  assert.ok(st1.playerActive);
+  assert.equal(st1.playerActive.style, 'laser');
+  assert.ok(st1.playerActive.progress > 0 && st1.playerActive.progress < 1);
+  assert.equal(st1.incomingThreat, null);
+
+  // Rival targets player with Star Power -> incomingThreat alert triggers
+  f.system.start('disruptor', f.distant, f.distant, f.owner, 'stock', 1);
+  const st2 = f.system.getHudStatus(f.owner);
+  assert.equal(st2.incomingThreat?.kind, 'star_power');
+  assert.equal(st2.incomingThreat?.urgent, false);
+
+  // Rival activates Hades Gate targeting player -> escalates to urgent underground threat
+  f.system.clear();
+  f.distant.grounded = true;
+  f.system.start('railgun', f.distant, f.distant, f.owner, 'stock', 1);
+  f.advance(2.9);
+  const st3 = f.system.getHudStatus(f.owner);
+  assert.equal(st3.incomingThreat?.kind, 'hades_gate');
+  assert.equal(st3.incomingThreat?.urgent, true);
+});
+
 test('arena cleanup keeps cached native GLB geometry and materials reusable', () => {
   const combat = Object.create(ArenaCombatSystem.prototype), mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
   mesh.geometry.dispose = mesh.material.dispose = () => { throw new Error('Shared resource disposed'); };

@@ -2176,6 +2176,30 @@ function updateBattleHUD(dt) {
     if (p.hoverTimer > 0.1) setHudText("badge-hover-val", `HOVER ${Math.ceil(p.hoverTimer)}s`);
   }
 
+  // Active Special Status Badge + Incoming Rival Special Threat Alert (Star Power / Hades Gate / Tribal Magic / Chain Lightning)
+  const specHud = combatSystem.getSpecialHudStatus();
+  const bSp = document.getElementById("badge-special-active");
+  if (bSp) {
+    const act = specHud.playerActive;
+    bSp.classList.toggle("hidden", !act);
+    if (act) {
+      setHudText("badge-special-label", act.label);
+      const fill = document.getElementById("badge-special-fill");
+      if (fill) fill.style.width = `${Math.round((1 - act.progress) * 100)}%`;
+    }
+  }
+  const threatEl = document.getElementById("hud-threat-alert");
+  if (threatEl) {
+    const th = specHud.incomingThreat;
+    threatEl.classList.toggle("hidden", !th);
+    if (th) {
+      threatEl.textContent = th.label;
+      threatEl.style.borderColor = th.color;
+      threatEl.style.boxShadow = `0 0 18px ${th.color}88`;
+      threatEl.classList.toggle("urgent", Boolean(th.urgent));
+    }
+  }
+
   // Update Route 66 Quest Mode Objective Card when active!
   const qCard = document.getElementById("quest-card");
   if (qCard) {

@@ -2312,6 +2312,11 @@ export class ArenaCombatSystem {
     });
   }
 
+  getSpecialHudStatus() {
+    if (!this.nativeControllers) return { playerActive: null, incomingThreat: null };
+    return this.nativeControllers.getHudStatus(this.getPlayerCar());
+  }
+
   canActivateSpecial(spInfo, car, target) {
     if (car.nativeControl || this.nativeControllers?.busy(car)) return false;
     if (spInfo.style === 'railgun') {
